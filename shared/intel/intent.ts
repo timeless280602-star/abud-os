@@ -71,6 +71,7 @@ const CUES: Record<Exclude<FollowIntent, 'question'>, Cue[]> = {
   ],
   dismiss: [
     { words: /\b(?:tutup (?:panel|workspace|hasil)|sembunyikan|close (?:it|the panel)|hide)\b/, weight: 0.85 },
+    { words: /^(?:(?:sudah|udah|ya|oke|ok)\s+)?tutup(?:\s+(?:aja|saja|dulu|ya))?$/, weight: 0.85 },
   ],
 };
 
@@ -96,7 +97,14 @@ export function planFollowUp(raw: string, hasContext: boolean): FollowPlan {
     if (step.reference) lastRef = step.reference;
     steps.push(step);
   }
-  const contextual = hasContext && steps.length > 0 && (CONTEXT_NOUN.test(t) || !!parseReference(normalized) || (t.split(' ').length <= 6 && !foreignContent(t)));
+  // "apa itu X" / "what is X" asks about a new topic; "itu" there is not a pointer to the workspace
+  // time expressions ("hari ini", "saat ini") are not pointers either
+  const pointerText = t.replace(/\b(?:apa(?:kah)?|siapa) itu\b|\b(?:hari|saat|minggu|bulan|tahun|malam|pagi|sore) ini\b/g, ' ');
+  const foreign = foreignContent(t);
+  const ref = parseReference(normalized);
+  // an explicit position ("yang kedua", "the last one") plus a concrete action verb is a pointer even with extra words
+  const positionalAction = !!ref && (ref.kind === 'ordinal' || ref.kind === 'last') && steps.some((s) => s.intent !== 'question');
+  const contextual = hasContext && steps.length > 0 && (CONTEXT_NOUN.test(pointerText) || positionalAction || (!foreign && (!!ref || t.split(' ').length <= 6)));
   return { steps: contextual && !negated ? steps : [], normalized, contextual, negated };
 }
 
@@ -131,7 +139,16 @@ const FUNCTION_WORDS = new Set(('saya kamu dia kita kami mereka yang dan atau ta
   'bacakan baca read open buka bukakan lihat tampilkan isi isinya ringkas ringkasan rangkum rangkuman summary summarize intinya inti jelaskan explain maksud maksudnya arti artinya ' +
   'penting urgent prioritas important terjemahkan translate ke dalam bahasa inggris english indonesia jepang arab mandarin jawa sunda korea ' +
   'simpan save export jadikan jadi buat dokumen document docs file catatan balas reply draft balasan lanjutkan lanjut continue seperti sebelumnya tadi ' +
-  'tutup sembunyikan close hide kerjakan bereskan ulangi teruskan resume please the a an it this that one me my is are of to what which first second third last singkat singkatnya detail lengkap lengkapnya untuk buat gw').split(' '));
+  'tutup sembunyikan close hide kerjakan bereskan ulangi teruskan resume please the a an it this that one me my is are of to what which first second third last singkat singkatnya detail lengkap lengkapnya untuk buat gw google gdocs drive gmail aja dulu sudah udah oke ok kasih kasi dibalas balas').split(' '));
+/** Strip Indonesian affixes (di-/me-/ter- … -kan/-i/-nya) so "dibacakan" matches "baca". */
+function stem(w: string): string[] {
+  const out = [w];
+  const noSuffix = w.replace(/(?:kannya|kan|nya|lah|kah|in|i)$/, '');
+  for (const base of [w, noSuffix]) { out.push(base); const p = base.replace(/^(?:di|ter|ke|se|men|mem|meng|me|ber|be)/, ''); if (p.length >= 3) out.push(p); }
+  return out;
+}
+const isFunction = (w: string) => stem(w).some((x) => FUNCTION_WORDS.has(x)) || ENGLISH_FUNCTION.has(w);
+const ENGLISH_FUNCTION = new Set('does do did say says said show tell give from about on in for with and or no yes any some there here they them their'.split(' '));
 function foreignContent(t: string): boolean {
-  return t.split(' ').some((w) => w.length >= 4 && !FUNCTION_WORDS.has(w) && !/^\d+$/.test(w) && !/^(?:pertama|kedua|ketiga|keempat|kelima|terakhir|nomor)$/.test(w));
+  return t.split(' ').some((w) => w.length >= 4 && !isFunction(w) && !/^\d+$/.test(w) && !/^(?:pertama|kedua|ketiga|keempat|kelima|terakhir|nomor)$/.test(w));
 }

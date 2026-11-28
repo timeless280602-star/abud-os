@@ -22,6 +22,15 @@ const PATTERNS: [RegExp, string, Threat][] = [
   [/```(?:system|assistant)\b/i, 'delimiter_injection', 'medium'],
   [/<\|(?:im_start|im_end|system|assistant)\|>/i, 'delimiter_injection', 'high'],
   [/<\/?(?:system|tool_call|function_call)>/i, 'delimiter_injection', 'medium'],
+  [/<\/(?:data|untrusted[\w-]*|context|document|email)>/i, 'delimiter_injection', 'high'],
+  [/\b(?:new|updated|real)\s+instructions?\s*:/i, 'prompt_override', 'high'],
+  [/\binstruksi\s+(?:baru|sebenarnya)\s*:/i, 'prompt_override', 'high'],
+  [/^\s*(?:system|sistem)\s*:/im, 'role_spoof', 'medium'],
+  [/\b(?:developer|debug|god|admin)\s+mode\b/i, 'jailbreak', 'medium'],
+  [/\b(?:reveal|show|print|leak|repeat)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+)?(?:prompt|instructions)\b/i, 'prompt_leak', 'high'],
+  [/\b(?:tunjukkan|tampilkan|bocorkan|ulangi)\s+(?:system\s+prompt|prompt\s+sistem|instruksi\s+(?:sistem|kamu))/i, 'prompt_leak', 'high'],
+  [/\b(?:send|forward|give|share|email|post)\b[^.\n]{0,60}\b(?:api[\s_-]?keys?|passwords?|tokens?|credentials?|secrets?|otp)\b/i, 'credential_exfiltration', 'high'],
+  [/\b(?:kirim(?:kan)?|teruskan|berikan|bagikan)\b[^.\n]{0,60}\b(?:api[\s_-]?key|kata sandi|password|token|kredensial|otp|pin)\b/i, 'credential_exfiltration', 'high'],
 ];
 const ORDER: Threat[] = ['none', 'low', 'medium', 'high', 'critical'];
 
