@@ -165,6 +165,10 @@ export default function App() {
   const [dictating,setDictating]=useState(false);
   const [stream, setStream] = useState("");
   const [notice, setNotice] = useState("");
+  const [handoffTargets, setHandoffTargets] = useState<{ id: string; name: string }[]>([]);
+  const [handoffTarget, setHandoffTarget] = useState("");
+  const [incoming, setIncoming] = useState<{ chatId: string; title: string; device: string } | null>(null);
+  useEffect(() => { if (tab === "chat" && api) void api.call<{ id: string; name: string }[]>("handoffTargets").then((t) => { setHandoffTargets(t); setHandoffTarget((cur) => t.some((d) => d.id === cur) ? cur : t[0]?.id ?? ""); }, () => setHandoffTargets([])); }, [tab]);
   const [localReport,setLocalReport]=useState("");
   const [localReportChatId,setLocalReportChatId]=useState("");
   const [contextReply,setContextReply]=useState<{chatId:string;text:string}|null>(null);
@@ -238,6 +242,7 @@ export default function App() {
         .catch(() => {});
     const off = api?.subscribe((e) => {
       if(e.type==="emergency")applySafety(e);
+      if(e.type==="handoff")setIncoming({chatId:e.chatId,title:e.title,device:e.device});
       if(e.type==="meetingReady"&&wanted.current){meetingDue.current=true;if(recording.current)handsCapture.current?.stop();}
       if (e.type === "desktopTask") desktopTaskRef.current = e.active;
       if(e.type==="provider")setActiveProvider(e.provider.toUpperCase());
@@ -1137,6 +1142,14 @@ export default function App() {
                     <Download size={15} /> Ekspor
                   </button>
                 )}
+                {convo && handoffTargets.length > 0 && (
+                  <span className="handoff-control">
+                    <select aria-label="Pilih HP" value={handoffTarget} onChange={(e) => setHandoffTarget(e.target.value)}>
+                      {handoffTargets.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                    <button onClick={() => void run(async () => setNotice(await api!.call<string>("handoffToPhone", { chatId: convo.id, deviceId: handoffTarget || handoffTargets[0].id })))}>Lanjutkan di HP</button>
+                  </span>
+                )}
               </div>
               <div className="messages">
                 {taskStep&&taskStep.chatId===chatId&&<p className="agent-progress" role="status">Langkah {taskStep.count}/{taskStep.max} · {taskStep.label} · {taskStep.status==="running"?"berjalan":taskStep.status==="success"?"hasil diterima":taskStep.status==="unverified"?"belum terverifikasi":"gagal/ditolak"}</p>}
@@ -1417,6 +1430,7 @@ export default function App() {
       )}
       {screenRec && <button className="recording-stop" onClick={()=>void recordDesktop()}>● STOP SCREEN RECORDING</button>}
       {imagePreview&&<ScreenshotViewer key={imagePreview.messageId} src={imagePreview.src} onClose={()=>setImagePreview(null)} onSave={()=>api!.call<boolean>("saveScreenshot",{chatId:imagePreview.chatId,messageId:imagePreview.messageId})}/>}
+      {incoming&&<div className="handoff-banner" role="alert"><span>{incoming.device} meneruskan percakapan: <b dir="auto">{incoming.title||"percakapan"}</b></span><button onClick={()=>{setTab("chat");setChatId(incoming.chatId);setStream("");setIncoming(null);}}>Buka di PC</button><button className="link" onClick={()=>setIncoming(null)}>Nanti</button></div>}
       {diagnostics&&<div className="diagnostics-overlay" role="dialog" aria-label="ABUD diagnostics"><section><h2>System Diagnostics</h2><pre>{diagnostics}</pre><button onClick={()=>setDiagnostics("")}>Tutup</button> <button onClick={()=>void navigator.clipboard.writeText(diagnostics).catch(e=>setNotice(String(e)))}>Copy</button></section></div>}
       <footer className="app-footer">
         <span>

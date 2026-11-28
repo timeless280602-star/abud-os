@@ -17,6 +17,7 @@ import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnaps
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
+import { HandoffQueue } from "../shared/handoff";
 import { GALLERY, parsePack, makePack } from "../shared/skill-gallery";
 import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
@@ -395,6 +396,7 @@ let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
+const handoffs=new HandoffQueue();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
 let inboxSingleton:Inbox|undefined;
 const inbox=()=>inboxSingleton??=new Inbox(join(dataRoot(),"inbox.json"));
@@ -2152,6 +2154,36 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "monitorToggle":{if(remote)throw Error("Hanya di PC.");saveRules(rules().map(r=>r.id===input.id?{...r,enabled:input.enabled}:r));monitorEngine.forget(input.id);return {rules:rules()};}
     case "monitorRemove":{if(remote)throw Error("Hanya di PC.");saveRules(rules().filter(r=>r.id!==input));monitorEngine.forget(input);return {rules:rules()};}
+    case "handoffToPc":{
+      // F19: phone asks to continue a conversation on the PC. Needs "Memori pribadi" (it can see chats).
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev)throw Error("Hanya untuk perangkat tepercaya.");
+      if(!dev.permissions.includes("memory"))throw Error("Perangkat ini butuh izin Memori pribadi untuk meneruskan percakapan.");
+      const c=store.data.conversations.find(x=>x.id===input.chatId);if(!c)throw Error("Percakapan tidak ditemukan di PC.");
+      emit({type:"handoff",chatId:c.id,title:c.title,device:dev.name});
+      toInbox("connect",`Lanjutkan di PC: ${c.title||"percakapan"}`,`Diteruskan dari ${dev.name}`,"handoff:"+c.id+":"+Date.now());
+      try{if(Notification.isSupported())new Notification({title:"Lanjutkan di PC",body:`${dev.name}: ${c.title||"percakapan"}`}).show();}catch{/* optional */}
+      store.log("Handoff","success",`${dev.name} → PC`);return {ok:true};
+    }
+    case "handoffPull":{
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev)throw Error("Hanya untuk perangkat tepercaya.");
+      const h=handoffs.take(dev.id);if(!h)return null;
+      if(!dev.permissions.includes("memory"))return null;
+      const c=store.data.conversations.find(x=>x.id===h.chatId);if(!c)return null;
+      return {chatId:c.id,title:c.title,messages:c.messages.slice(-30).map(m=>({role:m.role,content:m.content.slice(0,4000)}))};
+    }
+    case "handoffToPhone":{
+      if(remote)throw Error("Hanya dari PC.");
+      const dev=trustedDevices().list().find(d=>d.id===input.deviceId&&d.status==="active");
+      if(!dev)throw Error("Perangkat tidak ditemukan atau tidak aktif.");
+      if(!dev.permissions.includes("memory"))throw Error(`${dev.name} belum diberi izin Memori pribadi, jadi tidak bisa membuka percakapan ini.`);
+      const c=store.data.conversations.find(x=>x.id===input.chatId);if(!c)throw Error("Percakapan tidak ditemukan.");
+      handoffs.push({id:randomUUID(),chatId:c.id,title:c.title,deviceId:dev.id});
+      store.log("Handoff","success",`PC → ${dev.name}`);
+      return `Percakapan siap dibuka di ${dev.name}. Buka ABUD di HP; percakapan muncul saat HP sinkron.`;
+    }
+    case "handoffTargets":return trustedDevices().list().filter(d=>d.status==="active"&&d.permissions.includes("memory")).map(d=>({id:d.id,name:d.name}));
     case "syncPull":{
       const dev=phoneCaller.getStore()?.device;
       if(!remote||!dev)throw Error("Sinkronisasi hanya untuk perangkat tepercaya.");

@@ -144,6 +144,21 @@ try {
   assert.equal(after.filter((r) => r.title === "Telepon ibu (dari HP)").length, 1, "queued write must arrive exactly once");
   const cached = await mobile.evaluate(() => new Promise((res) => { const r = indexedDB.open("abud-sync", 1); r.onsuccess = () => { const g = r.result.transaction("queue").objectStore("queue").count(); g.onsuccess = () => res(g.result); }; }));
   assert.equal(cached, 0);
+  // F19 handoff: phone → PC shows a banner and an inbox entry; PC → phone opens the chat on the next sync.
+  const firstChat = mobile.locator("#syncChats details").first();
+  await firstChat.locator("summary").click();
+  await firstChat.getByRole("button", { name: "Lanjutkan di PC" }).click();
+  await mobile.locator("#syncStatus", { hasText: "Dikirim ke PC" }).waitFor({ timeout: 8000 });
+  await pc.locator(".handoff-banner").waitFor({ timeout: 8000 });
+  const handoffInbox = await pc.evaluate(() => window.abud.call("inboxList", { source: "connect" }));
+  assert.ok(handoffInbox.items.some((i) => /^Lanjutkan di PC/.test(i.title)), JSON.stringify(handoffInbox.items.map((i) => i.title)));
+  await pc.locator(".handoff-banner").getByRole("button", { name: "Buka di PC" }).click();
+  const pcChat = await pc.evaluate(() => window.abud.call("snapshot").then((s) => s.conversations.find((c) => c.messages.some((m) => m.content.includes("Halo lewat perangkat tepercaya"))).id));
+  const sent = await pc.evaluate(({ chatId, deviceId }) => window.abud.call("handoffToPhone", { chatId, deviceId }), { chatId: pcChat, deviceId: devId });
+  assert.match(sent, /siap dibuka/);
+  await mobile.locator("#syncNow").click();
+  await mobile.locator("#messages .message.system", { hasText: "Diteruskan dari PC" }).waitFor({ timeout: 8000 });
+  assert.match(await mobile.locator("#messages").textContent(), /Halo lewat perangkat tepercaya/);
   // Remote PC control needs its own permission; then only fixed actions, and Emergency Stop works from the phone.
   await mobile.locator("#pcControl summary").click();
   await mobile.locator("#pcStatus").filter({ hasText: /tidak punya izin/ }).waitFor({ timeout: 8000 });
@@ -177,6 +192,7 @@ try {
   await mobile.locator("#status").filter({ hasText: /dicabut/ }).waitFor({ timeout: 10000 }).catch(async (e) => { console.log("STATUS:", await mobile.locator("#status").textContent(), "MSG:", await mobile.locator("#messages").textContent()); throw e; });
   await pc.evaluate(() => window.abud.call("phoneStop"));
   assert.equal(errors.length, 0, errors.join("\n"));
+  console.log("PASS: handoff PC <-> phone (banner + inbox on PC, chat opened on phone after sync).");
   console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, remote PC control gated by its own permission with two-tap Emergency Stop from the phone (resume only on PC), PC revocation. Dialog approval stubbed; not a physical phone.");
 } finally {
   await app?.close();

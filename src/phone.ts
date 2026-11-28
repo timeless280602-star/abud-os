@@ -290,8 +290,22 @@ async function renderSync() {
     const d = document.createElement("details"), s2 = document.createElement("summary");
     s2.textContent = c.data.title || "Tanpa judul"; d.append(s2);
     for (const m of c.data.messages ?? []) { const p = document.createElement("p"); p.dir = "auto"; p.textContent = (m.role === "user" ? "Lo: " : "ABUD: ") + m.content; d.append(p); }
+    const here = document.createElement("button"); here.type = "button"; here.textContent = "Lanjutkan di HP";
+    here.onclick = () => continueHere(c.id, c.data.title, c.data.messages ?? [], "");
+    const pc = document.createElement("button"); pc.type = "button"; pc.textContent = "Lanjutkan di PC";
+    pc.onclick = async () => { try { await call("handoffToPc", { chatId: c.id }); el("syncStatus").textContent = "Dikirim ke PC. Buka ABUD di PC untuk melanjutkan."; } catch (e) { el("syncStatus").textContent = (e as Error).message; } };
+    d.append(here, " ", pc);
     const x = document.createElement("li"); x.append(d); return x;
   }) : [li("Belum ada percakapan yang dibagikan (butuh izin Memori pribadi).")]));
+}
+// F19: open a PC conversation here and keep talking in it; the PC holds the one shared history.
+function continueHere(id: string, title: string, messages: { role: string; content: string }[], from: string) {
+  chatId = id;
+  el("messages").replaceChildren();
+  const head = document.createElement("div"); head.className = "message system"; head.textContent = (from ? "Diteruskan dari PC: " : "Melanjutkan: ") + (title || "percakapan");
+  el("messages").append(head);
+  for (const m of messages.slice(-10)) message(m.role === "user" ? "user" : "assistant", m.content);
+  status("Lanjutkan percakapan ini. Jawaban tersimpan di PC.");
 }
 let syncing = false;
 async function syncNow() {
@@ -302,6 +316,8 @@ async function syncNow() {
     out.push(...await sync.flush(call));
     const r = await sync.pull(call);
     out.push(r.full ? "Disinkron penuh dari PC." : r.changed ? r.changed + " perubahan dari PC." : "Sudah terbaru.");
+    const h = await call<{ chatId: string; title: string; messages: { role: string; content: string }[] } | null>("handoffPull").catch(() => null);
+    if (h) { continueHere(h.chatId, h.title, h.messages, "pc"); out.push("Percakapan dari PC dibuka."); }
   } catch (e) { out.push((e as Error).message + " Menampilkan salinan terakhir."); }
   finally { syncing = false; button.disabled = false; }
   el("syncStatus").textContent = out.join(" ");
@@ -368,3 +384,4 @@ void (async () => {
     } catch (e) { status((e as Error).message); button.disabled = false; }
   };
 })();
+setInterval(() => { if (document.visibilityState === "visible") void syncNow(); }, 30000);

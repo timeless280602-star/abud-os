@@ -184,6 +184,7 @@ export type AppEvent =
   | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" }
   | { type: "delta"; chatId: string; text: string }
   | { type: "changed" }
+  | { type: "handoff"; chatId: string; title: string; device: string }
   | { type: "reauth"; id: string; title: string; detail: string; done?: boolean }
   | { type: "hotkey" }
   | { type: "meetingReady" }
@@ -223,6 +224,10 @@ export const ipcSchemas = {
   pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
   usageReport:z.undefined(),
   missionStatus:z.undefined(),
+  handoffToPc:z.object({chatId:z.string().uuid()}).strict(),
+  handoffPull:z.undefined(),
+  handoffToPhone:z.object({chatId:z.string().uuid(),deviceId:z.string().min(1).max(64)}).strict(),
+  handoffTargets:z.undefined(),
   skillGalleryList:z.undefined(),
   skillGalleryInstall:z.string().regex(/^[a-z][a-z0-9-]{1,63}$/),
   skillPackExport:z.undefined(),

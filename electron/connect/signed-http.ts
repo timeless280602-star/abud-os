@@ -10,6 +10,8 @@ const METHOD_PERMISSION: Record<string, Permission> = {
   // Per-kind permission (memory / computer:tasks) is checked again by the PC.
   syncPull: 'chat', syncWrite: 'computer:tasks',
   pcControl: 'computer:control',
+  // Handoff needs chat here; the PC also requires 'memory' because it reveals conversations.
+  handoffToPc: 'chat', handoffPull: 'chat',
 };
 export const methodPermission = (m: string): Permission | undefined => (Object.hasOwn(METHOD_PERMISSION, m) ? METHOD_PERMISSION[m] : undefined);
 
