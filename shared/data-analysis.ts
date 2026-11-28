@@ -179,3 +179,66 @@ export function dataCommand(raw: string): DataCommand | undefined {
   return target ? { kind: 'analyze', target, ...(sheet ? { sheet } : {}) } : { kind: 'help' };
 }
 export const DATA_HELP = 'Sebut file CSV atau Excel yang mau dianalisis, misalnya "analisis data penjualan.xlsx" atau "analisis data D:\\Laporan\\omzet.csv". File harus ada di folder yang diizinkan (Pengaturan → Skills).';
+
+/**
+ * Follow-up questions about the table analysed last ("bulan apa omzet paling jelek?", "produk apa
+ * paling laku?", "total omzet di Bandung?"). Answered from the rows, or undefined when the question is
+ * not clearly about this table (then the normal chat answers it).
+ */
+const OP_MAX = /\b(?:tertinggi|terbesar|terbanyak|paling (?:tinggi|besar|banyak|laku|bagus|ramai|untung)|terlaris|terbaik|maksimum|max|top)\b/i;
+const OP_MIN = /\b(?:terendah|terkecil|tersedikit|paling (?:rendah|kecil|sedikit|jelek|sepi|buruk|rugi)|terburuk|minimum|min)\b/i;
+const OP_SUM = /\b(?:total|jumlah|berapa (?:total|banyak)|sum)\b/i;
+const OP_AVG = /\b(?:rata[- ]?rata|rerata|average|mean)\b/i;
+const norm = (s: string) => s.toLowerCase().replace(/[_\-]+/g, ' ').trim();
+export function answerTableQuestion(header: string[], rows: string[][], question: string): string | undefined {
+  const q = norm(question);
+  const op = OP_MAX.test(q) ? 'max' : OP_MIN.test(q) ? 'min' : OP_AVG.test(q) ? 'avg' : OP_SUM.test(q) ? 'sum' : undefined;
+  if (!op) return undefined;
+  const a = analyzeTable(header, rows);
+  const idx = (name: string) => header.findIndex((h, i) => (h || `Kolom ${i + 1}`).slice(0, 80) === name);
+  const numericCols = a.columns.filter((c) => c.kind === 'number');
+  const named = (c: ColumnReport) => norm(c.name).length >= 3 && q.includes(norm(c.name));
+  const measure = numericCols.find(named) ?? (/\b(?:laku|terlaris)\b/.test(q) ? numericCols.find((c) => /unit|qty|jumlah|terjual|kuantitas/i.test(c.name)) : undefined) ?? [...numericCols].sort((x, y) => (y.money ? 1 : 0) - (x.money ? 1 : 0) || Math.abs(y.stats!.sum) - Math.abs(x.stats!.sum))[0];
+  if (!measure) return undefined;
+  const mi = idx(measure.name);
+  const cats = a.columns.filter((c) => c.kind === 'category');
+  const dateCol = a.columns.find((c) => c.kind === 'date');
+  // A filter: a category value named in the question ("di Bandung", "produk Kopi").
+  const filters: [number, string][] = [];
+  for (const c of cats) { const ci = idx(c.name); for (const v of new Set(rows.map((r) => r[ci]).filter(Boolean))) if (norm(v).length >= 3 && new RegExp(`\\b${norm(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(q)) filters.push([ci, v]); }
+  const byMonth = !!dateCol && /\b(?:bulan|month|bulanan|per bulan)\b/.test(q);
+  const group = byMonth ? undefined : cats.find((c) => named(c) && !filters.some(([ci]) => ci === idx(c.name))) ?? (/\b(?:produk|barang|item)\b/.test(q) ? cats.find((c) => /produk|barang|item|nama/i.test(c.name)) : undefined) ?? (/\b(?:kota|cabang|wilayah|daerah|toko)\b/.test(q) ? cats.find((c) => /kota|cabang|wilayah|daerah|toko|region/i.test(c.name)) : undefined);
+  if (!named(measure) && !group && !byMonth && !filters.length) return undefined;
+  const rowsF = rows.filter((r) => filters.every(([ci, v]) => r[ci] === v));
+  const where = filters.length ? ` (${filters.map(([, v]) => v).join(', ')})` : '';
+  const val = (r: string[]) => parseNumber(String(r[mi] ?? ''));
+  const money = !!measure.money;
+  if (byMonth || group) {
+    const gi = byMonth ? idx(dateCol!.name) : idx(group!.name);
+    const totals = new Map<string, number>();
+    for (const r of rowsF) { const v = val(r); if (v === undefined) continue; const key = byMonth ? parseDate(r[gi])?.slice(0, 7) : r[gi]; if (key) totals.set(key, (totals.get(key) ?? 0) + v); }
+    if (totals.size < 1) return undefined;
+    const sorted = [...totals].sort((x, y) => y[1] - x[1]);
+    const label = (k: string) => (byMonth ? mon(k) : k);
+    const unit = byMonth ? 'Bulan' : group!.name;
+    if (op === 'max' || op === 'min') {
+      const order = op === 'max' ? sorted : [...sorted].reverse();
+      const pick = order[0];
+      // Equal totals are a tie, never a made-up winner.
+      const tied = order.filter(([, v]) => Math.abs(v - pick[1]) < 1e-9);
+      const head = tied.length > 1
+        ? `${tied.length === order.length ? `Semua ${unit.toLowerCase()} seri` : `Seri ${op === 'max' ? 'tertinggi' : 'terendah'}`} untuk ${measure.name}${where}: ${tied.slice(0, 5).map(([k]) => label(k)).join(', ')} (masing-masing ${fmt(pick[1], money)}).`
+        : `${unit} dengan ${measure.name} ${op === 'max' ? 'tertinggi' : 'terendah'}${where}: ${label(pick[0])} (${fmt(pick[1], money)}).`;
+      const ranks = order.slice(0, 5).map(([k, v], i) => `${i + 1}. ${label(k)}: ${fmt(v, money)}`).join('\n');
+      return `${head}\n\nUrutan ${op === 'max' ? 'teratas' : 'terbawah'}:\n${ranks}\n\nDihitung dari ${rowsF.length.toLocaleString('id-ID')} baris.`;
+    }
+    const total = sorted.reduce((s, [, v]) => s + v, 0);
+    if (op === 'avg') return `Rata-rata ${measure.name} per ${unit.toLowerCase()}${where}: ${fmt(total / totals.size, money)} (${totals.size} ${unit.toLowerCase()}).`;
+    return `Total ${measure.name} per ${unit.toLowerCase()}${where}:\n${sorted.map(([k, v]) => `- ${label(k)}: ${fmt(v, money)}`).join('\n')}\nTotal semua: ${fmt(total, money)}.`;
+  }
+  const vals = rowsF.map(val).filter((x): x is number => x !== undefined);
+  if (!vals.length) return undefined;
+  const s = describe(vals);
+  const v = op === 'max' ? s.max : op === 'min' ? s.min : op === 'avg' ? s.mean : s.sum;
+  return `${{ max: 'Nilai tertinggi', min: 'Nilai terendah', avg: 'Rata-rata', sum: 'Total' }[op]} ${measure.name}${where}: ${fmt(v, money)} (dari ${vals.length.toLocaleString('id-ID')} baris).`;
+}

@@ -66,3 +66,32 @@ describe('dataCommand', () => {
     expect(dataCommand('analisis politik indonesia')).toBeUndefined();
   });
 });
+
+import { answerTableQuestion } from '../shared/data-analysis';
+describe('answerTableQuestion', () => {
+  const header = ['Tanggal', 'Produk', 'Kota', 'Unit', 'Omzet'];
+  const rows = [
+    ['2026-01-10', 'Kopi', 'Jakarta', '10', '250.000'], ['2026-01-11', 'Teh', 'Bandung', '30', '300.000'],
+    ['2026-02-10', 'Kopi', 'Bandung', '5', '125.000'], ['2026-02-11', 'Roti', 'Jakarta', '8', '72.000'],
+    ['2026-03-10', 'Kopi', 'Jakarta', '20', '500.000'], ['2026-03-11', 'Teh', 'Jakarta', '12', '120.000'],
+  ];
+  it('answers best/worst month and category from the rows', () => {
+    expect(answerTableQuestion(header, rows, 'bulan apa omzet paling jelek?')).toMatch(/^Bulan dengan Omzet terendah: Feb 2026 \(Rp197\.000\)/);
+    expect(answerTableQuestion(header, rows, 'produk apa paling laku?')).toMatch(/^Produk dengan Unit tertinggi: Teh \(42\)/);
+    expect(answerTableQuestion(header, rows, 'kota mana omzetnya terbesar')).toMatch(/^Kota dengan Omzet tertinggi: Jakarta \(Rp942\.000\)/);
+  });
+  it('applies filters named in the question', () => {
+    expect(answerTableQuestion(header, rows, 'total omzet kopi di jakarta berapa')).toMatch(/^Total Omzet \(Kopi, Jakarta\): Rp750\.000/);
+    expect(answerTableQuestion(header, rows, 'rata-rata unit per kota')).toMatch(/^Rata-rata Unit per kota: 42,5/);
+  });
+  it('stays out of unrelated questions', () => {
+    expect(answerTableQuestion(header, rows, 'siapa presiden pertama indonesia')).toBeUndefined();
+    expect(answerTableQuestion(header, rows, 'film terbaik tahun ini apa')).toBeUndefined();
+  });
+  it('reports ties instead of inventing a winner, and lists the bottom for "paling jelek"', () => {
+    const h = ['Produk', 'Unit'];
+    const r = [['A', '5'], ['B', '5'], ['C', '2']];
+    expect(answerTableQuestion(h, r, 'produk apa yang unit paling banyak')).toMatch(/^Seri tertinggi untuk Unit: A, B \(masing-masing 5\)/);
+    expect(answerTableQuestion(h, r, 'produk dengan unit paling sedikit')).toMatch(/^Produk dengan Unit terendah: C \(2\)\.\n\nUrutan terbawah:\n1\. C: 2/);
+  });
+});

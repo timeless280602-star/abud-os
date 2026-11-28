@@ -20,7 +20,7 @@ import { inspectSkill } from '../electron/skill-guardian';
 import { councilCommand } from '../electron/expert-council';
 import { GALLERY } from '../shared/skill-gallery';
 import { readEmotion } from '../shared/intel/emotion';
-import { dataCommand, parseNumber } from '../shared/data-analysis';
+import { dataCommand, parseNumber, answerTableQuestion } from '../shared/data-analysis';
 import { deckCommand, saveCommand } from '../shared/deck';
 import { articleCommand } from '../electron/article-reader';
 import { writingKind, checkGuidance } from '../shared/intel/writing';
@@ -114,6 +114,11 @@ route('ekspor jawabannya ke pdf ya', saveCommand('ekspor jawabannya ke pdf ya')?
 route('sebaiknya resign sekarang atau tunggu bonus? → cek dulu', !!checkGuidance('sebaiknya resign sekarang atau tunggu bonus?'));
 route('"resep nasi goreng" tanpa cek dulu', !checkGuidance('resep nasi goreng yang enak gimana'));
 route('tuliskan opini soal transportasi umum', writingKind('tuliskan opini soal transportasi umum') === 'opini');
+const salesH = ['Tanggal', 'Produk', 'Omzet'];
+const salesR = [['2026-01-10', 'Kopi', '100.000'], ['2026-01-20', 'Teh', '50.000'], ['2026-02-10', 'Kopi', '30.000'], ['2026-02-11', 'Teh', '20.000']];
+route('lanjutan data: bulan apa omzet paling jelek?', /^Bulan dengan Omzet terendah: Feb 2026 \(Rp50\.000\)/.test(answerTableQuestion(salesH, salesR, 'bulan apa omzet paling jelek?') ?? ''));
+route('lanjutan data: total omzet kopi', /^Total Omzet \(Kopi\): Rp130\.000/.test(answerTableQuestion(salesH, salesR, 'total omzet kopi berapa') ?? ''));
+route('lanjutan data tidak membajak obrolan biasa', answerTableQuestion(salesH, salesR, 'ceritain lelucon dong') === undefined);
 
 const t0 = performance.now();
 const results = Object.entries(cats).map(([id, c]) => {

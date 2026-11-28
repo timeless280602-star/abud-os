@@ -23,7 +23,7 @@ import { GALLERY, parsePack, makePack } from "../shared/skill-gallery";
 import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
 import { walkFolders } from "./file-index";
-import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP } from "../shared/data-analysis";
+import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP, answerTableQuestion } from "../shared/data-analysis";
 import { deckCommand, deckPrompt, parseDeck, extractiveDeck, deckToDocument, saveCommand, type Deck } from "../shared/deck";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
@@ -463,7 +463,15 @@ async function fileAnswer(text:string,signal:AbortSignal):Promise<string|undefin
 const DATA_EXT=new Set(["csv","tsv","xlsx"]);
 /** Last local report shown per chat, so "jadiin ppt yang tadi" can use it after the panel context is cleared. */
 const lastReport=new Map<string,{text:string;messages:number}>();
-async function dataAnswer(text:string,signal:AbortSignal):Promise<string|undefined>{
+/** The last table analysed per chat, so a follow-up ("bulan apa omzet paling jelek?") is answered from the real rows. */
+const lastTable=new Map<string,{header:string[];rows:string[][];file:string;at:number}>();
+const TABLE_TTL=30*60_000;
+function tableFollowUp(text:string,chatId:string):string|undefined{
+  const t=lastTable.get(chatId);if(!t||Date.now()-t.at>TABLE_TTL)return undefined;
+  const answer=answerTableQuestion(t.header,t.rows,text);
+  return answer?`${answer}\n\nSumber: ${t.file}.`:undefined;
+}
+async function dataAnswer(text:string,signal:AbortSignal,chatId?:string):Promise<string|undefined>{
   const cmd=dataCommand(text);if(!cmd)return undefined;
   if(cmd.kind==="help")return DATA_HELP;
   const c=skillConfig();if(!c.documents||!c.files)return "Analisis data butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan → Skills.";
@@ -482,6 +490,7 @@ async function dataAnswer(text:string,signal:AbortSignal):Promise<string|undefin
   if(!raw.rows.length)return `${basename(path)} tidak berisi baris data.`;
   const report=formatAnalysis(analyzeTable(raw.header,raw.rows,raw.truncated),basename(path)+(raw.sheet?` · sheet ${raw.sheet}`:""));
   store.log("Analisis data","success",`${basename(path)} · ${raw.rows.length} baris`);
+  if(chatId){lastTable.set(chatId,{header:raw.header,rows:raw.rows,file:basename(path),at:Date.now()});if(lastTable.size>20)lastTable.delete(lastTable.keys().next().value!);}
   return report;
 }
 /** The newest long thing ABUD showed in this chat: its last local report, or a chat answer written after it. */
@@ -795,7 +804,7 @@ async function emergencyStop(){
  try{
   try{safety.lock("Emergency Stop diaktifkan pengguna.");}catch(e){console.error("Safety state persistence failed",errorText(e));}
   emit({type:"emergency",locked:true,reason:safety.view().reason});
-  publicSession.clear();lastReport.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();setupRun?.abort();localRuntime.stop();
+  publicSession.clear();lastReport.clear();lastTable.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();setupRun?.abort();localRuntime.stop();
   try{taskQueue?.setPaused(true);}catch(e){taskQueueError="Antrean gagal dijeda: "+errorText(e);}
   taskQueue?.shutdown();
   try{await phone?.stop();}catch(e){console.error("Phone shutdown",errorText(e));}
@@ -1204,7 +1213,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     if(fileCommand(text)){if(remote||phone?.enabled)return localResult("Pencarian file hanya tersedia di ABUD desktop.");const answer=await fileAnswer(text,signal);if(answer)return localResult(answer);}
     if(saveCommand(text)){if(remote||phone?.enabled)return localResult("Menyimpan dokumen hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await saveAnswer(text,chatId,signal);if(answer)return localResult(answer);}
     if(deckCommand(text)){if(remote||phone?.enabled)return localResult("Membuat PPT hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await deckAnswer(text,chatId,signal);if(answer)return localResult(answer);}
-    if(dataCommand(text)){if(remote||phone?.enabled)return localResult("Analisis data hanya tersedia di ABUD desktop.");const answer=await dataAnswer(text,signal);if(answer)return localResult(answer);}
+    if(dataCommand(text)){if(remote||phone?.enabled)return localResult("Analisis data hanya tersedia di ABUD desktop.");const answer=await dataAnswer(text,signal,chatId);if(answer)return localResult(answer);}
+    if(!remote&&!phone?.enabled){const follow=tableFollowUp(text,chatId);if(follow)return localResult(follow);}
     const tpl=templateCommand(text);
     if(tpl){
       if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
@@ -2781,7 +2791,7 @@ async function dispatch(method: Method, input: any, remote = false) {
         hub = undefined;
         safety.assert(safetyEpoch);
         if(active)throw Error("Proses belum berhenti. Hentikan sebelum reset Settings.");
-        publicSession.clear();lastReport.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
+        publicSession.clear();lastReport.clear();lastTable.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
         store.data.preferences = freePreferences(defaults);
         store.clearKeys();
         settingsEffects();
@@ -2811,7 +2821,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       ) {
         safety.assert(safetyEpoch);
         if(active)throw Error("Proses baru dimulai. Hentikan sebelum menghapus riwayat.");
-        publicSession.clear();lastReport.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
+        publicSession.clear();lastReport.clear();lastTable.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
         store.data.conversations = [];
         store.data.activity = [];
         store.save();
@@ -2847,7 +2857,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
       const explicitGoogle=googleRoute(input.text);
       // Local document/deck/data commands about the shown result keep their own deterministic route.
-      const localDoc=!!(saveCommand(input.text)||deckCommand(input.text)||dataCommand(input.text));
+      const localDoc=!!(saveCommand(input.text)||deckCommand(input.text)||dataCommand(input.text)||tableFollowUp(input.text,input.chatId));
       if(store.data.preferences.enableTools&&!localDoc&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
         stopWake();
         const handled=await exclusive(signal=>followUp(input.chatId,input.text,signal));
@@ -2886,7 +2896,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       const answer=await chat(input.chatId,input.text,input.inputMode??"text",false);
       safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
       const report=decodeLocalResult(answer);
-      if(report!==undefined&&!/^(?:Presentasi dibuat|Disimpan sebagai)/.test(report)){let count=0;try{count=store.chat(input.chatId).messages.length;}catch{/* chat removed meanwhile */}lastReport.set(input.chatId,{text:report,messages:count});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
+      // Short answers (a follow-up number) keep the longer report as "yang tadi".
+      if(report!==undefined&&report.trim().length>=200&&!/^(?:Presentasi dibuat|Disimpan sebagai)/.test(report)){let count=0;try{count=store.chat(input.chatId).messages.length;}catch{/* chat removed meanwhile */}lastReport.set(input.chatId,{text:report,messages:count});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
       if(report!==undefined&&contextHub.latest(input.chatId)?.id===before){const pub=!googleRoute(input.text)&&!!publicSession.routingContext(input.chatId,input.text);contextHub.record({chatId:input.chatId,kind:pub?"research":"report",source:"abud.local",text:report,privacy:pub?"public":"private",request:input.text});}
       if(report!==undefined)workspaceObservation.remember(input.chatId,report,false,!googleRoute(input.text)&&publicSession.routingContext(input.chatId,input.text)?"public":"local");
       return answer;
