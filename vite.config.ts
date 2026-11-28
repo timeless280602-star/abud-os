@@ -4,4 +4,9 @@ export default defineConfig({
   base: "./",
   plugins: [react()],
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
+  build: {
+    // Never inline assets as data: URIs: the renderer CSP (default-src 'self') blocks them.
+    assetsInlineLimit: 0,
+    rollupOptions: { output: { manualChunks: { three: ["three"] } } },
+  },
 });
