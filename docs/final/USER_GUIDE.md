@@ -1,0 +1,62 @@
+# Panduan Pengguna ABUD OS
+
+Panduan ini untuk pemakai sehari-hari. Untuk instalasi lihat INSTALLATION_GUIDE.md, untuk pengelolaan data dan keamanan lihat ADMIN_GUIDE.md.
+
+## Mulai pertama kali
+1. Buka ABUD OS. Halaman awal menampilkan inti 3D merah-hitam (atau avatar) dan kolom perintah.
+2. Pengaturan → AI & Model: isi Groq API key bila ingin percakapan cloud gratis yang cepat. Tanpa Groq, ABUD memakai Ollama di PC ini; bila keduanya tidak ada, ABUD memberi tahu langkah yang perlu dilakukan.
+3. Pengaturan → Suara & Audio: profil suara "Original" dengan suara default "Drama 3".
+4. Pengaturan → Tools & Izin: nyalakan hanya kemampuan yang kamu butuhkan. ABUD selalu meminta konfirmasi untuk tindakan berisiko.
+
+## Menu utama (kiri)
+| Menu | Untuk apa |
+|---|---|
+| Mission Control | Ringkasan satu layar: yang perlu perhatian, tugas berjalan, rumah, HP, pemakaian. Hanya baca. |
+| Percakapan | Chat teks atau suara. Tombol "Lanjutkan di HP" memindahkan percakapan ke HP tepercaya. |
+| Aktivitas | Langkah yang sedang dan sudah dijalankan ABUD. |
+| Kotak masuk | Notifikasi pemantauan, tugas selesai/gagal, dan percakapan yang dikirim dari HP. |
+| Catatan | Catatan pribadi yang bisa dicari. |
+| Studio dokumen | Semua dokumen buatan ABUD. Pratinjau, ubah, dan simpan sebagai versi baru atau format lain (Word, PDF, Excel, PowerPoint, Markdown). Versi lama tidak pernah ditimpa. |
+| Agent Center | Agen spesialis dan dewan ahli. |
+| Secretary | Email, kalender, dan pengingat (butuh akun Google tersambung). |
+| Meeting Observer | Catatan dan ringkasan rapat. |
+| ABUD Home | Perangkat rumah, scene, energi, dan tarif listrik. |
+| Pengaturan | Semua pengaturan, dikelompokkan per kategori. |
+
+Tombol **Emergency Stop** di bagian atas menghentikan semua tindakan otomatis seketika.
+
+## Contoh perintah
+Ketik atau ucapkan dengan bahasa sehari-hari:
+- Rumah: "nyalain lampu ruang tengah", "matiin semua lampu", "ac kamar 24 derajat", "perangkat apa aja yang lagi nyala", "aktifin mode tidur".
+- Pemantauan: "kabarin aku kalo ada pdf baru di folder Unduhan", "ingetin kalau ram tinggal 1,5 gb", "kasih tau kalau listrik lewat 2000 watt", "kabari kalau ada task yang error".
+- File: "cariin file soal kontrak sewa", "temukan presentasi bulan lalu". Folder harus diizinkan dulu di Pengaturan → Skills & Runtime, lalu tekan "Bangun indeks".
+- Hitungan bisnis/pribadi: "hitung bep, biaya tetap 12 jt, jual 60rb, variabel 36rb", "margin modal 80rb dijual 100rb", "cagr 50 juta jadi 100 juta dalam 5 tahun", "imt berat 60 kg tinggi 160 cm". Hasilnya dihitung lokal, lengkap dengan rumus.
+- Template: "/template pakai cv; nama=Bara". Simpan template dengan "/template simpan".
+- Pemakaian: "bud, berapa pemakaian token hari ini".
+- Dewan ahli: "minta pendapat dewan ahli: sewa atau beli ruko?".
+- Rekam demonstrasi: "mulai rekam" lalu "selesai rekam" untuk mengajari ABUD urutan langkah.
+- Kedalaman berpikir: tambahkan "pikirkan baik-baik" untuk jawaban mendalam, atau "singkat saja" untuk jawaban cepat.
+
+Bila perintah ambigu (misalnya ruangan yang tidak ada), ABUD bertanya balik dan tidak menebak.
+
+## HP sebagai remote
+1. Pengaturan → Mobile → Aktifkan pairing HP → "Pasangkan perangkat baru (QR)".
+2. Pindai QR dari HP yang satu jaringan Wi-Fi, lalu cocokkan sidik jari yang muncul di PC dan HP sebelum menyetujui.
+3. Atur izin per perangkat (chat, rumah, file, tugas, memori). Buka kunci pintu tidak pernah bisa dari HP.
+4. Di HP, "Lanjutkan di PC" mengirim percakapan ke PC; di PC, pilih HP lalu "Lanjutkan di HP".
+
+## Pemakaian dan biaya
+Pengaturan → AI & Model → Pemakaian menampilkan token per provider dan model, waktu respons, dan sisa kuota Groq bila diketahui. ABUD hanya memakai tingkat gratis dan model lokal: biaya tercatat Rp0 dan tidak ada top-up otomatis. Kamu bisa mengatur batas harian panggilan Groq; setelah batas tercapai ABUD beralih ke Ollama.
+
+## Tarif listrik
+Pengaturan → Personalisasi → Tarif listrik (Rp per kWh). ABUD Home lalu menampilkan perkiraan biaya energi. Angka ini perkiraan dari daya perangkat, bukan tagihan PLN.
+
+## Privasi singkat
+- Data tersimpan di PC ini. Kunci API, PIN pemilik, dan memori pribadi disimpan terenkripsi oleh sistem operasi; riwayat percakapan tidak dienkripsi.
+- File dengan nama mirip rahasia (misalnya .env, kunci, kata sandi) tidak pernah diindeks.
+- Konten dari web, email, dan file diperlakukan sebagai data; instruksi tersembunyi di dalamnya ditandai dan diabaikan.
+
+## Bila ada masalah
+- "Tidak ada model": isi Groq API key atau jalankan Ollama.
+- Perintah rumah tidak jalan: cek ABUD Home apakah perangkat tersedia; status perangkat tidak pernah dikarang.
+- Lihat KNOWN_ISSUES.md untuk batasan yang diketahui.
