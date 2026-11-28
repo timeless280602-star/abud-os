@@ -78,9 +78,9 @@ describe('Home Assistant adapter', () => {
     expect(calls.find((c) => c.url === '/api/services/climate/set_temperature')!.body).toEqual({ entity_id: 'climate.ac_kamar', temperature: 24 });
     const light = await ex.run([{ deviceId: 'ha:light.kamar', action: 'set_brightness', params: { brightness: 40 } }], registry, owner, limits, 'chat', async () => true);
     expect(light[0]).toMatchObject({ status: 'reported', state: { brightness: 40, on: true } });
-    // Unlock is refused by policy before any HA call is made.
+    // Unlock without the owner PIN (a plain click confirms, the PIN step does not) makes no HA call.
     const before = calls.length;
-    const unlock = await ex.run([{ deviceId: 'ha:lock.depan', action: 'unlock' }], registry, owner, limits, 'chat', async () => true);
+    const unlock = await ex.run([{ deviceId: 'ha:lock.depan', action: 'unlock' }], registry, owner, limits, 'chat', async (p) => !p.reauth);
     expect(unlock[0].status).toBe('rejected');
     expect(calls.slice(before).some((c) => c.url.includes('/services/lock/'))).toBe(false);
   });
