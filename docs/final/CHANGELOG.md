@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Mission Control (F16): satu layar berisi yang perlu perhatian (kritis, peringatan, info), tugas, rumah, HP, dan pemakaian. Hanya baca; tetap tampil saat Emergency Stop aktif.
+- Laporan pemakaian (F25): token per provider/model, waktu respons, sisa kuota Groq bila diketahui, dan tips dari data nyata; biaya selalu Rp0. Di Pengaturan → AI & Model atau "berapa pemakaian token hari ini".
+- Pencarian file lokal (F12): indeks dari folder yang diizinkan, melewati file tersembunyi, symlink, file mirip rahasia, dan folder dependensi. "cariin file soal kontrak sewa", "presentasi bulan lalu".
+- Studio dokumen (F11): semua dokumen buatan ABUD dengan pratinjau, edit, dan versi; simpan selalu membuat file baru, juga ke format lain.
+- Galeri skill (F24): 8 skill teks bahasa Indonesia dipasang sekali klik lewat Skill Guardian; ekspor/impor paket skill JSON.
+- Handoff HP↔PC (F19): "Lanjutkan di HP" / "Lanjutkan di PC" membuka percakapan yang sama di perangkat lain; tidak ada yang berjalan otomatis.
+- Bila tidak ada Groq maupun Ollama, pesan error kini memberi petunjuk mengisi Groq API key.
 - Suite evaluasi (D3-15): `npm run eval` menguji pemahaman perintah informal, hitungan, ketahanan injeksi, dan kejujuran klaim dengan kalimat baru. Run pertama 38/49 menemukan celah nyata (kata "kabarin/ingetin/kasih tau", "perangkat apa aja yang lagi nyala", "dijual 100rb", "50 juta jadi 100 juta", instruksi tersembunyi di komentar HTML); semua diperbaiki, kini 50/50. Laporan di `docs/final/EVALUATION_REPORT.md`.
 - Panduan pengguna dan panduan admin berbahasa Indonesia: `docs/final/USER_GUIDE.md`, `docs/final/ADMIN_GUIDE.md`.
 - Tarif listrik (Rp/kWh) di Pengaturan → Personalisasi; ABUD Home menampilkan perkiraan biaya energi. Batas harian panggilan Groq, setelahnya beralih ke Ollama.
