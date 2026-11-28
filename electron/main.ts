@@ -2869,7 +2869,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       const answer=await chat(input.chatId,input.text,input.inputMode??"text",false);
       safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
       const report=decodeLocalResult(answer);
-      if(report!==undefined&&!/^Presentasi dibuat:/.test(report)){lastReport.set(input.chatId,{text:report,messages:store.chat(input.chatId).messages.length});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
+      if(report!==undefined&&!/^Presentasi dibuat:/.test(report)){let count=0;try{count=store.chat(input.chatId).messages.length;}catch{/* chat removed meanwhile */}lastReport.set(input.chatId,{text:report,messages:count});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
       if(report!==undefined&&contextHub.latest(input.chatId)?.id===before){const pub=!googleRoute(input.text)&&!!publicSession.routingContext(input.chatId,input.text);contextHub.record({chatId:input.chatId,kind:pub?"research":"report",source:"abud.local",text:report,privacy:pub?"public":"private",request:input.text});}
       if(report!==undefined)workspaceObservation.remember(input.chatId,report,false,!googleRoute(input.text)&&publicSession.routingContext(input.chatId,input.text)?"public":"local");
       return answer;
