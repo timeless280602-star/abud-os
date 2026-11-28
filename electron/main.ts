@@ -38,7 +38,7 @@ const contextHub=new ContextHub();
 import { validateSearch } from "./web-search";
 import { browseCommand, browseHelp, planBrowse, readBrowse, browsePrompt, checkBrowseFindings, browseReport, publicBrowsePrompt, publicBrowseRetry, inspectBrowseFindings, publicStudyDraft, type BrowseFinding, type BrowseEvidence } from "./browser-research";
 import { socialCommand, socialHelp, socialScope, searchSocial } from "./social-intelligence";
-import { articleCommand, articleHelp, browserSearchUrl, browserSiteUrl, articleUrl, readArticle, articleReport, articlePrompt, checkedSummary } from "./article-reader";
+import { articleCommand, articleHelp, browserSearchUrl, browserSiteUrl, articleUrl, readArticle, articleReport, articlePrompt, checkedSummary, type Article } from "./article-reader";
 import { internetCommand, internetHelp, validateInternet, runInternet } from "./internet-intelligence";
 import { LocalConnect, readSelected } from "./local-connect";
 import { applicationCommand, appHelp, discoverApps, applicationReport, launchApplication } from "./application-integration";
@@ -51,6 +51,7 @@ import { visualCommand, visualHelp, analyzeVisual } from "./visual-intelligence"
 import {navigationCommand, navigateDesktop, navigationHelp} from "./desktop-navigation";
 import { LearningFeedback, learningCommand, learningHelp, propose, type StylePrefs } from "./learning-feedback";
 import { detectMood, moodGuidance } from "./core/emotion";
+import { deckCommand, deckPrompt, parseDeck, deckReport, localDeckMessages, type Deck } from "./article-deck";
 import { ABUD_CAPABILITIES } from "./core/persona";
 import { PersonalMemory, memoryCommand, memoryHelp, memoryKey, memoryValue, preferenceContext } from "./personal-memory";
 import { conversationGuidance } from "./conversation-style";
@@ -1331,6 +1332,35 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!("platform" in social))return localResult(socialHelp);
       socialScope(social.platform,social.query);guard();
       try{const report=await searchSocial(social.platform,social.query,{guard,signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});guard();return localResult(report);}catch{guard();return localResult("Pencarian gagal, dibatasi, atau respons tidak valid. Coba /social browser secara manual. Tidak ada bypass atau fallback berbayar.");}
+    }
+    const deck=deckCommand(text);
+    if(deck){
+      // "Bikin PPT dari artikel": safe reader -> model drafts slide JSON from article text only -> validated -> real .pptx.
+      const epoch=safety.token();
+      const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools)throw Error("Membuat presentasi memerlukan desktop, Tools aktif dan pairing HP mati.");};
+      guard();store.chat(chatId);
+      if(!toolEnabled("document_create",store.data.preferences,false))return localResult("Membuat PPT butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan.");
+      let source:Article|undefined;
+      if(deck.url){
+        if(!store.data.preferences.webEnabled)return localResult("Membaca artikel dari link butuh Web Intelligence aktif di Pengaturan.");
+        emit({type:"taskStep",chatId,count:1,max:3,label:"Membaca artikel",status:"running"});
+        try{source=await readArticle(articleUrl(deck.url).href,{guard,signal});guard();publicSession.rememberArticle(chatId,source);}
+        catch{guard();emit({type:"taskStep",chatId,count:1,max:3,label:"Membaca artikel",status:"failed"});return localResult("Artikel di link itu tidak bisa dibaca (halaman dibatasi, bukan HTTPS publik, atau formatnya tidak didukung). Coba link lain atau salin teksnya ke chat.");}
+      }else source=publicSession.lastArticle(chatId);
+      if(!source)return "Artikel yang mana? Kirim link artikelnya, misalnya: bikin ppt dari artikel https://…";
+      emit({type:"taskStep",chatId,count:2,max:3,label:"Menyusun slide",status:"running"});emit({type:"state",state:"thinking"});
+      const messages=deckPrompt(source,deck);let draft="",engine="";
+      const prefsNow=store.data.preferences;
+      if(prefsNow.groqFreeChat&&prefsNow.groqPublicResearch){try{const key=store.key("groq");if(key){const response=await groqChat().research(key,messages,AbortSignal.any([signal,AbortSignal.timeout(45000)]));guard();if(response.result?.text){draft=response.result.text;engine="Groq";emit({type:"provider",provider:"groq"});}}}catch{guard();}}
+      if(!draft&&permitsLocal(prefsNow)){try{const aiSignal=AbortSignal.any([signal,AbortSignal.timeout(300000)]);checkLocalBudget();const model=selectInstalled(await listInstalled(aiSignal),prefsNow.ollamaModel,source.text,freemem());guard();if(model){emit({type:"provider",provider:"ollama"});// Reasoning models (qwen3) think before answering even with /no_think; give room for both.
+        const r=await completion("",model.name,localDeckMessages(messages),[],aiSignal,()=>{},{port:11434,backend:"ollama",maxTokens:6144});guard();draft=r.text;engine="model lokal "+model.name;}}catch{guard();}}
+      if(!draft){emit({type:"taskStep",chatId,count:2,max:3,label:"Menyusun slide",status:"failed"});return localResult("Belum ada model yang bisa menyusun slide: aktifkan Groq (chat + riset publik) atau siapkan AI lokal lewat tombol Siapkan AI lokal.");}
+      let built:Deck;try{built=parseDeck(draft,source,deck);}catch(e){emit({type:"taskStep",chatId,count:2,max:3,label:"Menyusun slide",status:"failed"});return localResult("Slide belum bisa dibuat: "+errorText(e)+" Coba ulangi perintahnya.");}
+      emit({type:"taskStep",chatId,count:3,max:3,label:"Menyimpan PPTX",status:"running"});
+      const r=await action("document_create",{format:"pptx",title:built.title,body:"",slides:built.slides},signal,text,undefined,true);guard();
+      const out=(r.result as {output?:unknown}|undefined)?.output;
+      emit({type:"taskStep",chatId,count:3,max:3,label:"Menyimpan PPTX",status:r.outcome==="success"?"done":"failed"});
+      return localResult(r.outcome==="success"?deckReport(built,typeof out==="string"?out:undefined,source,engine):"PPT gagal disimpan: "+JSON.stringify(r.result??r).slice(0,300));
     }
     const article=followUrl?{kind:"openCached" as const,input:followUrl}:social?.kind==="browser"&&"platform" in social?{kind:"search" as const,input:socialScope(social.platform,social.query).scoped}:articleCommand(text);
     if(article){

@@ -50,6 +50,8 @@ export class PublicSession {
   this.prune();this.entries.delete(id);this.entries.set(id,{...e,focus:'public',at:this.now(),article:{...article,url,text:article.text.slice(0,8000)},summary:undefined});while(this.entries.size>16)this.entries.delete(this.entries.keys().next().value!);
  }
  rememberSummary(id:string,findings:readonly BrowseFinding[]){const e=this.fresh(id);if(!e||!e.article)return;this.entries.set(id,{...e,focus:'public',at:this.now(),summary:summaryText(findings,'article')});}
+ /** The article most recently read or researched in this chat (for follow-ups such as "bikin ppt dari artikel tadi"). */
+ lastArticle(id:string):Article|undefined{const e=this.fresh(id);return e?.article??e?.articles?.[0];}
  hasContext(id:string){const e=this.fresh(id);return !!e&&!!(e.article||e.report);}
  routingContext(id:string,raw:string){const e=this.entries.get(id);return this.hasContext(id)&&(e?.focus!=='dialogue'||explicitPublicReference(raw));}
  markDialogue(id:string){const e=this.fresh(id);if(e)this.entries.set(id,{...e,focus:'dialogue'});}
