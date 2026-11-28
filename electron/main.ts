@@ -16,6 +16,7 @@ import { reviewAnswer } from "../shared/intel/self-check";
 import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnapshot } from "../shared/monitor";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
+import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
@@ -262,6 +263,7 @@ import {
 import { validateAction, toolDefinitions, boundedContext } from "./actions";
 import {
   completion,
+  setUsageSink,
   inspectImage,
   type WireMessage,
 } from "./providers";
@@ -391,6 +393,13 @@ const pcControl=new PcControl();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
 let inboxSingleton:Inbox|undefined;
 const inbox=()=>inboxSingleton??=new Inbox(join(dataRoot(),"inbox.json"));
+// F25: local ledger of model calls (tokens, time); written at most every 5 s.
+let usageEntries:UsageEntry[]|undefined,usageTimer:NodeJS.Timeout|undefined;
+const usageFile=()=>join(dataRoot(),"usage.json");
+const usageLedger=()=>usageEntries??=(()=>{try{return sanitizeUsage(JSON.parse(readFileSync(usageFile(),"utf8")));}catch{return [];}})();
+const saveUsage=()=>{usageTimer=undefined;try{const tmp=usageFile()+".tmp";writeFileSync(tmp,JSON.stringify(usageLedger()));renameSync(tmp,usageFile());}catch(e){console.error("Usage",errorText(e));}};
+setUsageSink(u=>{const list=usageLedger();list.push({at:Date.now(),...u});if(list.length>USAGE_MAX)list.splice(0,list.length-USAGE_MAX);usageTimer??=setTimeout(saveUsage,5000);});
+const usageReport=()=>summarizeUsage(usageLedger(),Date.now(),hybrid?.quota(),usageLedger().some(e=>e.provider==="ollama"));
 const toInbox=(source:InboxSource,title:string,detail="",ref?:string)=>{try{if(inbox().add(source,title,detail,ref))emit({type:"changed"});}catch(e){console.error("Inbox",errorText(e));}};
 const monitorEngine=new MonitorEngine();
 const monitorFile=()=>join(dataRoot(),"monitor-rules.json");
@@ -1071,6 +1080,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         return localResult(`${incoming.length} template diimpor: ${incoming.map(t=>t.id).join(", ")}. Template hanya data; tidak ada kode yang dijalankan.`);
       }catch(e){return localResult("Impor ditolak: "+errorText(e));}
     }
+    if(usageCommand(text))return localResult(formatUsage(usageReport()));
     const tpl=templateCommand(text);
     if(tpl){
       if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
@@ -2037,6 +2047,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       try{const message=await pcControl.perform(dev.id,action);store.log("ABUD Connect","success",PC_ACTION_LABEL[action]+" dari "+dev.name);notice(PC_ACTION_LABEL[action]+" dari HP.");return {ok:true,message};}
       catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
     }
+    case "usageReport":return usageReport();
+    case "usageClear":usageLedger().length=0;saveUsage();return true;
     case "inboxList":return {items:inbox().list(input??{}),unread:inbox().unread()};
     case "inboxMark":if(remote)throw Error("Hanya di PC.");inbox().markRead(input);return {items:inbox().list(),unread:inbox().unread()};
     case "inboxClearRead":if(remote)throw Error("Hanya di PC.");inbox().clearRead();return {items:inbox().list(),unread:inbox().unread()};

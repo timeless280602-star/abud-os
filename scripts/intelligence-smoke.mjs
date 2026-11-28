@@ -76,6 +76,15 @@ try {
   assert.match(council, /^ABUD_LOCAL_RESULT_V1\n/);
   assert.match(council, /MODERATOR\nKesepakatan/);
   assert.equal(await app.evaluate(() => globalThis.__council), 4);
+  // F25: every model call above landed in the local usage ledger (fixture reports no usage, so estimated).
+  const usage = await pc.evaluate(() => window.abud.call("usageReport"));
+  assert.ok(usage.byProvider.ollama.calls >= 4, JSON.stringify(usage.byProvider));
+  assert.ok(usage.week.estimatedCalls >= 4);
+  assert.equal(usage.costRupiah, 0);
+  const usageText = await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "pemakaian AI hari ini" }); });
+  assert.match(usageText, /Biaya: Rp0/);
+  assert.match(usageText, /perkiraan/);
+  console.log("PASS: usage report: council calls counted (estimated tokens), Rp0, chat command answers locally.");
   // F14: templates fill deterministically; missing fields stay visible.
   const tpl = await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "/template pakai notulen-rapat; nama_rapat=Evaluasi Q3; peserta=Bara, Sinta" }); });
   assert.match(tpl, /Notulen Evaluasi Q3/);

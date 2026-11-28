@@ -221,6 +221,8 @@ export const ipcSchemas = {
   ownerPinSet:z.object({pin:z.string().max(12),current:z.string().max(12).optional()}).strict(),
   ownerPinClear:z.object({current:z.string().max(12)}).strict(),
   pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
+  usageReport:z.undefined(),
+  usageClear:z.undefined(),
   inboxList:z.object({source:z.enum(["monitor","reminder","task","home","connect","gmail"]).optional(),unread:z.boolean().optional()}).strict().optional(),
   inboxMark:z.union([z.literal("all"),z.string().uuid()]),
   inboxClearRead:z.undefined(), inboxGmail:z.undefined(), monitorList:z.undefined(),

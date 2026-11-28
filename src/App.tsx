@@ -12,6 +12,7 @@ import { InboxPanel } from "./InboxPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
+import { UsagePanel } from "./UsagePanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
 import { AgentCenter } from "./AgentCenter";
@@ -1584,6 +1585,7 @@ function SettingsPanel({
         <label>Model embedding Ollama lokal (opsional)<input value={p.memoryEmbeddingModel} placeholder="bge-m3" onChange={e=>field("memoryEmbeddingModel",e.target.value)}/></label>
         <p className="help">Jika model embedding tidak terverifikasi, gunakan pencarian kata kunci lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.computerUse} onChange={e=>field("computerUse",e.target.checked)}/> Computer Use (klik/fokus memerlukan konfirmasi)</label>
+        <UsagePanel api={api!}/>
         </div></Panel></div>
         <div className="workspace-group" hidden={category!=="voice"}><Panel title="VOICE / ORIGINAL & FREE"><div className="fields">
         <label className="checkbox"><input type="checkbox" checked={p.fishFreeVoice} onChange={e=>field("fishFreeVoice",e.target.checked)}/> Fish Audio</label>

@@ -44,6 +44,8 @@ export class GroqHybrid {
   this.cooldown.record(30000);return 'Groq tidak tersedia';
  }
  constructor(private cooldown:GroqCooldown,private clock=Date.now){}
+ /** F25: last free-tier headroom Groq reported, while it is still current. */
+ quota(){const now=this.clock();const t=this.tokens&&this.tokens.until>now?this.tokens:undefined,r=this.requests&&this.requests.until>now?this.requests:undefined;if(!t&&!r)return undefined;return {...(t?{tokensRemaining:t.remaining}:{}),...(r?{requestsRemaining:r.remaining}:{}),resetsInMs:Math.max(0,Math.max(t?.until??0,r?.until??0)-now)};}
  observe(headers:Headers){
   const now=this.clock();
   const tokens=count(headers,'x-ratelimit-remaining-tokens'),requests=count(headers,'x-ratelimit-remaining-requests');

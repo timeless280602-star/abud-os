@@ -96,6 +96,10 @@ export async function* sse(
     reader.releaseLock();
   }
 }
+/** F25: every completion reports its token use here (set once by main). */
+export type UsageReport = { provider: "groq" | "ollama" | "jan"; model: string; input: number; output: number; cached?: number; ms: number; estimated?: boolean; truncated?: boolean };
+let usageSink: ((u: UsageReport) => void) | undefined;
+export const setUsageSink = (fn: ((u: UsageReport) => void) | undefined) => { usageSink = fn; };
 export async function completion(
   key: string,
   model: string,
@@ -106,6 +110,7 @@ export async function completion(
   local?: { port: number; backend?: "jan" | "ollama"; maxTokens?: number },
   groq?: { maxTokens: number; onHeaders: (headers: Headers) => void; onUsage: (summary: string) => void; effort?: "low" | "medium" | "high" },
 ) {
+  const started = Date.now();
   const response = await request(
     local
       ? `http://127.0.0.1:${local.port}/v1/chat/completions`
@@ -120,6 +125,7 @@ export async function completion(
         model,
         messages,
         stream: true,
+        ...(local?.backend === "ollama" ? { stream_options: { include_usage: true } } : {}),
         ...(local ? { max_tokens: local.maxTokens ?? 4096 } : { max_completion_tokens: groq?.maxTokens ?? 1536, ...(groq && model === "openai/gpt-oss-20b" ? { reasoning_effort: groq.effort ?? "low" } : {}) }),
         ...(tools.length
           ? { tools, tool_choice: "auto", ...(local?.backend === "ollama" ? {} : { parallel_tool_calls: false }) }
@@ -134,12 +140,14 @@ export async function completion(
   let text = "";
   let truncated = false;
   let frames = 0;
+  let reported: { input: number; output: number; cached?: number } | undefined;
   const calls = new Map<number, ToolCall>();
   for await (const part of sse(response.body, signal)) {
     if (++frames > 20000) throw Error("Batas frame respons tercapai");
     if (!part || typeof part !== "object" || part.error) throw Error("Chat: stream gagal");
     if (part.choices?.[0]?.finish_reason === "length") truncated = true;
     const usage = part.usage ?? part.x_groq?.usage;
+    if (usage && Number.isFinite(usage.prompt_tokens) && Number.isFinite(usage.completion_tokens)) reported = { input: usage.prompt_tokens, output: usage.completion_tokens, ...(Number.isFinite(usage.prompt_tokens_details?.cached_tokens) ? { cached: usage.prompt_tokens_details.cached_tokens } : {}) };
     if (groq && usage && Number.isFinite(usage.prompt_tokens) && Number.isFinite(usage.completion_tokens)) {
       const cached = usage.prompt_tokens_details?.cached_tokens;
       groq.onUsage(`input ${usage.prompt_tokens} · output ${usage.completion_tokens} · cache ${Number.isFinite(cached) ? cached : "tidak dilaporkan"}`);
@@ -167,6 +175,11 @@ export async function completion(
     }
   }
   signal.throwIfAborted();
+  try {
+    const args = [...calls.values()].map((c) => c.function.name + c.function.arguments).join("");
+    usageSink?.({ provider: local ? (local.backend === "ollama" ? "ollama" : "jan") : "groq", model, ms: Date.now() - started, ...(truncated ? { truncated: true } : {}),
+      ...(reported ?? { input: Math.ceil(JSON.stringify(messages).length / 4), output: Math.ceil((text.length + args.length) / 4), estimated: true }) });
+  } catch { /* usage accounting never breaks a reply */ }
   return { text, calls: [...calls.values()], truncated };
 }
 export async function transcribe(

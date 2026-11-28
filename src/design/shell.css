@@ -324,3 +324,11 @@ input[type="range"] { accent-color: var(--accent); }
 .monitor-list li > span { flex: 1 1 240px; }
 .monitor-list small { opacity: .7; margin-right: 6px; }
 .inbox-panel button.link { background: none; border: 0; padding: 0; color: var(--accent, #e0303c); justify-self: start; cursor: pointer; }
+/* F25 usage report */
+.usage-panel { display: grid; gap: 8px; margin-top: 16px; }
+.usage-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9em; }
+.usage-table th, .usage-table td { padding: 4px 8px; border-bottom: 1px solid rgba(224, 48, 60, .18); text-align: right; }
+.usage-table thead th { white-space: nowrap; font-weight: 600; }
+.usage-table th[scope="row"], .usage-table thead th:first-child { text-align: left; overflow-wrap: anywhere; white-space: normal; width: 34%; }
+.usage-tips { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (max-width: 640px) { .usage-table { font-size: .8em; } .usage-table th, .usage-table td { padding: 3px 4px; } }
