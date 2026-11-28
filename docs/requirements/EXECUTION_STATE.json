@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-28",
   "baseline_commit": "d87c96c",
-  "phase": "P3 lintas perangkat",
+  "phase": "P4 kecerdasan inti",
   "completed": [
     "P0 audit",
     "P0 registri kebutuhan",
@@ -16,16 +16,17 @@
     "P2.2 rutinitas berbasis jam",
     "P2.3 PIN pemilik untuk aksi berisiko tinggi",
     "P2.4 energi dari sensor",
-    "P3.1 sinkron tugas/pengingat/chat ke HP + antrean offline"
+    "P3.1 sinkron tugas/pengingat/chat ke HP + antrean offline",
+    "P3.2 kontrol PC terbatas dari HP (izin computer:control)"
   ],
   "waiting_on": "",
-  "next": "P3.2: kontrol komputer jarak jauh terbatas (aksi PC yang sudah ada, dengan izin dan konfirmasi di PC); lalu P4 F02 self-correction, F04 council",
+  "next": "P4: F02 self-correction (verifikasi jawaban + perbaikan), F04 council; lalu P5 wake word",
   "uncommitted": [],
   "tests": {
-    "vitest": "365/365",
+    "vitest": "370/370",
     "tsc": "clean",
     "build": "ok",
-    "test:connect": "PASS (termasuk sinkron)",
+    "test:connect": "PASS (sinkron + kontrol PC)",
     "test:phone": "PASS",
     "test:home-pin": "PASS",
     "test:workspace-ui": "8/8"

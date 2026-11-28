@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- ABUD Connect kontrol PC terbatas: izin baru per perangkat untuk kunci layar, volume/media, dan Emergency Stop dari HP (dua ketukan). Perintah tetap tanpa shell, satu aksi per detik, notifikasi di PC. Lanjut hanya dari PC.
 - ABUD Connect sinkron: HP tepercaya bisa melihat tugas, pengingat dan percakapan dari PC (sesuai izin), menjeda/melanjutkan/membatalkan tugas, dan menambah pengingat. Salinan tersimpan di HP; tulisan saat PC tidak terjangkau diantrekan dan dikirim tepat sekali. Versi, SHA-256, tombstone, dan cek konflik versi.
 - ABUD Home energi: daya dan energi dari sensor Home Assistant tampil di tab Home dan bisa ditanya lewat chat ("berapa pemakaian listrik sekarang"); perangkat tanpa sensor tidak ditebak.
 - ABUD Home PIN pemilik: aksi berisiko tinggi (buka kunci) hanya berjalan setelah PIN 6–12 angka diketik di PC (hash scrypt terenkripsi, terkunci 5 menit setelah 5 kali salah). Klik biasa, suara saja, HP, scene, dan rutinitas tidak pernah cukup.

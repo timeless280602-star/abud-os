@@ -17,9 +17,9 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | PARTIALLY VERIFIED | 255 |
 | TESTED | 1353 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1466 |
+| IN PROGRESS | 1480 |
 | PLANNED | 20 |
-| NOT STARTED | 71 |
+| NOT STARTED | 57 |
 | BLOCKED | 17 |
 | SUPERSEDED | 0 |
 | NOT APPLICABLE | 29 |
@@ -122,7 +122,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | TESTED 10, NOT STARTED 1 | shared/home/energy.ts, electron/home/home-assistant.ts, src/HomePanel.tsx | tests/home-energy.test.ts | Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum. |
 | D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 33 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
 | D4 25. WHOLE-HOME VOICE ASSISTANT `D4-25-001 … D4-25-022` | 22 | home | P2 | IN PROGRESS 21, NOT STARTED 1 | electron/home/service.ts, electron/main.ts | tests/home.test.ts | Ada event wake dari ponsel; detektor wake word lokal belum ada. |
-| D4 26. REMOTE COMPUTER CONTROL `D4-26-001 … D4-26-014` | 14 | computer | P3 | NOT STARTED 14 | — | — | Butuh ABUD Connect (P1) dan relay jarak jauh. |
+| D4 26. REMOTE COMPUTER CONTROL `D4-26-001 … D4-26-014` | 14 | computer | P3 | IN PROGRESS 14 | electron/connect/pc-control.ts, electron/main.ts (pcControl, syncWrite), src/phone.ts | tests/pc-control.test.ts, tests/connect-sync.test.ts, scripts/connect-smoke.mjs | Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata. Screenshot/streaming layar jarak jauh butuh keputusan privasi bara. |
 | D4 27. MOBILE AND WEB CLIENTS `D4-27-001 … D4-27-027` | 27 | connect | P3 | IN PROGRESS 25, NOT STARTED 2 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts, src/sync-client.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts, scripts/connect-smoke.mjs | Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum. |
 | D4 28. ALL 26 APPROVED FEATURES `D4-28-001 … D4-28-026` | 26 | feature26 | P8 | IN PROGRESS 26 | docs/requirements/FEATURE_COVERAGE_MATRIX.md | — | — |
 | D4 29. PROFESSIONAL INTELLIGENCE PRESERVATION `D4-29-001 … D4-29-039` | 39 | professional | P7 | IN PROGRESS 39 | shared/pro/calc.ts, shared/agent-profiles.ts | tests/pro-calc.test.ts | — |
@@ -3160,20 +3160,20 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-26-001 | NOT STARTED | Host selection. |
-| D4-26-002 | NOT STARTED | Host availability. |
-| D4-26-003 | NOT STARTED | Application launch. |
-| D4-26-004 | NOT STARTED | Authorized application control. |
-| D4-26-005 | NOT STARTED | File management. |
-| D4-26-006 | NOT STARTED | Browser automation. |
-| D4-26-007 | NOT STARTED | Coding workflows. |
-| D4-26-008 | NOT STARTED | Build execution. |
-| D4-26-009 | NOT STARTED | Terminal operations. |
-| D4-26-010 | NOT STARTED | Task progress. |
-| D4-26-011 | NOT STARTED | Screenshot access. |
-| D4-26-012 | NOT STARTED | Authorized screen streaming. |
-| D4-26-013 | NOT STARTED | Artifact retrieval. |
-| D4-26-014 | NOT STARTED | Remote cancellation. |
+| D4-26-001 | IN PROGRESS | Host selection. |
+| D4-26-002 | IN PROGRESS | Host availability. |
+| D4-26-003 | IN PROGRESS | Application launch. |
+| D4-26-004 | IN PROGRESS | Authorized application control. |
+| D4-26-005 | IN PROGRESS | File management. |
+| D4-26-006 | IN PROGRESS | Browser automation. |
+| D4-26-007 | IN PROGRESS | Coding workflows. |
+| D4-26-008 | IN PROGRESS | Build execution. |
+| D4-26-009 | IN PROGRESS | Terminal operations. |
+| D4-26-010 | IN PROGRESS | Task progress. |
+| D4-26-011 | IN PROGRESS | Screenshot access. |
+| D4-26-012 | IN PROGRESS | Authorized screen streaming. |
+| D4-26-013 | IN PROGRESS | Artifact retrieval. |
+| D4-26-014 | IN PROGRESS | Remote cancellation. |
 
 ### D4 — 27. MOBILE AND WEB CLIENTS
 

@@ -15,7 +15,7 @@
  */
 import { createHash, createHmac, createPublicKey, randomBytes, randomInt, timingSafeEqual, verify } from 'node:crypto';
 
-export type Permission = 'chat' | 'voice' | 'home:read' | 'home:low' | 'home:moderate' | 'home:high' | 'computer:tasks' | 'files' | 'memory';
+export type Permission = 'chat' | 'voice' | 'home:read' | 'home:low' | 'home:moderate' | 'home:high' | 'computer:tasks' | 'computer:control' | 'files' | 'memory';
 export const DEFAULT_PERMISSIONS: Permission[] = ['chat', 'voice', 'home:read', 'home:low'];
 export type TrustStatus = 'active' | 'suspended' | 'revoked';
 
@@ -152,7 +152,7 @@ export class TrustedDeviceRegistry {
   revoke(id: string) { return this.update(id, (d) => { d.status = 'revoked'; d.permissions = []; }); }
   remove(id: string) { const before = this.devices.length; this.devices = this.devices.filter((d) => d.id !== id); if (this.devices.length === before) throw Error('Perangkat tidak ditemukan.'); this.persist(this.list()); }
   setPermissions(id: string, perms: Permission[]) {
-    const valid = new Set<Permission>(['chat', 'voice', 'home:read', 'home:low', 'home:moderate', 'home:high', 'computer:tasks', 'files', 'memory']);
+    const valid = new Set<Permission>(['chat', 'voice', 'home:read', 'home:low', 'home:moderate', 'home:high', 'computer:tasks', 'computer:control', 'files', 'memory']);
     return this.update(id, (d) => { if (d.status === 'revoked') throw Error('Perangkat sudah dicabut; pasangkan ulang.'); d.permissions = [...new Set(perms.filter((p) => valid.has(p)))]; });
   }
   can(device: TrustedDevice, p: Permission) { return device.status === 'active' && device.permissions.includes(p); }

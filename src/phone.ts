@@ -42,6 +42,7 @@ function enterControls() {
   el("controls").hidden = false;
   status("Terhubung. " + capabilities.explanation);
   el("sync").hidden = !!token || !identity;
+  el("pcControl").hidden = !!token || !identity;
   if (!token && identity) void syncNow();
 }
 async function call<T>(method: string, input?: unknown): Promise<T> {
@@ -221,6 +222,8 @@ el("disconnect").onclick = async () => {
   showStart();
   el("messages").replaceChildren();
   el<HTMLDetailsElement>("sync").open = false;
+  el<HTMLDetailsElement>("pcControl").open = false;
+  el("pcActions").replaceChildren();
   status("Terputus.");
 };
 document.addEventListener("visibilitychange", () => {
@@ -262,13 +265,14 @@ const TASK_ACTION: Record<string, { action: "pause" | "resume" | "cancel"; label
   running: [{ action: "pause", label: "Jeda" }, { action: "cancel", label: "Batal" }],
   paused: [{ action: "resume", label: "Lanjut" }, { action: "cancel", label: "Batal" }],
 };
+const TASK_STATUS: Record<string, string> = { queued: "antre", running: "berjalan", paused: "dijeda", completed: "selesai", failed: "gagal", interrupted: "terputus", cancelled: "dibatalkan" };
 function li(text: string) { const x = document.createElement("li"); x.textContent = text; return x; }
 async function renderSync() {
   const items = await sync.cached(), queued = await sync.pending();
   const when = (t: number) => new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
   const tasks = items.filter((i) => i.kind === "task").sort((a, b) => (a.data.due ?? 0) - (b.data.due ?? 0));
   el("syncTasks").replaceChildren(...(tasks.length ? tasks.map((t) => {
-    const row = li(t.data.title + " · " + t.data.status + (t.data.due ? " · " + when(t.data.due) : ""));
+    const row = li(t.data.title + " · " + (TASK_STATUS[t.data.status] ?? t.data.status) + (t.data.due ? " · " + when(t.data.due) : ""));
     for (const a of TASK_ACTION[t.data.status] ?? []) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = a.label;
       b.disabled = queued.some((w) => w.op === "taskControl" && w.id === t.id);
@@ -313,6 +317,31 @@ el<HTMLFormElement>("reminderForm").onsubmit = async (e) => {
   el<HTMLFormElement>("reminderForm").reset();
   await syncNow();
 };
+
+// Remote PC control: a fixed set of actions, only with the "Kontrol PC terbatas" permission.
+const PC_LABEL: Record<string, string> = { lock: "Kunci layar", volume_up: "Volume +", volume_down: "Volume −", mute: "Bisukan", play_pause: "Putar/Jeda", emergency_stop: "Emergency Stop ABUD" };
+type PcStatus = { platform: string; actions: string[]; locked: boolean; busy: boolean; uptimeS: number; freeMemGiB: number; totalMemGiB: number };
+async function pcRefresh() {
+  try {
+    const s = await call<PcStatus>("pcControl", { action: "status" });
+    const os = s.platform === "win32" ? "Windows" : s.platform === "darwin" ? "macOS" : s.platform;
+    el("pcStatus").textContent = `${os} · RAM bebas ${s.freeMemGiB}/${s.totalMemGiB} GiB · menyala ${Math.floor(s.uptimeS / 3600)} jam` + (s.locked ? " · ABUD terkunci" : s.busy ? " · ABUD sedang bekerja" : "");
+    el("pcActions").replaceChildren(...s.actions.map((a) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = PC_LABEL[a] ?? a; b.dataset.action = a;
+      if (a === "emergency_stop") b.className = "danger";
+      let armed = 0;
+      b.onclick = async () => {
+        if (a === "emergency_stop" && Date.now() - armed > 4000) { armed = Date.now(); b.textContent = "Ketuk lagi untuk menghentikan ABUD"; return; }
+        b.disabled = true;
+        try { const r = await call<{ message: string }>("pcControl", { action: a }); el("pcStatus").textContent = r.message; }
+        catch (e) { el("pcStatus").textContent = (e as Error).message; }
+        finally { b.disabled = false; b.textContent = PC_LABEL[a] ?? a; armed = 0; }
+      };
+      return b;
+    }));
+  } catch (e) { el("pcStatus").textContent = (e as Error).message; el("pcActions").replaceChildren(); }
+}
+el("pcControl").addEventListener("toggle", () => { if (el<HTMLDetailsElement>("pcControl").open) void pcRefresh(); });
 void (async () => {
   const p = pairingFromHash(location.hash);
   // The QR secret must not stay in the address bar, history or a shared screenshot.

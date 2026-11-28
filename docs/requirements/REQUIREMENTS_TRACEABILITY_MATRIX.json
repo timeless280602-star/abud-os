@@ -65099,15 +65099,23 @@
    "text": "Host selection.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65118,15 +65126,23 @@
    "text": "Host availability.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65137,15 +65153,23 @@
    "text": "Application launch.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65156,15 +65180,23 @@
    "text": "Authorized application control.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65175,15 +65207,23 @@
    "text": "File management.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65194,15 +65234,23 @@
    "text": "Browser automation.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65213,15 +65261,23 @@
    "text": "Coding workflows.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65232,15 +65288,23 @@
    "text": "Build execution.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65251,15 +65315,23 @@
    "text": "Terminal operations.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65270,15 +65342,23 @@
    "text": "Task progress.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65289,15 +65369,23 @@
    "text": "Screenshot access.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65308,15 +65396,23 @@
    "text": "Authorized screen streaming.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65327,15 +65423,23 @@
    "text": "Artifact retrieval.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -65346,15 +65450,23 @@
    "text": "Remote cancellation.",
    "category": "computer",
    "priority": "P3",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh ABUD Connect (P1) dan relay jarak jauh.",
+   "files": [
+    "electron/connect/pc-control.ts",
+    "electron/main.ts (pcControl, syncWrite)",
+    "src/phone.ts"
+   ],
+   "tests": [
+    "tests/pc-control.test.ts",
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata.",
+   "blockers": "Screenshot/streaming layar jarak jauh butuh keputusan privasi bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {

@@ -30,5 +30,8 @@ PC adalah sumber kebenaran. HP tepercaya menarik perubahan sejak kursor terakhir
 - Saat PC tidak terjangkau, tulisan masuk antrean HP dan dikirim saat sinkron berikutnya. Jawaban (berhasil atau ditolak) menghapusnya dari antrean.
 - Sinkron antar-PC, file, dan edit chat dari HP belum ada.
 
+## Kontrol PC terbatas
+Izin terpisah **Kontrol PC terbatas** (`computer:control`), mati secara bawaan. Dari HP: lihat status PC (OS, RAM bebas, lama menyala, ABUD sibuk/terkunci), kunci layar, volume naik/turun, bisukan, putar/jeda media, dan Emergency Stop ABUD (ketuk dua kali). Setiap aksi dipetakan ke perintah tetap tanpa shell (Windows: `rundll32 LockWorkStation` dan tombol media; macOS: `pmset displaysleepnow` dan `osascript` volume; Linux: kunci layar saja), dibatasi satu aksi per detik per perangkat, dicatat, dan memunculkan notifikasi di PC. Lanjut setelah Emergency Stop hanya dari PC. Membuka aplikasi, mengetik, melihat layar, dan terminal tidak tersedia dari HP. Perintah OS belum diuji di Windows/macOS nyata; e2e berjalan di Linux tanpa menekan kunci layar.
+
 ## Tes
-`tests/trusted-devices.test.ts` (12), `tests/connect-bridge.test.ts` (4, HTTPS nyata di loopback), `npm run test:connect` (Electron/Chromium: QR → pairing → chat bertanda tangan → reload → reconnect → izin file ditolak → sinkron tugas/pengingat/chat → jeda tugas dari HP → pengingat diantrekan saat bridge mati lalu terkirim tepat sekali → cabut). `tests/connect-sync.test.ts` (7).
+`tests/trusted-devices.test.ts` (12), `tests/connect-bridge.test.ts` (4, HTTPS nyata di loopback), `npm run test:connect` (Electron/Chromium: QR → pairing → chat bertanda tangan → reload → reconnect → izin file ditolak → sinkron tugas/pengingat/chat → jeda tugas dari HP → pengingat diantrekan saat bridge mati lalu terkirim tepat sekali → kontrol PC ditolak tanpa izin, lalu Emergency Stop dua ketukan dari HP dan lanjut dari PC → cabut). `tests/pc-control.test.ts` (5). `tests/connect-sync.test.ts` (7).

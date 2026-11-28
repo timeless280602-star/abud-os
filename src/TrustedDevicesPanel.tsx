@@ -7,7 +7,7 @@ type State = { devices: Device[]; pairing: { code: string; expiresAt: number; ur
 const PERMS: [string, string][] = [
   ['chat', 'Chat'], ['voice', 'Suara'], ['home:read', 'Lihat status rumah'], ['home:low', 'Rumah: risiko rendah (lampu, TV)'],
   ['home:moderate', 'Rumah: risiko sedang (AC, gorden)'], ['home:high', 'Rumah: risiko tinggi (kunci, keamanan)'], ['files', 'Kirim/terima file'],
-  ['computer:tasks', 'Tugas di PC'], ['memory', 'Memori pribadi'],
+  ['computer:tasks', 'Tugas di PC'], ['computer:control', 'Kontrol PC terbatas'], ['memory', 'Memori pribadi'],
 ];
 const STATUS: Record<Device['status'], string> = { active: 'Aktif', suspended: 'Ditangguhkan', revoked: 'Dicabut' };
 

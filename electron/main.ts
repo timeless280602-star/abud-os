@@ -12,6 +12,7 @@ import { accessForDevice, type HomeAccess } from "../shared/home/policy";
 import { loadTrusted, saveTrusted } from "./connect/store";
 import { OwnerPin } from "./owner-pin";
 import { SyncLog, type SyncKind } from "./connect/sync";
+import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
@@ -379,6 +380,7 @@ async function approveDevice(d:{name:string;platform:string;category:string},fin
 let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 const syncLog=new SyncLog();
+const pcControl=new PcControl();
 /** Snapshot the shareable state into the sync log. Only titles and recent messages, no keys or settings. */
 function refreshSync(kinds:ReadonlySet<SyncKind>){
   if(kinds.has("conversation"))syncLog.observe("conversation",store.data.conversations.slice(0,50).map(c=>({id:c.id,data:{title:c.title,updated:c.updated,messages:c.messages.slice(-30).map(m=>({id:m.id,role:m.role,content:m.content.slice(0,4000),at:m.at}))}})));
@@ -1882,6 +1884,23 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};
     case "ownerPinSet":{if(remote)throw Error("Hanya di PC.");ownerPin().set(input.pin,input.current);store.log("ABUD Home PIN","success","PIN diatur");return {configured:true,encryption:osVault.available()};}
     case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
+    case "pcControl":{
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev||!dev.permissions.includes("computer:control"))throw Error("Perangkat ini tidak punya izin Kontrol PC terbatas.");
+      const locked=safety.view().locked;
+      if(input.action==="status")return {platform:process.platform,actions:pcControl.available(),locked,busy:!!active||desktopTask||scheduledActive,uptimeS:Math.round(uptime()),freeMemGiB:Math.round(freemem()/2**28)/4,totalMemGiB:Math.round(totalmem()/2**28)/4};
+      const notice=(body:string)=>{try{if(Notification.isSupported())new Notification({title:"ABUD Connect · "+dev.name,body,silent:true}).show();}catch{/* best effort */}};
+      if(input.action==="emergency_stop"){
+        // Answer first: Emergency Stop shuts the phone bridge this request is travelling on. Resume stays PC-only.
+        store.log("ABUD Connect","success","Emergency Stop dari "+dev.name);notice("Emergency Stop diaktifkan dari HP.");
+        setTimeout(()=>void emergencyStop().catch(e=>console.error("Remote emergency stop",errorText(e))),50);
+        return {ok:true,message:"Emergency Stop diaktifkan. Lanjutkan hanya dari PC."};
+      }
+      if(locked)throw Error("ABUD terkunci (Emergency Stop).");
+      const action:Exclude<PcAction,"status"|"emergency_stop">=input.action;
+      try{const message=await pcControl.perform(dev.id,action);store.log("ABUD Connect","success",PC_ACTION_LABEL[action]+" dari "+dev.name);notice(PC_ACTION_LABEL[action]+" dari HP.");return {ok:true,message};}
+      catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
+    }
     case "syncPull":{
       const dev=phoneCaller.getStore()?.device;
       if(!remote||!dev)throw Error("Sinkronisasi hanya untuk perangkat tepercaya.");

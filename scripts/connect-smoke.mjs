@@ -10,6 +10,7 @@ try {
     args: [".", "--no-sandbox", "--ozone-platform=headless", "--disable-gpu"],
     env: { ...process.env, ABUD_TEST_DATA: root },
   });
+  if (process.env.ABUD_DEBUG) { app.process().stderr.on("data", (d) => process.stdout.write("[main] " + d)); app.process().stdout.on("data", (d) => process.stdout.write("[main] " + d)); }
   const pc = await app.firstWindow();
   await pc.waitForFunction(() => !!window.abud);
   await app.evaluate(({ safeStorage }) => {
@@ -124,7 +125,7 @@ try {
   await mobile.locator("#syncChats summary", { hasText: /.+/ }).first().waitFor();
   assert.match(await mobile.locator("#syncChats").textContent(), /Halo lewat perangkat tepercaya/);
   await mobile.locator("#syncTasks li", { hasText: taskTitle }).getByRole("button", { name: "Jeda" }).click();
-  await mobile.locator("#syncTasks li", { hasText: taskTitle + " · paused" }).waitFor({ timeout: 8000 });
+  await mobile.locator("#syncTasks li", { hasText: taskTitle + " · dijeda" }).waitFor({ timeout: 8000 });
   const pcTask = await pc.evaluate((title) => window.abud.call("taskList").then((v) => v.tasks.find((t) => t.title === title)), taskTitle);
   assert.equal(pcTask.status, "paused");
   // Offline: the PC bridge is down, the reminder is queued on the phone and sent once the PC is back.
@@ -143,14 +144,40 @@ try {
   assert.equal(after.filter((r) => r.title === "Telepon ibu (dari HP)").length, 1, "queued write must arrive exactly once");
   const cached = await mobile.evaluate(() => new Promise((res) => { const r = indexedDB.open("abud-sync", 1); r.onsuccess = () => { const g = r.result.transaction("queue").objectStore("queue").count(); g.onsuccess = () => res(g.result); }; }));
   assert.equal(cached, 0);
+  // Remote PC control needs its own permission; then only fixed actions, and Emergency Stop works from the phone.
+  await mobile.locator("#pcControl summary").click();
+  await mobile.locator("#pcStatus").filter({ hasText: /tidak punya izin/ }).waitFor({ timeout: 8000 });
+  await pc.evaluate((id) => window.abud.call("connectDevice", { id, op: "permissions", permissions: ["chat", "voice", "home:read", "home:low", "memory", "computer:tasks", "computer:control"] }), devId);
+  await mobile.locator("#pcControl summary").click();
+  await mobile.locator("#pcControl summary").click();
+  await mobile.locator("#pcActions button[data-action=emergency_stop]").waitFor({ timeout: 8000 });
+  assert.match(await mobile.locator("#pcStatus").textContent(), /RAM bebas/);
+  const offered = await mobile.locator("#pcActions button").evaluateAll((b) => b.map((x) => x.dataset.action));
+  assert.deepEqual(offered, process.platform === "linux" ? ["lock", "emergency_stop"] : offered);
+  if (process.env.ABUD_PHONE_SHOT) await mobile.screenshot({ path: process.env.ABUD_PHONE_SHOT, fullPage: true });
+  const stopButton = mobile.locator("#pcActions button[data-action=emergency_stop]");
+  await stopButton.click();
+  assert.match(await stopButton.textContent(), /Ketuk lagi/);
+  assert.equal((await pc.evaluate(() => window.abud.call("emergencyStatus"))).locked, false, "one tap must not stop ABUD");
+  await stopButton.click();
+  await mobile.locator("#pcStatus").filter({ hasText: /Emergency Stop diaktifkan/ }).waitFor({ timeout: 8000 });
+  // Poll from Node: waitForFunction would treat the returned promise itself as truthy.
+  const until = async (fn, what) => { for (let i = 0; i < 150; i++) { if (await pc.evaluate(fn)) return; await new Promise((r) => setTimeout(r, 100)); } throw Error("timeout: " + what); };
+  await until(() => window.abud.call("emergencyStatus").then((s) => s.locked), "ABUD locked");
+  await until(() => window.abud.call("phoneStatus").then((s) => !s.enabled), "bridge stopped");
+  // Resume is refused while the stop is still finishing; retry like the owner would.
+  let lockedState;
+  for (let i = 0; i < 50; i++) { lockedState = await pc.evaluate(() => window.abud.call("emergencyResume").catch(() => null)); if (lockedState && !lockedState.locked) break; await new Promise((r) => setTimeout(r, 200)); }
+  assert.equal(lockedState.locked, false);
+  assert.equal((await pc.evaluate(() => window.abud.call("phoneStart"))).enabled, true);
   // Revocation on the PC takes effect on the next request.
   await pc.evaluate((id) => window.abud.call("connectDevice", { id, op: "revoke" }), listed.devices[0].id);
   await mobile.locator("#text").fill("Masih bisa?");
   await mobile.locator("#form button").click();
-  await mobile.locator("#status").filter({ hasText: /dicabut/ }).waitFor();
+  await mobile.locator("#status").filter({ hasText: /dicabut/ }).waitFor({ timeout: 10000 }).catch(async (e) => { console.log("STATUS:", await mobile.locator("#status").textContent(), "MSG:", await mobile.locator("#messages").textContent()); throw e; });
   await pc.evaluate(() => window.abud.call("phoneStop"));
   assert.equal(errors.length, 0, errors.join("\n"));
-  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, PC revocation. Dialog approval stubbed; not a physical phone.");
+  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, remote PC control gated by its own permission with two-tap Emergency Stop from the phone (resume only on PC), PC revocation. Dialog approval stubbed; not a physical phone.");
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

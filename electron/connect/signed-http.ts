@@ -9,6 +9,7 @@ const METHOD_PERMISSION: Record<string, Permission> = {
   mobileFile: 'files', mobileUpload: 'files',
   // Per-kind permission (memory / computer:tasks) is checked again by the PC.
   syncPull: 'chat', syncWrite: 'computer:tasks',
+  pcControl: 'computer:control',
 };
 export const methodPermission = (m: string): Permission | undefined => (Object.hasOwn(METHOD_PERMISSION, m) ? METHOD_PERMISSION[m] : undefined);
 

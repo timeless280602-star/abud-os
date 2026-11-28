@@ -210,7 +210,7 @@ const voiceInputSchema = z
     .strict();
 export const ipcSchemas = {
   connectDevices:z.undefined(), connectPairStart:z.undefined(), connectPairCancel:z.undefined(),
-  connectDevice:z.object({id:z.string().min(1).max(64),op:z.enum(["rename","suspend","resume","revoke","remove","permissions"]),name:z.string().max(60).optional(),permissions:z.array(z.enum(["chat","voice","home:read","home:low","home:moderate","home:high","computer:tasks","files","memory"])).max(9).optional()}).strict(),
+  connectDevice:z.object({id:z.string().min(1).max(64),op:z.enum(["rename","suspend","resume","revoke","remove","permissions"]),name:z.string().max(60).optional(),permissions:z.array(z.enum(["chat","voice","home:read","home:low","home:moderate","home:high","computer:tasks","computer:control","files","memory"])).max(10).optional()}).strict(),
   homeLimits:z.object({remoteEnabled:z.boolean(),climate:z.object({min:z.number().int().min(16).max(32),max:z.number().int().min(16).max(32)}).strict().optional(),maxVolume:z.number().int().min(0).max(100).optional()}).strict(),
   homeAlias:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),aliases:z.array(z.string().max(40)).max(8)}).strict(),
   homeRoutine:z.object({id:z.string().uuid(),op:z.enum(["enable","disable","delete"])}).strict(),
@@ -218,6 +218,7 @@ export const ipcSchemas = {
   ownerPinStatus:z.undefined(),
   ownerPinSet:z.object({pin:z.string().max(12),current:z.string().max(12).optional()}).strict(),
   ownerPinClear:z.object({current:z.string().max(12)}).strict(),
+  pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
   syncPull:z.object({cursor:z.object({epoch:z.string().max(32),seq:z.number().int().min(0)}).strict().optional()}).strict(),
   syncWrite:z.discriminatedUnion("op",[
     z.object({opId:z.string().min(8).max(64),op:z.literal("reminderAdd"),title:z.string().trim().min(1).max(160),due:z.number().int()}).strict(),
