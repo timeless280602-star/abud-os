@@ -39,6 +39,7 @@ import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledg
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { teamCommand, teamHelp, runTeam } from "./agent-team";
 import { councilCommand, councilHelp, runCouncil } from "./expert-council";
+import { BUILTIN, exportPack, fieldLabel, fillTemplate, templateCommand, validatePack, type Template } from "../shared/templates";
 import { visualCommand, visualHelp, analyzeVisual } from "./visual-intelligence";
 import {navigationCommand, navigateDesktop, navigationHelp} from "./desktop-navigation";
 import { LearningFeedback, learningCommand, learningHelp, propose, type StylePrefs } from "./learning-feedback";
@@ -1032,6 +1033,9 @@ async function gpuSnapshot(signal:AbortSignal):Promise<GpuSnapshot>{
   const [gpus,resident]=await Promise.all([gpuTelemetry(signal),residentModels(signal)]);
   signal.throwIfAborted();return {gpus,resident};
 }
+/** F14: built-in templates plus packs the owner imported from a local JSON file. */
+function importedTemplates():Template[]{try{const f=join(dataRoot(),"templates.json");return existsSync(f)?validatePack(JSON.parse(readFileSync(f,"utf8"))):[];}catch{return [];}}
+const allTemplates=()=>[...BUILTIN,...importedTemplates()];
 /** F02 self-correction: deterministic review of a finished model answer; findings are appended visibly. */
 function selfCorrect(chatId:string,question:string,assistant:{content:string},toolsSucceeded:number,sources="",stream=true){
   if(!store.data.preferences.selfCheck||!assistant.content)return;
@@ -1047,6 +1051,45 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     // Deterministic professional calculators: numbers come from fixed formulas, never from a model.
     const calc=proCalc(text);
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
+    const pack=/^\/template (impor|ekspor)$/i.exec(text.trim());
+    if(pack){
+      if(remote||phone?.enabled||inputMode!=="text")return localResult("Impor/ekspor template hanya lewat teks di ABUD desktop.");
+      store.chat(chatId);
+      if(pack[1].toLowerCase()==="ekspor"){
+        const r=await dialog.showSaveDialog(win,{title:"Ekspor paket template",defaultPath:"abud-templates.json",filters:[{name:"Paket template ABUD",extensions:["json"]}]});
+        if(r.canceled||!r.filePath)return localResult("Ekspor dibatalkan.");
+        writeFileSync(r.filePath,JSON.stringify(exportPack(importedTemplates().length?importedTemplates():BUILTIN),null,2));return localResult("Paket template disimpan: "+r.filePath);
+      }
+      const r=await dialog.showOpenDialog(win,{title:"Impor paket template",properties:["openFile"],filters:[{name:"Paket template ABUD",extensions:["json"]}]});
+      if(r.canceled||!r.filePaths[0])return localResult("Impor dibatalkan.");
+      try{
+        if(statSync(r.filePaths[0]).size>1_000_000)throw Error("File lebih dari 1 MB.");
+        const incoming=validatePack(JSON.parse(readFileSync(r.filePaths[0],"utf8")),allTemplates().map(t=>t.id));
+        const merged=[...importedTemplates(),...incoming];if(merged.length>100)throw Error("Maksimal 100 template impor.");
+        const f=join(dataRoot(),"templates.json"),tmp=f+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(exportPack(merged)),{mode:0o600});renameSync(tmp,f);
+        store.log("Template","success","impor "+incoming.length);
+        return localResult(`${incoming.length} template diimpor: ${incoming.map(t=>t.id).join(", ")}. Template hanya data; tidak ada kode yang dijalankan.`);
+      }catch(e){return localResult("Impor ditolak: "+errorText(e));}
+    }
+    const tpl=templateCommand(text);
+    if(tpl){
+      if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
+      store.chat(chatId);
+      const list=allTemplates();
+      if(tpl.kind==="invalid")return localResult(tpl.reason);
+      if(tpl.kind==="list"){const cats=[...new Set(list.map(t=>t.category))];return localResult("Template profesional ("+list.length+"):\n"+cats.map(c=>c+"\n"+list.filter(t=>t.category===c).map(t=>`• ${t.id} — ${t.name} (${t.format})`).join("\n")).join("\n\n")+"\n\nLihat field: /template lihat <id>\nIsi: /template pakai <id>; field=isi; field=isi\nSimpan jadi file: /template simpan <id>; field=isi\nImpor/ekspor paket: /template impor, /template ekspor");}
+      const t=list.find(x=>x.id===tpl.id);
+      if(!t)return localResult(`Template "${tpl.id}" tidak ada. Ketik /template untuk daftar.`);
+      if(tpl.kind==="show")return localResult(`${t.name} (${t.format}, ${t.category})\nField: ${t.fields.map(fieldLabel).join(", ")}\n\nContoh: /template pakai ${t.id}; ${t.fields.slice(0,2).map(f=>f+"=…").join("; ")}`);
+      const filled=fillTemplate(t,tpl.values);
+      const unknown=Object.keys(tpl.values).filter(k=>!t.fields.includes(k));
+      const notes=(filled.missing.length?`\n\nBelum diisi (ditandai [isi …]): ${filled.missing.map(fieldLabel).join(", ")}.`:"")+(unknown.length?`\nField tidak dikenal diabaikan: ${unknown.join(", ")}.`:"");
+      if(!tpl.save)return localResult(`${filled.title}\n\n${filled.body}${filled.rows?"\n\n"+filled.rows.map(r=>r.join(" | ")).join("\n"):""}${notes}\n\nSimpan sebagai file ${t.format}: ganti "pakai" dengan "simpan".`);
+      if(!toolEnabled("document_create",store.data.preferences,false))return localResult("Menyimpan dokumen butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan.");
+      const r=await action("document_create",{format:t.format,title:filled.title,body:filled.body,...(filled.rows?{rows:filled.rows}:{})},signal,text,undefined,true);
+      store.log("Template",r.outcome==="success"?"success":"failed",t.id+" → "+t.format);
+      return localResult(r.outcome==="success"?`Dokumen dibuat dari template ${t.name}.\n${JSON.stringify(r.result).slice(0,400)}${notes}`:`Dokumen tidak dibuat: ${JSON.stringify(r.result??r).slice(0,300)}`);
+    }
     // ABUD Home fast path: deterministic, registry-grounded, policy-checked. No model call.
     if(homeService().enabled&&!safety.view().locked){
       const home=await homeService().handle(text,inputMode==="voice"?"voice":"chat",homeAccess(remote),homeConfirm(remote),signal);

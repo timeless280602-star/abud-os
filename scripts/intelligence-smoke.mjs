@@ -76,6 +76,13 @@ try {
   assert.match(council, /^ABUD_LOCAL_RESULT_V1\n/);
   assert.match(council, /MODERATOR\nKesepakatan/);
   assert.equal(await app.evaluate(() => globalThis.__council), 4);
+  // F14: templates fill deterministically; missing fields stay visible.
+  const tpl = await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "/template pakai notulen-rapat; nama_rapat=Evaluasi Q3; peserta=Bara, Sinta" }); });
+  assert.match(tpl, /Notulen Evaluasi Q3/);
+  assert.match(tpl, /Peserta: Bara, Sinta/);
+  assert.match(tpl, /\[isi tanggal\]/);
+  assert.match(tpl, /Belum diisi/);
+  console.log("PASS: template library: /template pakai fills a built-in template with visible placeholders for missing fields.");
   console.log("PASS: expert council in Electron: three independent experts and a moderator on a fixture local model, vote counted in code.");
   console.log("PASS: adaptive thinking: a deep-thinking cue raises Groq reasoning effort and budget (mocked provider).");
   console.log("PASS: self-correction in Electron: wrong arithmetic and an unbacked action claim from a (mocked) Groq answer get a visible correction note; the setting turns it off. Mocked provider, not a live model.");

@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-28",
   "baseline_commit": "d87c96c",
-  "phase": "P5/P6/P8",
+  "phase": "P10 validasi akhir",
   "completed": [
     "P0 audit",
     "P0 registri kebutuhan",
@@ -22,13 +22,14 @@
     "P4.2 dewan ahli F04",
     "P4.3 kedalaman berpikir adaptif F01",
     "P8 F15 kotak masuk + F18 pemantau event",
-    "P8 F09 belajar dari demonstrasi (scene rumah)"
+    "P8 F09 belajar dari demonstrasi (scene rumah)",
+    "P8 F14 template profesional; F23 ditandai BLOCKED (butuh server C-03)"
   ],
   "waiting_on": "",
-  "next": "P8 F14 template profesional; lalu P10 validasi akhir + laporan final",
+  "next": "P10: jalankan semua suite, perbarui laporan tes, tulis laporan final berbahasa Indonesia",
   "uncommitted": [],
   "tests": {
-    "vitest": "398/398",
+    "vitest": "402/402",
     "tsc": "clean",
     "build": "ok",
     "test:connect": "PASS (sinkron + kontrol PC)",

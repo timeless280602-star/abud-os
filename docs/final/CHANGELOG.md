@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Template profesional (F14): `/template` menampilkan 10 template kerja bawaan; `/template pakai <id>; field=isi` mengisi tanpa AI (field kosong ditandai), `/template simpan …` membuat file docx/xlsx/pptx/md, `/template impor|ekspor` untuk paket JSON.
 - Belajar dari demonstrasi (F09): "mulai rekam", beri perintah rumah satu per satu, lalu "simpan sebagai <nama>"; ABUD menyimpan langkah yang berhasil sebagai scene yang dijalankan dengan namanya. Membuka kunci tidak pernah direkam. Kelola di tab Home.
 - Kotak masuk terpadu (F15) dan pemantau event (F18): tab Kotak masuk berisi pengingat, hasil tugas, rutinitas rumah, aksi dari HP, temuan pemantau, dan Gmail belum dibaca. Pemantau dibuat dari kalimat biasa (folder, pintu/kunci, daya, RAM, tugas gagal) dan hanya memberi tahu. Lihat `docs/final/INBOX_AND_MONITORING.md`.
 - Kedalaman berpikir adaptif (F01): cepat/seimbang/mendalam per permintaan mengatur reasoning effort dan token Groq, anggaran model lokal, dan mode /think Qwen3; isyarat seperti "jawab singkat" atau "pikirkan matang-matang" dihormati.
