@@ -7,6 +7,7 @@ type Status = {
   devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
   limits: { remoteEnabled: boolean; climate?: { min: number; max: number }; maxVolume?: number }; aliases: Record<string, string[]>;
   routines: { id: string; name: string; when: string; enabled: boolean; steps: unknown[]; lastRunAt?: number; lastResult?: string }[];
+  energy: { totalW: number; power: { id: string; name: string; room?: string; w: number }[]; energy: { id: string; name: string; kwh: number }[]; stale: string[] };
 };
 
 function describe(d: Device): string {
@@ -108,6 +109,18 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
             <h3>Scene</h3>
             <p>Ucapkan atau ketik nama scene, misalnya “aktifin {status.scenes[0].name.toLowerCase()}”. ABUD menampilkan langkahnya dan minta konfirmasi sebelum menjalankan.</p>
             <ul>{status.scenes.map((s) => <li key={s.id}>{s.name} · {s.steps} langkah</li>)}</ul>
+          </div>
+        )}
+        {status && status.mode !== 'off' && (status.energy.power.length > 0 || status.energy.energy.length > 0) && (
+          <div className="home-room home-energy">
+            <h3>Energi</h3>
+            {status.energy.power.length > 0 && <p><b>{status.energy.totalW.toLocaleString('id-ID')} W</b> sekarang, dari {status.energy.power.length} sensor daya.</p>}
+            <ul>
+              {status.energy.power.map((p) => <li key={p.id}>{p.name}{p.room ? ' · ' + p.room : ''}: {p.w.toLocaleString('id-ID')} W</li>)}
+              {status.energy.energy.map((e) => <li key={e.id}>{e.name}: {e.kwh.toLocaleString('id-ID')} kWh</li>)}
+            </ul>
+            {status.energy.stale.length > 0 && <p className="help">Tidak terhubung: {status.energy.stale.join(', ')}.</p>}
+            <p className="help">Hanya perangkat yang punya sensor daya/energi yang dihitung. ABUD tidak menebak pemakaian perangkat lain.</p>
           </div>
         )}
         {status && status.mode !== 'off' && (

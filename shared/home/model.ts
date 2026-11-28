@@ -39,6 +39,7 @@ export interface DeviceState {
   value?: number | string; // sensors
   unit?: string;
   powerW?: number; // measured power, only when the device reports it
+  energyKwh?: number; // cumulative/period energy from an energy sensor, as reported
 }
 
 export interface Device {

@@ -11,6 +11,7 @@ import { HomeExecutor, describeOutcomes, type Confirm, type HomeAdapter, type Ho
 import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
 import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
 import { describeTrigger, dueRoutines, parseRoutine, type HomeRoutine } from '../../shared/home/routines';
+import { energySummary, formatEnergy, isEnergyQuestion, type EnergySummary } from '../../shared/home/energy';
 
 export type Vault = { available: () => boolean; encrypt: (s: string) => Buffer; decrypt: (b: Buffer) => string };
 export interface HomeConfig {
@@ -30,6 +31,7 @@ export interface HomeStatus {
   haUrl?: string; devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
   limits: HouseholdLimits; aliases: Record<string, string[]>;
   routines: (HomeRoutine & { when: string })[];
+  energy: EnergySummary;
 }
 
 export class HomeService {
@@ -154,6 +156,7 @@ export class HomeService {
       haUrl: this.config.haUrl, devices, scenes: this.scenes().map((s) => ({ id: s.id, name: s.name, steps: s.steps.length })), updatedAt: this.cachedAt,
       limits: structuredClone(this.config.limits), aliases: structuredClone(this.config.aliases),
       routines: (this.config.routines ?? []).map((r) => ({ ...structuredClone(r), when: describeTrigger(r.trigger) })),
+      energy: energySummary(devices),
     };
   }
 
@@ -185,6 +188,10 @@ export class HomeService {
       return parseHomeCommand(text, this.cache, this.scenes()) ? 'Gateway rumah tidak dapat dihubungi: ' + (e instanceof Error ? e.message : '') + ' Tidak ada perangkat yang diubah.' : undefined;
     }
     const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
+    if (isEnergyQuestion(text) && registry.some((d) => d.state.powerW !== undefined || d.state.energyKwh !== undefined || d.category === 'sensor')) {
+      if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';
+      return sim + formatEnergy(energySummary(registry), this.adapter.provider);
+    }
     const routine = parseRoutine(text, registry, this.scenes());
     if (routine) {
       if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';

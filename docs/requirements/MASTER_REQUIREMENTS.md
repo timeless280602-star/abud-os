@@ -14,12 +14,12 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | Status | Butir |
 |---|---|
 | VERIFIED | 0 |
-| PARTIALLY VERIFIED | 254 |
-| TESTED | 1299 |
+| PARTIALLY VERIFIED | 255 |
+| TESTED | 1321 |
 | IMPLEMENTED | 264 |
 | IN PROGRESS | 1498 |
 | PLANNED | 20 |
-| NOT STARTED | 94 |
+| NOT STARTED | 71 |
 | BLOCKED | 17 |
 | SUPERSEDED | 0 |
 | NOT APPLICABLE | 29 |
@@ -47,12 +47,12 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D1 16. PHASE J — UNIVERSAL SKILLS AND MULTI-AGENT SYSTEM `D1-16-001 … D1-16-030` | 30 | agents | P8 | TESTED 30 | electron/skill-catalog.ts, electron/skill-hub.ts, electron/skill-import.ts, electron/skill-guardian.ts, electron/agent-team.ts, electron/core/orchestrator.ts | tests/skill-catalog.test.ts, tests/skill-import.test.ts, tests/skill-guardian.test.ts, tests/agent-team.test.ts, tests/orchestrator.test.ts | Katalog dan impor skill ada; marketplace publik dan penandatanganan paket belum. |
 | D1 17. PHASE K — PROACTIVE PERSONAL ASSISTANT `D1-17-001 … D1-17-017` | 17 | proactive | P8 | TESTED 17 | electron/proactive.ts, electron/briefing.ts, electron/task-queue.ts | tests/proactive.test.ts, tests/task-queue.test.ts | Briefing hanya data lokal; berita/cuaca belum. |
 | D1 18. PHASE L — COMPLETE UI/UX REWORK `D1-18-001 … D1-18-065` | 65 | ui | P4 | TESTED 65 | src/App.tsx, src/design/, docs/final/UI_UX_REWORK.md | tests/workspace-ui.test.ts, scripts/screen-smoke.mjs | Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna. |
-| D1 19. PHASE M — REAL-TIME 3D AI CORE AND AVATAR `D1-19-001 … D1-19-095` | 95 | ui | P4 | TESTED 90, NOT STARTED 5 | src/core3d/, docs/final/THREE_D_CORE_ARCHITECTURE.md | tests/core3d.test.ts, tests/gpu-recovery.test.ts | Avatar pria arah desain; FPS di GPU nyata belum dibenchmark. |
+| D1 19. PHASE M — REAL-TIME 3D AI CORE AND AVATAR `D1-19-001 … D1-19-095` | 95 | ui | P4 | TESTED 95 | src/core3d/, docs/final/THREE_D_CORE_ARCHITECTURE.md | tests/core3d.test.ts, tests/gpu-recovery.test.ts | Avatar pria arah desain; FPS di GPU nyata belum dibenchmark. |
 | D1 20. PHASE N — INTELLIGENT INTERACTIVE WORKSPACE `D1-20-001 … D1-20-023` | 23 | ui | P4 | TESTED 23 | src/App.tsx, src/design/, docs/final/UI_UX_REWORK.md | tests/workspace-ui.test.ts, scripts/screen-smoke.mjs | Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna. |
 | D1 21. PHASE O — CROSS-PLATFORM DEVELOPMENT `D1-21-001 … D1-21-021` | 21 | release | P10 | PARTIALLY VERIFIED 21 | scripts/build-windows.ps1, scripts/build.mjs, docs/final/CROSS_PLATFORM_STATUS.md | tests/release-audit.test.ts | Portable Windows berjalan di PC bara; NSIS dan macOS belum diverifikasi. Tidak ada Mac. |
 | D1 22. PHASE P — INSTALLER AND DISTRIBUTION `D1-22-001 … D1-22-027` | 27 | release | P10 | PARTIALLY VERIFIED 24, BLOCKED 3 | scripts/build-windows.ps1, scripts/build.mjs, docs/final/CROSS_PLATFORM_STATUS.md | tests/release-audit.test.ts | Portable Windows berjalan di PC bara; NSIS dan macOS belum diverifikasi. Tidak ada Mac. |
 | D1 23. PHASE Q — SECURITY AND PRIVACY `D1-23-001 … D1-23-024` | 24 | security | P10 | TESTED 24 | electron/safety.ts, electron/free-policy.ts, docs/final/SECURITY_AUDIT.md | tests/safety.test.ts, tests/free-intelligence.test.ts, tests/skill-guardian.test.ts | Belum ada audit keamanan pihak ketiga. |
-| D1 24. PHASE R — PERFORMANCE AND RESOURCE OPTIMIZATION `D1-24-001 … D1-24-017` | 17 | performance | P10 | PARTIALLY VERIFIED 16, NOT STARTED 1 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
+| D1 24. PHASE R — PERFORMANCE AND RESOURCE OPTIMIZATION `D1-24-001 … D1-24-017` | 17 | performance | P10 | PARTIALLY VERIFIED 17 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
 | D1 25. PHASE S — OPENJARVIS PARITY AND SUPERIORITY BENCHMARK `D1-25-001 … D1-25-027` | 27 | audit | P10 | IMPLEMENTED 27 | docs/final/OPENJARVIS_PARITY_MATRIX.md | — | — |
 | D1 26. PHASE T — COMPREHENSIVE TESTING `D1-26-001 … D1-26-032` | 32 | testing | P10 | IN PROGRESS 30, BLOCKED 2 | tests/, scripts/ | vitest 314/314 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
 | D1 27. CHECKPOINT AND BACKUP POLICY `D1-27-001 … D1-27-025` | 25 | governance | P0 | IN PROGRESS 25 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
@@ -105,22 +105,22 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 6. HYBRID AUTOMATIC CONNECTION ROUTING `D4-06-001 … D4-06-004` | 4 | connect | P1 | IN PROGRESS 4 | electron/phone.ts (accessRoute, overlay), docs/final/REMOTE_CONNECT_DESIGN.md | tests/connect-bridge.test.ts | Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum. Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara. |
 | D4 7. TRUSTED DEVICE PAIRING AND MANAGEMENT `D4-07-001 … D4-07-023` | 23 | connect | P1 | TESTED 23 | electron/connect/trusted-devices.ts, electron/connect/signed-http.ts, electron/connect/store.ts, src/connect-client.ts, src/TrustedDevicesPanel.tsx | tests/trusted-devices.test.ts, tests/connect-bridge.test.ts, scripts/connect-smoke.mjs | Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum. Uji HP nyata (L-06). |
 | D4 8. CROSS-DEVICE SYNCHRONIZATION `D4-08-001 … D4-08-032` | 32 | connect | P3 | IN PROGRESS 32 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
-| D4 9. ABUD HOME INTELLIGENCE `D4-09-001 … D4-09-034` | 34 | home | P2 | TESTED 33, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
-| D4 10. UNIVERSAL DEVICE ADAPTER ARCHITECTURE `D4-10-001 … D4-10-027` | 27 | home | P2 | TESTED 25, NOT STARTED 2 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
-| D4 11. DEVICE CAPABILITY MODEL `D4-11-001 … D4-11-043` | 43 | home | P2 | TESTED 42, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
+| D4 9. ABUD HOME INTELLIGENCE `D4-09-001 … D4-09-034` | 34 | home | P2 | TESTED 34 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
+| D4 10. UNIVERSAL DEVICE ADAPTER ARCHITECTURE `D4-10-001 … D4-10-027` | 27 | home | P2 | TESTED 26, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
+| D4 11. DEVICE CAPABILITY MODEL `D4-11-001 … D4-11-043` | 43 | home | P2 | TESTED 43 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D4 12. SMART TV AND ENTERTAINMENT CONTROL `D4-12-001 … D4-12-036` | 36 | home | P2 | TESTED 36 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
-| D4 13. AIR CONDITIONING AND CLIMATE INTELLIGENCE `D4-13-001 … D4-13-026` | 26 | home | P2 | TESTED 25, NOT STARTED 1 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
+| D4 13. AIR CONDITIONING AND CLIMATE INTELLIGENCE `D4-13-001 … D4-13-026` | 26 | home | P2 | TESTED 26 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
 | D4 14. LIGHTING AND AMBIENT ENVIRONMENT `D4-14-001 … D4-14-023` | 23 | home | P2 | TESTED 23 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
 | D4 15. SMART CURTAINS AND HOME APPLIANCES `D4-15-001 … D4-15-013` | 13 | home | P2 | TESTED 13 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
 | D4 16. HOME SECURITY AND PRIVACY `D4-16-001 … D4-16-023` | 23 | home | P2 | TESTED 23 | shared/home/policy.ts, shared/home/executor.ts, electron/owner-pin.ts, src/ReauthPrompt.tsx | tests/home.test.ts, tests/owner-pin.test.ts, scripts/home-pin-smoke.mjs | Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum. |
-| D4 17. ABUD HOME SCENES `D4-17-001 … D4-17-032` | 32 | home | P2 | TESTED 31, NOT STARTED 1 | shared/home/simulator.ts, electron/home/service.ts | tests/home.test.ts | Scene contoh + pratinjau langkah + konfirmasi; editor scene belum. |
+| D4 17. ABUD HOME SCENES `D4-17-001 … D4-17-032` | 32 | home | P2 | TESTED 32 | shared/home/simulator.ts, electron/home/service.ts | tests/home.test.ts | Scene contoh + pratinjau langkah + konfirmasi; editor scene belum. |
 | D4 18. NATURAL-LANGUAGE HOME AUTOMATION BUILDER `D4-18-001 … D4-18-028` | 28 | home | P2 | TESTED 28 | shared/home/routines.ts, electron/home/service.ts, src/HomePanel.tsx | tests/home-routines.test.ts | Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada. |
 | D4 19. HOUSEHOLD MEMORY AND PERSONALIZATION `D4-19-001 … D4-19-013` | 13 | home | P2 | TESTED 13 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
 | D4 20. HOUSEHOLD USERS AND PERMISSIONS `D4-20-001 … D4-20-015` | 15 | home | P2 | TESTED 15 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
 | D4 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE `D4-21-001 … D4-21-020` | 20 | home | P2 | IN PROGRESS 19, NOT STARTED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
 | D4 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY `D4-22-001 … D4-22-015` | 15 | home | P2 | IN PROGRESS 14, BLOCKED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
-| D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | NOT STARTED 11 | — | — | — |
-| D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 31, NOT STARTED 2 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
+| D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | TESTED 10, NOT STARTED 1 | shared/home/energy.ts, electron/home/home-assistant.ts, src/HomePanel.tsx | tests/home-energy.test.ts | Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum. |
+| D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 33 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
 | D4 25. WHOLE-HOME VOICE ASSISTANT `D4-25-001 … D4-25-022` | 22 | home | P2 | IN PROGRESS 21, NOT STARTED 1 | electron/home/service.ts, electron/main.ts | tests/home.test.ts | Ada event wake dari ponsel; detektor wake word lokal belum ada. |
 | D4 26. REMOTE COMPUTER CONTROL `D4-26-001 … D4-26-014` | 14 | computer | P3 | NOT STARTED 14 | — | — | Butuh ABUD Connect (P1) dan relay jarak jauh. |
 | D4 27. MOBILE AND WEB CLIENTS `D4-27-001 … D4-27-027` | 27 | connect | P3 | IN PROGRESS 25, NOT STARTED 2 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
@@ -823,7 +823,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D1-19-007 | TESTED | Three-dimensional structure. |
 | D1-19-008 | TESTED | Layered geometry. |
 | D1-19-009 | TESTED | Dynamic particle systems. |
-| D1-19-010 | NOT STARTED | Energy pathways. |
+| D1-19-010 | TESTED | Energy pathways. |
 | D1-19-011 | TESTED | Fine luminous lines. |
 | D1-19-012 | TESTED | Subtle red emissive materials. |
 | D1-19-013 | TESTED | Depth and parallax. |
@@ -834,13 +834,13 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D1-19-018 | TESTED | Smooth animation. |
 | D1-19-019 | TESTED | Slow movement. |
 | D1-19-020 | TESTED | Subtle breathing effect. |
-| D1-19-021 | NOT STARTED | Minimal energy pulses. |
+| D1-19-021 | TESTED | Minimal energy pulses. |
 | D1-19-022 | TESTED | Low resource usage. |
 | D1-19-023 | TESTED | Microphone-reactive particles. |
-| D1-19-024 | NOT STARTED | Responsive energy waves. |
+| D1-19-024 | TESTED | Responsive energy waves. |
 | D1-19-025 | TESTED | Real-time audio amplitude. |
 | D1-19-026 | TESTED | Smooth visual attention. |
-| D1-19-027 | NOT STARTED | Structured energy transitions. |
+| D1-19-027 | TESTED | Structured energy transitions. |
 | D1-19-028 | TESTED | Visual focus. |
 | D1-19-029 | TESTED | Subtle geometry changes. |
 | D1-19-030 | TESTED | Intelligent particle flow. |
@@ -855,7 +855,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D1-19-039 | TESTED | Real-time amplitude-driven animation. |
 | D1-19-040 | TESTED | Smooth movement following TTS audio. |
 | D1-19-041 | TESTED | Avatar lip or jaw synchronization apabila layak. |
-| D1-19-042 | NOT STARTED | Responsive visual energy. |
+| D1-19-042 | TESTED | Responsive visual energy. |
 | D1-19-043 | TESTED | Brief controlled completion effect. |
 | D1-19-044 | TESTED | Clear but unobtrusive feedback. |
 | D1-19-045 | TESTED | No misleading success animation. |
@@ -1045,7 +1045,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D1-24-014 | PARTIALLY VERIFIED | Installer size. |
 | D1-24-015 | PARTIALLY VERIFIED | Dependency size. |
 | D1-24-016 | PARTIALLY VERIFIED | Battery impact. |
-| D1-24-017 | NOT STARTED | Energy efficiency. |
+| D1-24-017 | PARTIALLY VERIFIED | Energy efficiency. |
 
 ### D1 — 25. PHASE S — OPENJARVIS PARITY AND SUPERIORITY BENCHMARK
 
@@ -2675,7 +2675,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-09-012 | TESTED | Event-based automation. |
 | D4-09-013 | TESTED | Conditional automation. |
 | D4-09-014 | TESTED | Environmental context. |
-| D4-09-015 | NOT STARTED | Energy monitoring. |
+| D4-09-015 | TESTED | Energy monitoring. |
 | D4-09-016 | TESTED | Household notifications. |
 | D4-09-017 | TESTED | Remote home control. |
 | D4-09-018 | TESTED | Local offline control. |
@@ -2708,7 +2708,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-10-006 | TESTED | MQTT. |
 | D4-10-007 | TESTED | Wi-Fi. |
 | D4-10-008 | TESTED | Ethernet. |
-| D4-10-009 | NOT STARTED | Bluetooth Low Energy. |
+| D4-10-009 | TESTED | Bluetooth Low Energy. |
 | D4-10-010 | TESTED | ESPHome. |
 | D4-10-011 | TESTED | Infrared. |
 | D4-10-012 | TESTED | Authorized RF gateways. |
@@ -2769,7 +2769,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-11-035 | TESTED | Close. |
 | D4-11-036 | TESTED | Set position. |
 | D4-11-037 | TESTED | Read sensor. |
-| D4-11-038 | NOT STARTED | Read energy usage. |
+| D4-11-038 | TESTED | Read energy usage. |
 | D4-11-039 | TESTED | Requested state. |
 | D4-11-040 | TESTED | Reported state. |
 | D4-11-041 | TESTED | Independently verified state. |
@@ -2841,7 +2841,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-13-018 | TESTED | Environmental monitoring. |
 | D4-13-019 | TESTED | Room-based climate profiles. |
 | D4-13-020 | TESTED | Approved comfort routines. |
-| D4-13-021 | NOT STARTED | Energy-efficient operation. |
+| D4-13-021 | TESTED | Energy-efficient operation. |
 | D4-13-022 | TESTED | Bedroom temperature. |
 | D4-13-023 | TESTED | Workroom temperature. |
 | D4-13-024 | TESTED | Sleep settings. |
@@ -2955,7 +2955,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-17-027 | TESTED | Apply climate preferences. |
 | D4-17-028 | TESTED | Restore approved household settings. |
 | D4-17-029 | TESTED | Provide relevant notifications. |
-| D4-17-030 | NOT STARTED | Apply approved energy-saving schedules. |
+| D4-17-030 | TESTED | Apply approved energy-saving schedules. |
 | D4-17-031 | TESTED | Monitor authorized household conditions. |
 | D4-17-032 | TESTED | Deliver relevant alerts. |
 
@@ -3079,17 +3079,17 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-23-001 | NOT STARTED | Current power consumption. |
-| D4-23-002 | NOT STARTED | Historical energy consumption. |
-| D4-23-003 | NOT STARTED | Device-level electricity usage. |
-| D4-23-004 | NOT STARTED | Room-level summaries. |
-| D4-23-005 | NOT STARTED | Daily and monthly usage. |
-| D4-23-006 | NOT STARTED | Estimated electricity costs. |
+| D4-23-001 | TESTED | Current power consumption. |
+| D4-23-002 | TESTED | Historical energy consumption. |
+| D4-23-003 | TESTED | Device-level electricity usage. |
+| D4-23-004 | TESTED | Room-level summaries. |
+| D4-23-005 | TESTED | Daily and monthly usage. |
+| D4-23-006 | TESTED | Estimated electricity costs. |
 | D4-23-007 | NOT STARTED | User-configured tariff settings. |
-| D4-23-008 | NOT STARTED | Standby consumption analysis. |
-| D4-23-009 | NOT STARTED | Unusual consumption alerts. |
-| D4-23-010 | NOT STARTED | Energy-saving recommendations. |
-| D4-23-011 | NOT STARTED | Approved efficiency automations. |
+| D4-23-008 | TESTED | Standby consumption analysis. |
+| D4-23-009 | TESTED | Unusual consumption alerts. |
+| D4-23-010 | TESTED | Energy-saving recommendations. |
+| D4-23-011 | TESTED | Approved efficiency automations. |
 
 ### D4 — 24. ABUD HOME DASHBOARD
 
@@ -3102,7 +3102,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-24-005 | TESTED | Active scenes. |
 | D4-24-006 | TESTED | Relevant notifications. |
 | D4-24-007 | TESTED | Environmental summaries. |
-| D4-24-008 | NOT STARTED | Energy summaries. |
+| D4-24-008 | TESTED | Energy summaries. |
 | D4-24-009 | TESTED | Living room. |
 | D4-24-010 | TESTED | Bedroom. |
 | D4-24-011 | TESTED | Workroom. |
@@ -3121,7 +3121,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-24-024 | TESTED | Scene manager. |
 | D4-24-025 | TESTED | Routine manager. |
 | D4-24-026 | TESTED | Automation builder. |
-| D4-24-027 | NOT STARTED | Energy dashboard. |
+| D4-24-027 | TESTED | Energy dashboard. |
 | D4-24-028 | TESTED | Household members. |
 | D4-24-029 | TESTED | Security dashboard. |
 | D4-24-030 | TESTED | Device management. |

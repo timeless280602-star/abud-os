@@ -42,7 +42,7 @@ R=[
  (r'AUTOMATION BUILDER', dict(cat='home',pri='P2',status='TESTED',files=['shared/home/routines.ts','electron/home/service.ts','src/HomePanel.tsx'],tests=['tests/home-routines.test.ts'],lim='Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.')),
  (r'OFFLINE HOME AUTOMATION|HOME HUB', dict(cat='home',pri='P2',status='IN PROGRESS',files=['shared/home/routines.ts'],tests=['tests/home-routines.test.ts'],lim='Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.')),
  (r'HOUSEHOLD MEMORY|HOUSEHOLD USERS', dict(cat='home',pri='P2',status='TESTED',files=['shared/home/policy.ts (accessForDevice)','electron/home/service.ts (setAliases, setLimits)','src/HomePanel.tsx','src/TrustedDevicesPanel.tsx'],tests=['tests/home.test.ts','tests/home-access.test.ts'],lim='Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.')),
- (r'ENERGY', dict(cat='home',pri='P2',status='NOT STARTED',files=[],tests=[])),
+ (r'ENERGY', dict(cat='home',pri='P2',status='TESTED',files=['shared/home/energy.ts','electron/home/home-assistant.ts','src/HomePanel.tsx'],tests=['tests/home-energy.test.ts'],lim='Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum.')),
  (r'HOME DASHBOARD', dict(cat='home',pri='P2',status='TESTED',files=['src/HomePanel.tsx'],tests=['tests/home.test.ts'],lim='Tab Home dengan kartu per ruangan; screenshot QA belum.')),
  (r'WHOLE-HOME VOICE', dict(cat='home',pri='P2',status='IN PROGRESS',files=['electron/home/service.ts','electron/main.ts'],tests=['tests/home.test.ts'],lim='Perintah suara/teks di PC masuk fast path Home; speaker multi-ruangan belum.')),
  (r'SECURITY THREAT MODEL', dict(cat='security',pri='P1',status='IN PROGRESS',files=['docs/final/SECURITY_AUDIT.md','electron/connect/trusted-devices.ts'],tests=[],lim='Threat model Connect/Home belum ditulis lengkap.')),
@@ -60,7 +60,7 @@ O=[
  (r'(?i)(?<!non-)wake[- ]?word', dict(status='NOT STARTED',lim='Ada event wake dari ponsel; detektor wake word lokal belum ada.')),
  (r'(?i)\bvps\b|domain|relay|tunnel|turn server|stun', dict(status='BLOCKED',blk='Butuh VPS/domain dan izin infrastruktur (C-02/C-03).')),
  (r'(?i)real (device|hardware)|perangkat nyata|physical device', dict(status='BLOCKED',blk='Butuh perangkat nyata.')),
- (r'(?i)energy|kwh|tarif listrik', dict(status='NOT STARTED')),
+ (r'(?i)tarif listrik|tariff', dict(status='NOT STARTED')),
  (r'(?i)billing|subscription|pricing|license key|licensing', dict(status='NOT STARTED')),
  (r'(?i)\bnsis\b|setup\.exe', dict(status='BLOCKED',blk='NSIS belum dibangun/diuji di Windows nyata.')),
 ]

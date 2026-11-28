@@ -98,6 +98,7 @@ export function mapEntity(s: HAState, area?: string | null): Device | undefined 
       const v = Number(s.state); state.value = Number.isFinite(v) && s.state.trim() !== '' ? v : s.state;
       if (typeof a.unit_of_measurement === 'string') state.unit = a.unit_of_measurement;
       if (a.device_class === 'power' && typeof state.value === 'number') state.powerW = state.unit === 'kW' ? state.value * 1000 : state.value;
+      if (a.device_class === 'energy' && typeof state.value === 'number') state.energyKwh = state.unit === 'Wh' ? state.value / 1000 : state.unit === 'MWh' ? state.value * 1000 : state.value;
       break;
     }
     default: return undefined;

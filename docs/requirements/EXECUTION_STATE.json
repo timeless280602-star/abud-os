@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-28",
   "baseline_commit": "d87c96c",
-  "phase": "P2 ABUD Home",
+  "phase": "P3 lintas perangkat",
   "completed": [
     "P0 audit",
     "P0 registri kebutuhan",
@@ -14,17 +14,19 @@
     "P1.4 Remote Connect opsi A (VPN pribadi), relay VPS ditunda",
     "P2.1 household access + rules + aliases",
     "P2.2 rutinitas berbasis jam",
-    "P2.3 PIN pemilik untuk aksi berisiko tinggi"
+    "P2.3 PIN pemilik untuk aksi berisiko tinggi",
+    "P2.4 energi dari sensor"
   ],
   "waiting_on": "",
-  "next": "P2.4 energi dari sensor daya HA; lalu P3 lintas perangkat",
+  "next": "P3: sinkronisasi riwayat chat/tugas ke HP tepercaya (baca), kontrol tugas PC dari HP dengan izin computer:tasks; lalu P4 F02 self-correction",
   "uncommitted": [],
   "tests": {
-    "vitest": "332/332",
+    "vitest": "358/358",
     "tsc": "clean",
     "build": "ok",
     "test:connect": "PASS",
-    "test:phone": "PASS"
+    "test:phone": "PASS",
+    "test:home-pin": "PASS"
   },
   "rules": [
     "Uji app di PC hanya dengan ABUD_TEST_DATA",
