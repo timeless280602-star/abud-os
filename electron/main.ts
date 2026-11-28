@@ -17,6 +17,7 @@ import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnaps
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
+import { GALLERY, parsePack, makePack } from "../shared/skill-gallery";
 import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
 import { walkFolders } from "./file-index";
@@ -2466,6 +2467,35 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(answer.response!==1)return "Impor dibatalkan.";
       signal.throwIfAborted();safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
       new SkillLibrary(join(dataRoot(),"imported-skills.json")).add(skill);return `Skill ${skill.name} siap. Gunakan /skill ${skill.name} instruksi.`;
+    });
+    case "skillGalleryList":{const installed=new Set(new SkillLibrary(join(dataRoot(),"imported-skills.json")).list().map(x=>x.name));return GALLERY.map(g=>({...g,installed:installed.has(g.name),review:inspectSkill(g).findings.map(f=>f.label)}));}
+    case "skillGalleryInstall":{
+      if(phone?.enabled)throw Error("Matikan mode HP sebelum memasang skill.");
+      const g=GALLERY.find(x=>x.name===input);if(!g)throw Error("Skill tidak ada di galeri.");
+      new SkillLibrary(join(dataRoot(),"imported-skills.json")).add({name:g.name,description:g.description,license:g.license,guide:g.guide});
+      store.log("Skill","success","Galeri: "+g.name);return `Skill ${g.title} terpasang. Di chat: /skill ${g.name} instruksi.`;
+    }
+    case "skillPackExport":return exclusive(async()=>{
+      const skills=new SkillLibrary(join(dataRoot(),"imported-skills.json")).list();
+      if(!skills.length)return "Belum ada skill untuk diekspor.";
+      const r=await dialog.showSaveDialog(win,{defaultPath:"paket-skill-abud.json",filters:[{name:"Paket skill ABUD",extensions:["json"]}]});
+      if(r.canceled||!r.filePath)return "Ekspor dibatalkan.";
+      writeFileSync(r.filePath,JSON.stringify(makePack(skills),null,2));return `${skills.length} skill diekspor. File hanya berisi teks panduan.`;
+    });
+    case "skillPackImport":return exclusive(async signal=>{
+      if(phone?.enabled)throw Error("Matikan mode HP sebelum impor skill.");
+      const file=await dialog.showOpenDialog(win,{properties:["openFile"],filters:[{name:"Paket skill ABUD",extensions:["json"]}]});
+      if(file.canceled)return "Impor dibatalkan.";
+      if(statSync(file.filePaths[0]).size>20*16*1024*2)throw Error("Paket terlalu besar.");
+      const skills=parsePack(JSON.parse(readFileSync(file.filePaths[0],"utf8")));
+      const lib=new SkillLibrary(join(dataRoot(),"imported-skills.json"));const have=new Set(lib.list().map(x=>x.name));
+      const fresh=skills.filter(s=>!have.has(s.name));
+      for(const s of fresh)assertSkillAllowed(inspectSkill(s));
+      const answer=await dialog.showMessageBox(win,{type:"warning",title:"Impor paket skill",message:`Impor ${fresh.length} skill baru?`,detail:fresh.map(s=>`${s.name}: ${s.description}`).join("\n").slice(0,1500)+`\n\nTeks panduan saja, tanpa akses tool atau script. Lisensi adalah deklarasi pembuat, tidak diverifikasi.${skills.length>fresh.length?`\n${skills.length-fresh.length} skill dilewati karena sudah ada.`:""}`,buttons:["Batal","Impor"],defaultId:0,cancelId:0});
+      if(answer.response!==1||!fresh.length)return fresh.length?"Impor dibatalkan.":"Semua skill di paket sudah terpasang.";
+      signal.throwIfAborted();safety.assert(safetyEpoch);
+      for(const s of fresh)lib.add(s);
+      return `${fresh.length} skill diimpor.`;
     });
     case "importedSkillRemove":return exclusive(async signal=>{
       if(phone?.enabled)throw Error("Matikan mode HP sebelum menghapus skill.");

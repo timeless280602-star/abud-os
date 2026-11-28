@@ -384,3 +384,11 @@ input[type="range"] { accent-color: var(--accent); }
 .studio-versions button[aria-current="true"] { font-weight: 700; }
 @media (max-width: 800px) { .studio-layout { grid-template-columns: 1fr; } }
 .studio-preview h1, .studio-preview h2, .studio-preview h3 { font-family: var(--font-sans, inherit); letter-spacing: normal; text-transform: none; color: #1b1b1b; font-weight: 700; }
+/* F24 skill gallery */
+.skill-gallery ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 8px; }
+.skill-gallery li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid rgba(224, 48, 60, .16); border-radius: 10px; }
+.skill-gallery li p { margin: 2px 0 0; font-size: .9em; opacity: .85; }
+.skill-gallery li small { opacity: .7; white-space: nowrap; }
+.skill-gallery li button { flex: none; white-space: nowrap; }
+.skill-gallery li > div { min-width: 0; }
+.skill-gallery .row { display: flex; gap: 8px; flex-wrap: wrap; }

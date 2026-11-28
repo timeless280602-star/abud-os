@@ -29,7 +29,7 @@ const allowed = new Set([
   "phoneStatus",
   "snapshot",
   "connectDevices",
-  "usageReport", "missionStatus", "studioList", "studioHistory", "studioSave", "studioReveal", "studioOpen", "studioForget", "fileIndexBuild", "fileSearch", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "monitorFromText", "monitorToggle", "monitorRemove",
+  "usageReport", "missionStatus", "skillGalleryList", "skillGalleryInstall", "skillPackExport", "skillPackImport", "studioList", "studioHistory", "studioSave", "studioReveal", "studioOpen", "studioForget", "fileIndexBuild", "fileSearch", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "monitorFromText", "monitorToggle", "monitorRemove",
   "connectPairStart",
   "connectPairCancel",
   "connectDevice",

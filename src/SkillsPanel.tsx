@@ -29,6 +29,7 @@ export function SkillsPanel({
 }) {
   const [imports,setImports]=useState<{name:string;description:string;license:string}[]>();
   const [importError,setImportError]=useState("");
+  const [gallery,setGallery]=useState<{name:string;title:string;category:string;description:string;installed:boolean;review:string[]}[]>();
   const refreshImports=async()=>{try{setImports(await api.call<{name:string;description:string;license:string}[]>("importedSkillList"));setImportError("");}catch(e){setImportError(e instanceof Error?e.message:"Registry skill gagal dibaca.");}};
   const [status, setStatus] = useState<Status>();
   const [working, setWorking] = useState(false);
@@ -38,6 +39,7 @@ export function SkillsPanel({
   useEffect(() => {
     void refresh().catch(() => {});
     void refreshImports();
+    void api.call<NonNullable<typeof gallery>>("skillGalleryList").then(setGallery,()=>{});
     return api.subscribe((e) => {
       if (e.type === "wake") {
         onNotice(
@@ -92,6 +94,15 @@ export function SkillsPanel({
             {!importError&&imports===undefined&&<small>Memuat daftar…</small>}
             {imports?.length===0&&<small>Belum ada skill impor.</small>}
             {imports?.map(skill=><div key={skill.name}><strong>{skill.name}</strong><p>{skill.description}</p><small>Lisensi: {skill.license} (deklarasi)</small><p>Di chat desktop: <code>/skill {skill.name} instruksi</code></p><button aria-label={`Hapus skill ${skill.name}`} onClick={()=>void run(async()=>{onNotice(await api.call<string>("importedSkillRemove",skill.name));await refreshImports();})}>Hapus skill</button></div>)}
+          </section>
+          <section className="fields workspace-skill-card skill-gallery" hidden={category!=="skills"}>
+            <h4><Layers size={20}/> Galeri skill</h4>
+            <p>Panduan siap pakai buatan ABUD, teks saja, diperiksa Skill Guardian yang sama. Pasang lalu pakai di chat: <code>/skill nama instruksi</code>. Bagikan skill ke PC lain lewat paket JSON.</p>
+            <ul>{gallery?.map(g=><li key={g.name}><div><strong>{g.title}</strong> <small>{g.category}</small><p>{g.description}</p></div>{g.installed?<small>Terpasang</small>:<button onClick={()=>void run(async()=>{onNotice(await api.call<string>("skillGalleryInstall",g.name));await refreshImports();setGallery(await api.call<NonNullable<typeof gallery>>("skillGalleryList"));})}>Pasang</button>}</li>)}</ul>
+            <div className="row">
+              <button onClick={()=>void run(async()=>{onNotice(await api.call<string>("skillPackExport"));})}>Ekspor paket skill</button>
+              <button onClick={()=>void run(async()=>{onNotice(await api.call<string>("skillPackImport"));await refreshImports();setGallery(await api.call<NonNullable<typeof gallery>>("skillGalleryList"));})}>Impor paket skill</button>
+            </div>
           </section>
           <section className="fields workspace-skill-card" hidden={category!=="skills"}>
             <h4><FileText size={20}/> Office Skill Center</h4>

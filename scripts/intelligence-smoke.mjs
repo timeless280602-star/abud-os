@@ -106,6 +106,19 @@ try {
     assert.equal(fileAnswer.ui.hits.length, 1);
     console.log("PASS: file intelligence: approved folder indexed on request (secret-like .env skipped), plain-text search with snippet.");
   } finally { rmSync(docs, { recursive: true, force: true }); }
+  // F24: one-click install from the built-in gallery into the imported-skill library.
+  {
+    const r = await pc.evaluate(async () => { const before = await window.abud.call("skillGalleryList"); const msg = await window.abud.call("skillGalleryInstall", "ringkas-rapat"); return { before, msg, after: await window.abud.call("skillGalleryList"), lib: await window.abud.call("importedSkillList") }; });
+    assert.ok(r.before.length >= 8 && r.before.every((g) => !g.installed && g.review.length === 0));
+    assert.match(r.msg, /\/skill ringkas-rapat/);
+    assert.equal(r.after.find((g) => g.name === "ringkas-rapat").installed, true);
+    assert.deepEqual(r.lib.map((x) => x.name), ["ringkas-rapat"]);
+    await pc.getByRole("button", { name: "Pengaturan", exact: true }).click();
+    await pc.getByRole("button", { name: "Skills & Runtime" }).click();
+    await pc.getByRole("heading", { name: "Galeri skill" }).waitFor();
+    if (process.env.ABUD_SHOT_GALLERY) { await pc.setViewportSize({ width: 1280, height: 900 }); await pc.locator(".skill-gallery").screenshot({ path: process.env.ABUD_SHOT_GALLERY }); }
+    console.log("PASS: skill gallery: built-in guides pass Skill Guardian, one-click install lands in the skill library, gallery shown in Settings.");
+  }
   // F14: templates fill deterministically; missing fields stay visible.
   const tpl = await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "/template pakai notulen-rapat; nama_rapat=Evaluasi Q3; peserta=Bara, Sinta" }); });
   assert.match(tpl, /Notulen Evaluasi Q3/);
