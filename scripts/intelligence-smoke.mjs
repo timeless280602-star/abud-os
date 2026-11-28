@@ -1,0 +1,74 @@
+// F02 self-correction end-to-end in Electron: a fixture model answer with a wrong sum and a false
+// "already saved" claim gets a visible correction note in the saved conversation. Mocked provider.
+import { _electron as electron } from "playwright";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const root = mkdtempSync(join(tmpdir(), "abud-selfcheck-"));
+let app;
+try {
+  app = await electron.launch({ args: [".", "--no-sandbox", "--ozone-platform=headless", "--disable-gpu"], env: { ...process.env, ABUD_TEST_DATA: root } });
+  const pc = await app.firstWindow();
+  await pc.waitForFunction(() => !!window.abud);
+  await app.evaluate(({ safeStorage, dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
+    safeStorage.isEncryptionAvailable = () => true;
+    safeStorage.getSelectedStorageBackend = () => "test-vault";
+    safeStorage.encryptString = (s) => Buffer.from("TEST:" + s);
+    safeStorage.decryptString = (b) => b.toString().slice(5);
+    globalThis.__council = 0;
+    globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "qwen3:4b", size: 2.5e9, digest: "a".repeat(64), details: { parameter_size: "4B" } }] });
+      if (String(url).includes("127.0.0.1:11434") || String(url).includes("localhost:11434")) {
+        // Fixture local model: three expert JSON answers, then the moderator.
+        const n = ++globalThis.__council;
+        const answers = [
+          { pilihan: "SQLite", alasan: ["Satu kasir, tanpa server."], risiko: "Sulit jika cabang bertambah.", keyakinan: 4 },
+          { pilihan: "Postgres", alasan: ["Siap multi-kasir."], risiko: "Perlu dirawat.", keyakinan: 3 },
+          { pilihan: "SQLite", alasan: ["Paling cepat dipasang."], risiko: "Backup manual.", keyakinan: 5 },
+        ];
+        const content = n <= 3 ? JSON.stringify(answers[n - 1]) : "Kesepakatan: mulai sederhana. Perbedaan: skala cabang. Rekomendasi: SQLite dulu. Yang perlu dicek: rencana cabang.";
+        return new Response("data: " + JSON.stringify({ choices: [{ delta: { content }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
+      }
+      if (!String(url).includes("api.groq.com")) return new Response("", { status: 503 });
+      const text = "Untuk belanja bulanan: 3 x 45.000 = 125.000 rupiah. Sudah saya simpan ke catatan kamu.";
+      return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
+    };
+  });
+  const ask = async (selfCheck) => pc.evaluate(async (selfCheck) => {
+    const s = await window.abud.call("snapshot");
+    await window.abud.call("saveSettings", { preferences: { ...s.preferences, handsFreeOnStart: false, greetOnStart: false, hotkey: "", autoRead: false, groqFreeChat: true, localFallback: false, selfCheck }, groqKey: "fixture" });
+    const id = await window.abud.call("newChat");
+    await window.abud.call("chat", { chatId: id, text: "tolong bantu jelaskan rencana belanja bulanan keluarga kami" });
+    const snap = await window.abud.call("snapshot");
+    const c = snap.conversations.find((x) => x.id === id);
+    return c.messages.at(-1).content;
+  }, selfCheck);
+  const checked = await ask(true);
+  assert.match(checked, /Koreksi ABUD/);
+  assert.match(checked, /= 135\.000, bukan 125\.000/);
+  assert.match(checked, /Tidak ada tindakan yang dijalankan/);
+  assert.ok(checked.startsWith("Untuk belanja bulanan: 3 x 45.000 = 125.000"), "original text is kept, not silently rewritten");
+  const off = await ask(false);
+  assert.doesNotMatch(off, /Koreksi ABUD/);
+  // F04: expert council on the (fixture) local model, with the vote counted in code.
+  const council = await pc.evaluate(async () => {
+    const s = await window.abud.call("snapshot");
+    await window.abud.call("saveSettings", { preferences: { ...s.preferences, groqFreeChat: false, enableTools: true, localBackend: "ollama", ollamaModel: "qwen3:4b", localFallback: true }, groqKey: "fixture" });
+    const id = await window.abud.call("newChat");
+    // Local results are shown in the workspace report panel, not stored as chat messages (existing privacy design).
+    return window.abud.call("chat", { chatId: id, text: "/council untuk aplikasi kasir satu toko lebih baik pakai Postgres atau SQLite?" });
+  });
+  assert.match(council, /SQLite: 2 suara \(bobot keyakinan 9\)/, council);
+  assert.match(council, /Postgres: 1 suara/);
+  assert.match(council, /Unggul: SQLite/);
+  assert.match(council, /^ABUD_LOCAL_RESULT_V1\n/);
+  assert.match(council, /MODERATOR\nKesepakatan/);
+  assert.equal(await app.evaluate(() => globalThis.__council), 4);
+  console.log("PASS: expert council in Electron: three independent experts and a moderator on a fixture local model, vote counted in code.");
+  console.log("PASS: self-correction in Electron: wrong arithmetic and an unbacked action claim from a (mocked) Groq answer get a visible correction note; the setting turns it off. Mocked provider, not a live model.");
+} finally {
+  await app?.close();
+  rmSync(root, { recursive: true, force: true });
+}

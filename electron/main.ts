@@ -12,6 +12,7 @@ import { accessForDevice, type HomeAccess } from "../shared/home/policy";
 import { loadTrusted, saveTrusted } from "./connect/store";
 import { OwnerPin } from "./owner-pin";
 import { SyncLog, type SyncKind } from "./connect/sync";
+import { reviewAnswer } from "../shared/intel/self-check";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -34,6 +35,7 @@ import { applicationCommand, appHelp, discoverApps, applicationReport, launchApp
 import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledge, knowledgeReport } from "./knowledge-graph";
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { teamCommand, teamHelp, runTeam } from "./agent-team";
+import { councilCommand, councilHelp, runCouncil } from "./expert-council";
 import { visualCommand, visualHelp, analyzeVisual } from "./visual-intelligence";
 import {navigationCommand, navigateDesktop, navigationHelp} from "./desktop-navigation";
 import { LearningFeedback, learningCommand, learningHelp, propose, type StylePrefs } from "./learning-feedback";
@@ -979,6 +981,14 @@ async function gpuSnapshot(signal:AbortSignal):Promise<GpuSnapshot>{
   const [gpus,resident]=await Promise.all([gpuTelemetry(signal),residentModels(signal)]);
   signal.throwIfAborted();return {gpus,resident};
 }
+/** F02 self-correction: deterministic review of a finished model answer; findings are appended visibly. */
+function selfCorrect(chatId:string,question:string,assistant:{content:string},toolsSucceeded:number,sources="",stream=true){
+  if(!store.data.preferences.selfCheck||!assistant.content)return;
+  const r=reviewAnswer({question,answer:assistant.content,toolsSucceeded,sources});
+  if(!r.issues.length)return;
+  assistant.content+=r.note;if(stream)emit({type:"delta",chatId,text:r.note});
+  store.log("Koreksi diri","success",r.issues.map(i=>i.kind).join(", "));
+}
 async function chat(chatId: string, text: string, inputMode: "voice" | "text" = "text", remote = false) {
   stopWake();
   const prefsNow = store.data.preferences;
@@ -1071,6 +1081,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           why=result.reason||(!answer?"Respons percakapan tidak valid.":"");
         }catch{assertDialogue();why="Percakapan Groq tidak tersedia.";}}
         if(inputMode==="voice"&&answer)answer=conciseVoiceAnswer(answer,text);
+        if(answer){const checked={content:answer};selfCorrect(chatId,text,checked,0,publicContext?JSON.stringify(publicContext):"",false);answer=checked.content;}
         if(!answer){store.log("Conversation V3","failed",why);return "Gue belum bisa menanggapi ucapan itu sekarang. "+why+" Tidak ada tindakan yang dijalankan.";}
         assertDialogue();emit({type:"provider",provider:"groq"});
         const at=new Date().toISOString();
@@ -1253,6 +1264,23 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const result=await runTeam(team.task,{guard:()=>{assertTeam();teamSignal.throwIfAborted();},prepare:async()=>{checkLocalBudget();const models=await listInstalled(teamSignal);assertTeam();const model=selectInstalled(models,configured,team.task,freemem());if(!model)throw Error("Model teks lokal tidak sesuai RAM atau belum diunduh.");return model.name;},infer:async(model,messages)=>{assertTeam();teamSignal.throwIfAborted();checkLocalBudget();const installed=await listInstalled(teamSignal);assertTeam();const selected=installed.find(m=>m.name===model);if(!selected||!modelFits(selected,freemem()))throw Error("Model lokal atau RAM berubah.");emit({type:"state",state:"thinking"});emit({type:"provider",provider:"ollama"});return completion("",model,messages,[],teamSignal,()=>{},{port:11434,backend:"ollama",maxTokens:1024});}});
         await show(result);return "Diskusi agent lokal ditampilkan. Tidak ada tindakan komputer.";
       }catch(e){assertTeam();await show(errorText(e));return "Diskusi agent dihentikan. Periksa dialog PC.";}
+    }
+    const council=councilCommand(text);
+    if(council){
+      const epoch=safety.token();const configured=store.data.preferences.ollamaModel;
+      const assertCouncil=()=>{signal.throwIfAborted();safety.assert(epoch);const current=store.data.preferences;if(remote||phone?.enabled||inputMode!=="text"||!current.enableTools||current.localBackend!=="ollama"||current.ollamaModel!==configured)throw Error("Dewan ahli memerlukan teks desktop, Tools, Ollama lokal dan pairing HP mati.");};
+      assertCouncil();store.chat(chatId);
+      if(council.kind!=="run")return localResult(councilHelp);
+      const consent=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Dewan Ahli",message:"Izinkan tiga ahli AI lokal dan satu moderator membahas pertanyaan ini?",detail:"Empat inferensi berurutan pada model Ollama lokal yang sama (beberapa menit di PC biasa). Hanya pertanyaan dan jawaban para ahli dikirim ke loopback; tidak ada tool, cloud, riwayat atau tindakan. Hasil dapat keliru.",buttons:["Batal","Mulai"],defaultId:0,cancelId:0,noLink:true});assertCouncil();
+      if(consent.response!==1)return "Dewan ahli dibatalkan.";
+      const councilSignal=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
+      let step=0;
+      try{
+        const result=await runCouncil(council.question,{guard:()=>{assertCouncil();councilSignal.throwIfAborted();},prepare:async()=>{checkLocalBudget();const models=await listInstalled(councilSignal);assertCouncil();const model=selectInstalled(models,configured,council.question,freemem());if(!model)throw Error("Model teks lokal tidak sesuai RAM atau belum diunduh.");return model.name;},infer:async(model,messages,role)=>{assertCouncil();councilSignal.throwIfAborted();checkLocalBudget();const installed=await listInstalled(councilSignal);assertCouncil();const selected=installed.find(m=>m.name===model);if(!selected||!modelFits(selected,freemem()))throw Error("Model lokal atau RAM berubah.");step++;emit({type:"taskStep",chatId,count:step,max:4,label:role==="reviewer"?"Moderator merangkum":"Ahli "+step+" menjawab",status:"running"});emit({type:"state",state:"thinking"});emit({type:"provider",provider:"ollama"});return completion("",model,messages,[],councilSignal,()=>{},{port:11434,backend:"ollama",maxTokens:1024});}});
+        store.log("Dewan ahli","success","lokal · "+step+" inferensi");
+        return localResult(result);
+      }catch(e){assertCouncil();store.log("Dewan ahli","failed",errorText(e));return localResult("Dewan ahli berhenti: "+errorText(e)+" Tidak ada tindakan yang dijalankan.");}
+      finally{emit({type:"taskStep",chatId,count:step,max:4,label:"",status:"done"});}
     }
     const visual=visualCommand(text);
     if(visual){
@@ -1624,6 +1652,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           chosenName=GROQ_MODEL;emit({type:"provider",provider:"groq"});
           assistant.cloudChat=true;c.messages[c.messages.length-1].cloudChat=true;
           assistant.content=result.text;emit({type:"delta",chatId,text:result.text});
+          selfCorrect(chatId,text,assistant,0);
           recordTrace({provider:"groq",model:GROQ_MODEL,tier:complexity(text),ms:Date.now()-cloudStart,mode:"cloud",budget:0,tools:0,outcome:"complete"});
           store.log("Percakapan","success",`${GROQ_MODEL} · ${Date.now()-turnStart} ms · ${result.usage||"usage tidak dilaporkan"}`);
           return assistant.content;
@@ -1706,6 +1735,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if (!assistant.content)
         assistant.content =
           `Tidak ada jawaban teks dari model. Hasil tool: ${guard.succeeded}; belum terverifikasi: ${guard.unverified}; gagal/ditolak: ${guard.failed}. Periksa Aktivitas.`;
+      selfCorrect(chatId,text,assistant,guard.succeeded,messages.filter(m=>m.role==="tool").map(m=>m.content).join("\n").slice(0,200_000));
       store.log("Percakapan", "success", `${chosenName} · ${complexity(text)} · ${Date.now()-turnStart} ms · recall ${recall?.mode??"off"}/${recall?.items.length??0} · tool ${guard.succeeded} hasil / ${guard.unverified} belum terverifikasi / ${guard.failed} gagal`);
       return assistant.content;
     } catch (e) {

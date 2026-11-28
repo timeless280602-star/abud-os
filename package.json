@@ -26,7 +26,8 @@
     "dist:mac:x64": "npm run build && electron-builder --mac dmg --x64 --publish never",
     "dist:mac:arm64": "npm run build && electron-builder --mac dmg --arm64 --publish never",
     "rename:installers": "node scripts/rename-installers.mjs",
-    "bench:context": "esbuild bench/context-bench.ts --bundle --platform=node --format=cjs --outfile=dist-bench/bench.cjs --log-level=warning && node dist-bench/bench.cjs"
+    "bench:context": "esbuild bench/context-bench.ts --bundle --platform=node --format=cjs --outfile=dist-bench/bench.cjs --log-level=warning && node dist-bench/bench.cjs",
+    "test:intelligence": "node scripts/intelligence-smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.5",

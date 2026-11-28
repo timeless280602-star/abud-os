@@ -56,6 +56,7 @@ export const preferencesSchema = z
     responseLength: z.enum(["short", "balanced", "detailed"]).default("short"),
     handsFreeOnStart: z.boolean().default(true),
     connectOverlay: z.boolean().default(false),
+    selfCheck: z.boolean().default(true),
     greetOnStart: z.boolean().default(true),
     quietHours: z.boolean().default(false),
     quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),

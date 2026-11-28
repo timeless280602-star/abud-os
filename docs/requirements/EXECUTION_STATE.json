@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-28",
   "baseline_commit": "d87c96c",
-  "phase": "P4 kecerdasan inti",
+  "phase": "P4/P5",
   "completed": [
     "P0 audit",
     "P0 registri kebutuhan",
@@ -17,19 +17,22 @@
     "P2.3 PIN pemilik untuk aksi berisiko tinggi",
     "P2.4 energi dari sensor",
     "P3.1 sinkron tugas/pengingat/chat ke HP + antrean offline",
-    "P3.2 kontrol PC terbatas dari HP (izin computer:control)"
+    "P3.2 kontrol PC terbatas dari HP (izin computer:control)",
+    "P4.1 koreksi diri F02",
+    "P4.2 dewan ahli F04"
   ],
   "waiting_on": "",
-  "next": "P4: F02 self-correction (verifikasi jawaban + perbaikan), F04 council; lalu P5 wake word",
+  "next": "P4: F01 kedalaman berpikir per tugas; P5: evaluasi wake word (butuh PC bara); P6 memori; P8 fitur NOT STARTED: F09, F14, F15, F18, F23",
   "uncommitted": [],
   "tests": {
-    "vitest": "370/370",
+    "vitest": "384/384",
     "tsc": "clean",
     "build": "ok",
     "test:connect": "PASS (sinkron + kontrol PC)",
     "test:phone": "PASS",
     "test:home-pin": "PASS",
-    "test:workspace-ui": "8/8"
+    "test:workspace-ui": "8/8",
+    "test:intelligence": "PASS"
   },
   "rules": [
     "Uji app di PC hanya dengan ABUD_TEST_DATA",
