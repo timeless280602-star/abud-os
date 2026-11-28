@@ -9,6 +9,7 @@ import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
 import { InboxPanel } from "./InboxPanel";
+import { MissionPanel } from "./MissionPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
@@ -801,6 +802,7 @@ export default function App() {
         <div className="nav-top">
           {[
             [Home, "home", "Command center"],
+            [LayoutDashboard, "mission", "Mission Control"],
             [MessageSquare, "chat", "Percakapan"],
             [ActivityIcon, "activity", "Aktivitas"],
             [InboxIcon, "inbox", "Kotak masuk"],
@@ -1072,6 +1074,7 @@ export default function App() {
         {tab === "secretary" && api && <SecretaryPanel api={api}/>}
         {tab === "house" && api && <HomePanel api={api} busy={!!safetyStatus?.locked}/>}
         {tab === "inbox" && api && <InboxPanel api={api}/>}
+        {tab === "mission" && api && <MissionPanel api={api} onOpen={setTab}/>}
         {api && <ReauthPrompt api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (

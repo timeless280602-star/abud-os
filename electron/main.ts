@@ -16,6 +16,7 @@ import { reviewAnswer } from "../shared/intel/self-check";
 import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnapshot } from "../shared/monitor";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
+import { buildMission } from "../shared/mission";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -2048,6 +2049,18 @@ async function dispatch(method: Method, input: any, remote = false) {
       catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
     }
     case "usageReport":return usageReport();
+    case "missionStatus":{
+      const u=usageReport(),p=store.data.preferences;
+      let home:Parameters<typeof buildMission>[0]["home"];
+      if(homeService().enabled){try{const h=await homeService().status(AbortSignal.timeout(4000));home={enabled:true,simulated:h.simulated,connected:h.connected,devices:h.devices.map(d=>({name:d.name,available:d.available})),routines:h.routines.length};}catch{home={enabled:true,simulated:false,connected:false,devices:[],routines:0};}}
+      const rs=rules();
+      return buildMission({now:Date.now(),safety:safety.view(),tasks:taskQueue.view().tasks.map(t=>({id:t.id,title:t.title,status:t.status,due:t.due,error:t.error})),
+        reminders:scheduler?scheduler.list():[],inbox:{unread:inbox().unread(),latest:inbox().list().slice(0,4).map(i=>({title:i.title,source:i.source,at:i.at}))},
+        monitors:{enabled:rs.filter(r=>r.enabled).length,total:rs.length},home,
+        devices:trustedDevices().list().map(d=>({name:d.name,lastSeenAt:d.lastSeenAt,revoked:d.status==="revoked"})),
+        usage:{todayCalls:u.today.calls,cloudShare:u.cloudShare,tokensRemaining:u.quota?.tokensRemaining},
+        system:{freeRamGiB:freemem()/2**30,totalRamGiB:totalmem()/2**30,uptimeS:Math.round(uptime()),localModel:p.ollamaModel||"belum dipilih"}});
+    }
     case "usageClear":usageLedger().length=0;saveUsage();return true;
     case "inboxList":return {items:inbox().list(input??{}),unread:inbox().unread()};
     case "inboxMark":if(remote)throw Error("Hanya di PC.");inbox().markRead(input);return {items:inbox().list(),unread:inbox().unread()};
