@@ -10,6 +10,7 @@ import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { Core3D } from "./core3d/Core3D";
+import { SetupPanel } from "./SetupPanel";
 import { AgentCenter } from "./AgentCenter";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -881,6 +882,7 @@ export default function App() {
             </button>
           </div>
         )}
+        <SetupPanel api={api} />
         {!api && (
           <div className="notice">
             Buka melalui aplikasi desktop Electron. Browser ini hanya

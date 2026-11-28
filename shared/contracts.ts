@@ -156,7 +156,26 @@ export interface Snapshot {
   folders: { id: string; label: string }[];
   hotkeyError: string;
 }
+export type SetupStepStatus = "pending" | "running" | "done" | "failed" | "skipped";
+export interface SetupStep {
+  id: string;
+  label: string;
+  status: SetupStepStatus;
+  detail?: string;
+  /** Bytes; only present when the source reports real progress (never estimated). */
+  completed?: number;
+  total?: number;
+}
+export interface SetupProgress {
+  active: boolean;
+  steps: SetupStep[];
+  message: string;
+  startedAt: number;
+  finishedAt?: number;
+  cancelled?: boolean;
+}
 export type AppEvent =
+  | { type: "setup"; progress: SetupProgress }
   | { type: "state"; state: State }
   | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" }
   | { type: "delta"; chatId: string; text: string }
@@ -224,6 +243,8 @@ export const ipcSchemas = {
   skillHealth: z.undefined(),
   skillInstallOffice: z.undefined(),
   modelSetup: z.undefined(),
+  setupStatus: z.undefined(),
+  setupCancel: z.undefined(),
   resourceStatus: z.undefined(),
   skillPick: z.enum([
     "folder",

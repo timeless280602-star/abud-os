@@ -28,7 +28,7 @@ export function modelFits(m:InstalledModel,freeBytes:number){
  return Number.isFinite(freeBytes)&&freeBytes>=Math.max(4*G, m.size*1.35+2*G);
 }
 export function selectInstalled(models:InstalledModel[],configured:string,text:string,freeBytes:number){
- const eligible=models.filter(m=>!/(?:embed|rerank|whisper|tts|nomic|bge-|vision|llava)/i.test(m.name)&&modelFits(m,freeBytes));
+ const eligible=models.filter(m=>!/(?:embed|rerank|whisper|tts|nomic|bge-|vision|llava|qwen2\.5vl|qwen2-vl|moondream|minicpm-v)/i.test(m.name)&&modelFits(m,freeBytes));
  if(configured)return eligible.find(m=>modelNameMatches(m.name,configured)); // explicit preference never silently swapped
  const known=eligible.filter(m=>/(?:qwen|llama|mistral|gemma|phi-|gpt-oss|deepseek|granite|smollm)/i.test(m.name)&&(m.parameters===null?m.size<=5.5*G:m.parameters<=8)); // automatic mode stays conservative for desktop latency
  const rank=(m:InstalledModel)=>m.parameters??m.size/G;
