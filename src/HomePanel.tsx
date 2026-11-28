@@ -32,6 +32,8 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
   const [error, setError] = useState('');
   const [rules, setRules] = useState<{ remoteEnabled: boolean; min: number; max: number; vol: string } | null>(null);
   useEffect(() => { if (status && !rules) setRules({ remoteEnabled: status.limits.remoteEnabled, min: status.limits.climate?.min ?? 18, max: status.limits.climate?.max ?? 28, vol: status.limits.maxVolume === undefined ? '' : String(status.limits.maxVolume) }); }, [status]);
+  const [pinOn, setPinOn] = useState<boolean | null>(null);
+  useEffect(() => { void api.call<{ configured: boolean }>('ownerPinStatus').then((r) => setPinOn(r.configured)).catch(() => {}); }, []);
   const load = async () => { try { setStatus(await api.call<Status>('homeStatus')); } catch (e) { setError(String(e instanceof Error ? e.message : e)); } };
   useEffect(() => { void load(); const t = setInterval(() => void load(), 15000); return () => clearInterval(t); }, []);
   const run = async (fn: () => Promise<unknown>) => {
@@ -137,6 +139,15 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
               <label>Suhu AC maksimum (°C)<input type="number" min={16} max={32} value={rules.max} onChange={(e) => setRules({ ...rules, max: Number(e.target.value) })} /></label>
               <label>Volume maks. (kosong = bebas)<input type="number" min={0} max={100} value={rules.vol} onChange={(e) => setRules({ ...rules, vol: e.target.value })} /></label>
             </div>
+            <form className="owner-pin" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget), pin = String(f.get('pin') ?? ''), again = String(f.get('again') ?? ''), current = String(f.get('current') ?? ''); const form = e.currentTarget; void run(async () => { if (pin !== again) throw Error('Kedua PIN baru tidak sama.'); const r = await api.call<{ configured: boolean }>('ownerPinSet', { pin, ...(pinOn ? { current } : {}) }); setPinOn(r.configured); form.reset(); setNote('PIN pemilik disimpan.'); }); }}>
+              <p className="help">PIN pemilik ({pinOn ? 'sudah diatur' : 'belum diatur'}) dibutuhkan untuk aksi berisiko tinggi seperti membuka kunci pintu, dan hanya bisa dimasukkan di PC ini. Disimpan sebagai hash scrypt terenkripsi; 5 kali salah mengunci PIN selama 5 menit.</p>
+              <div className="row">
+                {pinOn && <label>PIN saat ini<input name="current" type="password" inputMode="numeric" autoComplete="off" maxLength={12} /></label>}
+                <label>PIN baru (6–12 angka)<input name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={12} /></label>
+                <label>Ulangi PIN baru<input name="again" type="password" inputMode="numeric" autoComplete="off" maxLength={12} /></label>
+              </div>
+              <button disabled={disabled}>{pinOn ? 'Ganti PIN' : 'Atur PIN'}</button>
+            </form>
             <button disabled={disabled} onClick={() => void run(async () => { await api.call('homeLimits', { remoteEnabled: rules.remoteEnabled, climate: { min: rules.min, max: rules.max }, ...(rules.vol.trim() === '' ? {} : { maxVolume: Number(rules.vol) }) }); setNote('Aturan rumah disimpan.'); })}>Simpan aturan rumah</button>
           </div>
         )}

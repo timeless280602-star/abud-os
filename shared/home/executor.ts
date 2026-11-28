@@ -21,7 +21,8 @@ export interface HomeAdapter {
 
 export interface HomeScene extends Scene { steps: PlannedAction[] }
 
-export type Confirm = (prompt: { title: string; detail: string; risk: string }) => Promise<boolean>;
+/** reauth: the owner must prove presence with the owner PIN on the PC, not just click. */
+export type Confirm = (prompt: { title: string; detail: string; risk: string; reauth?: boolean }) => Promise<boolean>;
 
 /** What state should look like if the action took effect. */
 export function expectedState(req: ActionRequest, params: Record<string, number | string | boolean>): Partial<DeviceState> | undefined {
@@ -73,12 +74,18 @@ export class HomeExecutor {
       const req: ActionRequest = { commandId: commandId(), deviceId: step.deviceId, action, params, issuedAt: this.now(), origin };
       const verdict = this.safety.evaluate(req, device, who, limits);
       if (!verdict.allow) { out.push({ commandId: req.commandId, deviceId: req.deviceId, action, status: 'rejected', detail: verdict.reason }); continue; }
-      if (verdict.confirmation === 'reauth') { out.push({ commandId: req.commandId, deviceId: req.deviceId, action, status: 'rejected', detail: 'Aksi berisiko tinggi butuh verifikasi ulang pemilik di perangkat tepercaya. Verifikasi itu belum tersedia di ABUD, jadi aksi tidak dijalankan.' }); continue; }
-      if (verdict.confirmation === 'confirm' && !(await confirm({ title: device!.name, detail: `${action} ${JSON.stringify(verdict.params)}`, risk: verdict.risk }))) {
+      let verified = who;
+      if (verdict.confirmation === 'reauth') {
+        // Only a fresh owner PIN on the PC satisfies this; a voice command or a phone never does on its own.
+        if (!(await confirm({ title: device!.name, detail: `${action} ${JSON.stringify(verdict.params)}`, risk: verdict.risk, reauth: true }))) {
+          out.push({ commandId: req.commandId, deviceId: req.deviceId, action, status: 'rejected', detail: 'Aksi berisiko tinggi butuh PIN pemilik di PC. Tidak diverifikasi, jadi aksi tidak dijalankan.' }); continue;
+        }
+        verified = { ...who, reauthAgeS: 0 };
+      } else if (verdict.confirmation === 'confirm' && !(await confirm({ title: device!.name, detail: `${action} ${JSON.stringify(verdict.params)}`, risk: verdict.risk }))) {
         out.push({ commandId: req.commandId, deviceId: req.deviceId, action, status: 'rejected', detail: 'Dibatalkan pengguna.' }); continue;
       }
       // Confirmation may take time: re-check staleness and availability right before dispatch.
-      const recheck = this.safety.evaluate({ ...req, issuedAt: req.issuedAt }, device, who, limits);
+      const recheck = this.safety.evaluate({ ...req, issuedAt: req.issuedAt }, device, verified, limits);
       if (!recheck.allow) { out.push({ commandId: req.commandId, deviceId: req.deviceId, action, status: 'rejected', detail: recheck.reason }); continue; }
       try {
         this.safety.commit(req, device!);

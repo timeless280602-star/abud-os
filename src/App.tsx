@@ -9,6 +9,7 @@ import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
+import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -993,7 +994,7 @@ export default function App() {
                   </div>
                   <div>
                     <h3>EXTENSIONS</h3>
-                    <p>Discord & smart home belum tersedia</p>
+                    <p>ABUD Home lewat Home Assistant · Discord belum tersedia</p>
                   </div>
                 </div>
               </Panel>
@@ -1067,6 +1068,7 @@ export default function App() {
         {tab === "agents" && <AgentCenter api={api} steps={stepLog} chatId={chatId} activity={snapshot?.activity ?? []} state={state} provider={activeProvider} />}
         {tab === "secretary" && api && <SecretaryPanel api={api}/>}
         {tab === "house" && api && <HomePanel api={api} busy={!!safetyStatus?.locked}/>}
+        {api && <ReauthPrompt api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
           <div className="chat-layout">

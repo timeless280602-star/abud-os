@@ -59843,12 +59843,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59866,12 +59871,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59889,12 +59899,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59912,12 +59927,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59935,12 +59955,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59958,12 +59983,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -59981,12 +60011,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60004,12 +60039,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60027,12 +60067,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60050,12 +60095,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60073,12 +60123,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60096,12 +60151,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60119,12 +60179,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60142,12 +60207,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60165,12 +60235,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60188,12 +60263,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60211,12 +60291,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60234,12 +60319,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60257,12 +60347,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60280,12 +60375,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60303,12 +60403,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60326,12 +60431,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -60349,12 +60459,17 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts"
+    "shared/home/policy.ts",
+    "shared/home/executor.ts",
+    "electron/owner-pin.ts",
+    "src/ReauthPrompt.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/owner-pin.test.ts",
+    "scripts/home-pin-smoke.mjs"
    ],
-   "limitations": "Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum.",
+   "limitations": "Buka kunci hanya setelah PIN pemilik (scrypt, kunci 5 menit setelah 5 salah) diketik di PC; tidak pernah dari scene/rutinitas/HP/anggota non-pemilik. Diuji pada kunci simulasi. Kamera/alarm dan Windows Hello belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",

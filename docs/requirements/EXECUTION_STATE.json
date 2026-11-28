@@ -13,10 +13,11 @@
     "P1.3 device management UI",
     "P1.4 Remote Connect opsi A (VPN pribadi), relay VPS ditunda",
     "P2.1 household access + rules + aliases",
-    "P2.2 rutinitas berbasis jam"
+    "P2.2 rutinitas berbasis jam",
+    "P2.3 PIN pemilik untuk aksi berisiko tinggi"
   ],
   "waiting_on": "",
-  "next": "P2.3 re-autentikasi kuat (PIN/Windows Hello) untuk aksi berisiko tinggi; P2.4 energi dari sensor daya HA",
+  "next": "P2.4 energi dari sensor daya HA; lalu P3 lintas perangkat",
   "uncommitted": [],
   "tests": {
     "vitest": "332/332",

@@ -18,6 +18,7 @@
     "test:handsfree": "node scripts/handsfree-smoke.mjs",
     "test:phone": "node scripts/phone-smoke.mjs",
     "test:connect": "node scripts/connect-smoke.mjs",
+    "test:home-pin": "node scripts/home-pin-smoke.mjs",
     "test:screen": "node scripts/screen-smoke.mjs",
     "test:skills": "node scripts/skills-smoke.mjs",
     "dist:mac": "npm run build && electron-builder --mac dmg --x64 --arm64 --publish never",

@@ -10,6 +10,7 @@ import { TrustedDeviceRegistry, type Permission, type TrustedDevice } from "./co
 import { AsyncLocalStorage } from "node:async_hooks";
 import { accessForDevice, type HomeAccess } from "../shared/home/policy";
 import { loadTrusted, saveTrusted } from "./connect/store";
+import { OwnerPin } from "./owner-pin";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
@@ -376,9 +377,24 @@ async function approveDevice(d:{name:string;platform:string;category:string},fin
 }
 let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
-const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:string})=>{
+let pinSingleton:OwnerPin|undefined;
+const ownerPin=()=>pinSingleton??=new OwnerPin(join(dataRoot(),"owner-pin.bin"),osVault);
+const pendingReauth=new Map<string,(ok:boolean)=>void>();
+/** Ask the owner for the PIN in the desktop window. One attempt per request; 60 s timeout. */
+async function askOwnerPin(title:string,detail:string){
+  if(!ownerPin().configured){await dialog.showMessageBox(win,{type:"warning",title:"ABUD Home",message:"Aksi ini butuh PIN pemilik.",detail:"Atur PIN pemilik dulu di tab Home → Aturan rumah. Aksi tidak dijalankan.",buttons:["OK"]});return false;}
+  if(!win||win.isDestroyed())return false;
+  const id=randomUUID();win.show();
+  return new Promise<boolean>(resolve=>{
+    const timer=setTimeout(()=>{pendingReauth.delete(id);emit({type:"reauth",id,title,detail,done:true});resolve(false);},60000);
+    pendingReauth.set(id,ok=>{clearTimeout(timer);pendingReauth.delete(id);resolve(ok);});
+    emit({type:"reauth",id,title,detail});
+  });
+}
+const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:string;reauth?:boolean})=>{
   // Physical actions from the phone cannot be confirmed on the PC by the person holding the phone.
   if(remote)return false;
+  if(p.reauth)return askOwnerPin(p.title,p.detail);
   const r=await dialog.showMessageBox(win,{type:"question",title:"ABUD Home",message:p.risk==="scene"?`Jalankan ${p.title}?`:p.risk==="routine"?`${p.title}?`:`Konfirmasi aksi ${p.title}`,detail:(p.risk==="scene"||p.risk==="routine"?"Langkah yang akan dijalankan:\n":"Risiko: "+p.risk+"\n")+p.detail,buttons:["Batal",p.risk==="routine"?"Simpan rutinitas":"Jalankan"],defaultId:0,cancelId:0,noLink:true});
   return r.response===1;
 };
@@ -1848,6 +1864,10 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "homeLimits":{if(remote)throw Error("Hanya di PC.");homeService().setLimits(input);return homeService().status();}
     case "homeAlias":{if(remote)throw Error("Hanya di PC.");homeService().setAliases(input.deviceId,input.aliases);return homeService().status();}
     case "homeRoutine":{if(remote)throw Error("Hanya di PC.");if(input.op==="delete")homeService().deleteRoutine(input.id);else homeService().setRoutineEnabled(input.id,input.op==="enable");return homeService().status();}
+    case "reauthAnswer":{if(remote)throw Error("Hanya di PC.");const done=pendingReauth.get(input.id);if(!done)throw Error("Permintaan PIN sudah kedaluwarsa.");let ok=false;try{ok=input.pin!==null&&ownerPin().verify(input.pin);}catch(e){done(false);throw e;}done(ok);store.log("ABUD Home PIN",ok?"success":"failed",ok?"terverifikasi":"ditolak");if(!ok&&input.pin!==null)throw Error("PIN salah. Aksi tidak dijalankan.");return ok;}
+    case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};
+    case "ownerPinSet":{if(remote)throw Error("Hanya di PC.");ownerPin().set(input.pin,input.current);store.log("ABUD Home PIN","success","PIN diatur");return {configured:true,encryption:osVault.available()};}
+    case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
     case "homeStatus":return homeService().status();
     case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
     case "homeSimulator":homeService().setSimulator(input);return homeService().status();

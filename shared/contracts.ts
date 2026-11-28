@@ -183,6 +183,7 @@ export type AppEvent =
   | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" }
   | { type: "delta"; chatId: string; text: string }
   | { type: "changed" }
+  | { type: "reauth"; id: string; title: string; detail: string; done?: boolean }
   | { type: "hotkey" }
   | { type: "meetingReady" }
   | { type: "emergency"; locked: boolean; reason: string }
@@ -213,6 +214,10 @@ export const ipcSchemas = {
   homeLimits:z.object({remoteEnabled:z.boolean(),climate:z.object({min:z.number().int().min(16).max(32),max:z.number().int().min(16).max(32)}).strict().optional(),maxVolume:z.number().int().min(0).max(100).optional()}).strict(),
   homeAlias:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),aliases:z.array(z.string().max(40)).max(8)}).strict(),
   homeRoutine:z.object({id:z.string().uuid(),op:z.enum(["enable","disable","delete"])}).strict(),
+  reauthAnswer:z.object({id:z.string().uuid(),pin:z.string().max(12).nullable()}).strict(),
+  ownerPinStatus:z.undefined(),
+  ownerPinSet:z.object({pin:z.string().max(12),current:z.string().max(12).optional()}).strict(),
+  ownerPinClear:z.object({current:z.string().max(12)}).strict(),
   homeStatus:z.undefined(), homeDisconnect:z.undefined(), homeSimulator:z.boolean(),
   homeConnect:z.object({url:z.string().trim().min(8).max(300),token:z.string().trim().min(20).max(1000)}).strict(),
   homeAct:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),action:z.enum(["power_on","power_off","toggle","set_brightness","set_temperature","set_hvac_mode","set_volume","volume_step","mute","select_source","play","pause","stop","open","close","set_position","lock","unlock","start","return_home"]),params:z.record(z.string().max(30),z.union([z.number().finite(),z.string().max(60),z.boolean()])).optional()}).strict(),
