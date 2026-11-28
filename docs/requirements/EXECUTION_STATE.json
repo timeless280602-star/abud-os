@@ -15,18 +15,20 @@
     "P2.1 household access + rules + aliases",
     "P2.2 rutinitas berbasis jam",
     "P2.3 PIN pemilik untuk aksi berisiko tinggi",
-    "P2.4 energi dari sensor"
+    "P2.4 energi dari sensor",
+    "P3.1 sinkron tugas/pengingat/chat ke HP + antrean offline"
   ],
   "waiting_on": "",
-  "next": "P3: sinkronisasi riwayat chat/tugas ke HP tepercaya (baca), kontrol tugas PC dari HP dengan izin computer:tasks; lalu P4 F02 self-correction",
+  "next": "P3.2: kontrol komputer jarak jauh terbatas (aksi PC yang sudah ada, dengan izin dan konfirmasi di PC); lalu P4 F02 self-correction, F04 council",
   "uncommitted": [],
   "tests": {
-    "vitest": "358/358",
+    "vitest": "365/365",
     "tsc": "clean",
     "build": "ok",
-    "test:connect": "PASS",
+    "test:connect": "PASS (termasuk sinkron)",
     "test:phone": "PASS",
-    "test:home-pin": "PASS"
+    "test:home-pin": "PASS",
+    "test:workspace-ui": "8/8"
   },
   "rules": [
     "Uji app di PC hanya dengan ABUD_TEST_DATA",

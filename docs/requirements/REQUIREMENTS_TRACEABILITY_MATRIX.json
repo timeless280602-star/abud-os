@@ -51828,13 +51828,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51856,13 +51858,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51884,13 +51888,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51912,13 +51918,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "Klien native belum dibuat; butuh akun developer (biaya).",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51940,13 +51948,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51968,13 +51978,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -51996,13 +52008,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -52024,13 +52038,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -52052,13 +52068,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -52080,13 +52098,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -52108,13 +52128,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -52136,13 +52158,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -53790,24 +53814,24 @@
    "text": "Conversations.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53818,24 +53842,24 @@
    "text": "Conversation context.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53846,24 +53870,24 @@
    "text": "User preferences.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53874,24 +53898,24 @@
    "text": "Long-term memory.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53902,24 +53926,24 @@
    "text": "Episodic memory.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53930,24 +53954,24 @@
    "text": "Semantic memory.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53958,24 +53982,24 @@
    "text": "Procedural memory.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53986,24 +54010,24 @@
    "text": "Project memory.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54014,24 +54038,24 @@
    "text": "Professional workspaces.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54042,24 +54066,24 @@
    "text": "Household preferences.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54070,24 +54094,24 @@
    "text": "Room definitions.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54098,24 +54122,24 @@
    "text": "Device names and aliases.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54126,24 +54150,24 @@
    "text": "Approved routines.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54154,24 +54178,24 @@
    "text": "Tasks.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54182,24 +54206,24 @@
    "text": "Task progress.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54210,24 +54234,24 @@
    "text": "Workflow definitions.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54238,24 +54262,24 @@
    "text": "Generated artifacts.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54266,24 +54290,24 @@
    "text": "Notifications.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54294,24 +54318,24 @@
    "text": "Reminders.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54322,24 +54346,24 @@
    "text": "Persistent event identifiers.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54350,24 +54374,24 @@
    "text": "Incremental synchronization.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54378,24 +54402,24 @@
    "text": "Versioning.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54406,24 +54430,24 @@
    "text": "Conflict detection.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54434,24 +54458,24 @@
    "text": "Conflict resolution.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54462,24 +54486,24 @@
    "text": "Idempotency.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54490,24 +54514,24 @@
    "text": "Deduplication.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54518,24 +54542,24 @@
    "text": "Offline operation queues.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54546,24 +54570,24 @@
    "text": "Interrupted transfer recovery.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54574,24 +54598,24 @@
    "text": "Data integrity checks.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54602,24 +54626,24 @@
    "text": "Selective synchronization.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54630,24 +54654,24 @@
    "text": "Workspace-aware access.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -54658,24 +54682,24 @@
    "text": "Deletion propagation.",
    "category": "connect",
    "priority": "P3",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/phone.ts",
-    "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "electron/connect/sync.ts",
+    "src/sync-client.ts",
+    "electron/main.ts (syncPull, syncWrite)"
    ],
    "tests": [
-    "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/connect-sync.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
    ],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -65346,13 +65370,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65374,13 +65400,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65402,13 +65430,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "Klien native belum dibuat; butuh akun developer (biaya).",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65430,13 +65460,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65458,13 +65490,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65486,13 +65520,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65514,13 +65550,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65542,13 +65580,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65570,13 +65610,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65598,11 +65640,13 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
    "limitations": "Ada event wake dari ponsel; detektor wake word lokal belum ada.",
    "blockers": "",
@@ -65626,13 +65670,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65654,13 +65700,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65682,13 +65730,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65710,13 +65760,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65738,13 +65790,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65766,13 +65820,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65794,13 +65850,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65822,13 +65880,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65850,13 +65910,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65878,13 +65940,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65906,13 +65970,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65934,13 +66000,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65962,13 +66030,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -65990,13 +66060,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -66018,13 +66090,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -66046,13 +66120,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -66074,13 +66150,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85826,13 +85904,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85854,13 +85934,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85882,13 +85964,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85910,13 +85994,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85938,13 +86024,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85966,13 +86054,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -85994,13 +86084,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"
@@ -86022,13 +86114,15 @@
    "files": [
     "electron/phone.ts",
     "src/phone.ts",
-    "src/mobile-capabilities.ts"
+    "src/mobile-capabilities.ts",
+    "src/sync-client.ts"
    ],
    "tests": [
     "tests/phone.test.ts",
-    "tests/mobile-capabilities.test.ts"
+    "tests/mobile-capabilities.test.ts",
+    "scripts/connect-smoke.mjs"
    ],
-   "limitations": "Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum.",
+   "limitations": "Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum.",
    "blockers": "",
    "dependencies": [
     "D4-07 (trusted devices)"

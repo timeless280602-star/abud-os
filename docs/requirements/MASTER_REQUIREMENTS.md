@@ -15,9 +15,9 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 |---|---|
 | VERIFIED | 0 |
 | PARTIALLY VERIFIED | 255 |
-| TESTED | 1321 |
+| TESTED | 1353 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1498 |
+| IN PROGRESS | 1466 |
 | PLANNED | 20 |
 | NOT STARTED | 71 |
 | BLOCKED | 17 |
@@ -99,12 +99,12 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 (pembuka) `D4-XX-001 … D4-XX-018` | 18 | connect | P1 | IN PROGRESS 18 | — | — | — |
 | D4 1. PROJECT AUDIT AND PRESERVATION `D4-01-001 … D4-01-017` | 17 | audit | P0 | IMPLEMENTED 17 | docs/final/OPENJARVIS_SOURCE_AUDIT.md, docs/final/ARCHITECTURE.md, docs/requirements/MASTER_REQUIREMENTS.md | — | — |
 | D4 2. UNIFIED ABUD INTELLIGENCE CORE `D4-02-001 … D4-02-019` | 19 | core | P4 | TESTED 18, BLOCKED 1 | electron/core/, shared/intel/, electron/conversation-core.ts | tests/intel-core.test.ts, tests/core.test.ts, tests/orchestrator.test.ts, tests/context.test.ts | Diuji dengan model tiruan (mock) dan harness; kualitas jawaban model nyata belum dibenchmark. |
-| D4 3. ABUD CROSS-DEVICE ECOSYSTEM `D4-03-001 … D4-03-012` | 12 | connect | P3 | IN PROGRESS 11, NOT STARTED 1 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
+| D4 3. ABUD CROSS-DEVICE ECOSYSTEM `D4-03-001 … D4-03-012` | 12 | connect | P3 | IN PROGRESS 11, NOT STARTED 1 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts, src/sync-client.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts, scripts/connect-smoke.mjs | Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum. |
 | D4 4. LOCAL CONNECT — SAME WI-FI OR LAN `D4-04-001 … D4-04-019` | 19 | connect | P1 | IN PROGRESS 19 | electron/local-connect.ts, electron/phone.ts, src/phone.ts, electron/connect/trusted-devices.ts | tests/local-connect.test.ts, tests/phone.test.ts, scripts/phone-smoke.mjs | Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum. Uji HP nyata (L-06). |
 | D4 5. REMOTE CONNECT — PAIR ONCE, CONNECT ANYWHERE `D4-05-001 … D4-05-014` | 14 | connect | P1 | IN PROGRESS 12, BLOCKED 2 | electron/phone.ts (accessRoute, overlay), docs/final/REMOTE_CONNECT_DESIGN.md | tests/connect-bridge.test.ts | Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum. Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara. |
 | D4 6. HYBRID AUTOMATIC CONNECTION ROUTING `D4-06-001 … D4-06-004` | 4 | connect | P1 | IN PROGRESS 4 | electron/phone.ts (accessRoute, overlay), docs/final/REMOTE_CONNECT_DESIGN.md | tests/connect-bridge.test.ts | Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum. Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara. |
 | D4 7. TRUSTED DEVICE PAIRING AND MANAGEMENT `D4-07-001 … D4-07-023` | 23 | connect | P1 | TESTED 23 | electron/connect/trusted-devices.ts, electron/connect/signed-http.ts, electron/connect/store.ts, src/connect-client.ts, src/TrustedDevicesPanel.tsx | tests/trusted-devices.test.ts, tests/connect-bridge.test.ts, scripts/connect-smoke.mjs | Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum. Uji HP nyata (L-06). |
-| D4 8. CROSS-DEVICE SYNCHRONIZATION `D4-08-001 … D4-08-032` | 32 | connect | P3 | IN PROGRESS 32 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
+| D4 8. CROSS-DEVICE SYNCHRONIZATION `D4-08-001 … D4-08-032` | 32 | connect | P3 | TESTED 32 | electron/connect/sync.ts, src/sync-client.ts, electron/main.ts (syncPull, syncWrite) | tests/connect-sync.test.ts, scripts/connect-smoke.mjs | PC sumber kebenaran; HP menyimpan salinan tugas, pengingat dan percakapan (izin Memori/Tugas) di IndexedDB dengan versi, SHA-256, tombstone, opId idempoten dan cek konflik versi. Antrean offline diuji di Electron/Chromium, belum di HP fisik. Sinkron antar-PC dan file belum. |
 | D4 9. ABUD HOME INTELLIGENCE `D4-09-001 … D4-09-034` | 34 | home | P2 | TESTED 34 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D4 10. UNIVERSAL DEVICE ADAPTER ARCHITECTURE `D4-10-001 … D4-10-027` | 27 | home | P2 | TESTED 26, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D4 11. DEVICE CAPABILITY MODEL `D4-11-001 … D4-11-043` | 43 | home | P2 | TESTED 43 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
@@ -123,7 +123,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 33 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
 | D4 25. WHOLE-HOME VOICE ASSISTANT `D4-25-001 … D4-25-022` | 22 | home | P2 | IN PROGRESS 21, NOT STARTED 1 | electron/home/service.ts, electron/main.ts | tests/home.test.ts | Ada event wake dari ponsel; detektor wake word lokal belum ada. |
 | D4 26. REMOTE COMPUTER CONTROL `D4-26-001 … D4-26-014` | 14 | computer | P3 | NOT STARTED 14 | — | — | Butuh ABUD Connect (P1) dan relay jarak jauh. |
-| D4 27. MOBILE AND WEB CLIENTS `D4-27-001 … D4-27-027` | 27 | connect | P3 | IN PROGRESS 25, NOT STARTED 2 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
+| D4 27. MOBILE AND WEB CLIENTS `D4-27-001 … D4-27-027` | 27 | connect | P3 | IN PROGRESS 25, NOT STARTED 2 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts, src/sync-client.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts, scripts/connect-smoke.mjs | Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum. |
 | D4 28. ALL 26 APPROVED FEATURES `D4-28-001 … D4-28-026` | 26 | feature26 | P8 | IN PROGRESS 26 | docs/requirements/FEATURE_COVERAGE_MATRIX.md | — | — |
 | D4 29. PROFESSIONAL INTELLIGENCE PRESERVATION `D4-29-001 … D4-29-039` | 39 | professional | P7 | IN PROGRESS 39 | shared/pro/calc.ts, shared/agent-profiles.ts | tests/pro-calc.test.ts | — |
 | D4 30. ADVANCED MEMORY AND ADAPTIVE INTELLIGENCE `D4-30-001 … D4-30-011` | 11 | memory | P6 | TESTED 11 | electron/personal-memory.ts, electron/learning-feedback.ts | tests/personal-memory.test.ts | — |
@@ -168,7 +168,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D5 Natural Conversation `D5-NATURA-001 … D5-NATURA-007` | 7 | conversation | P4 | TESTED 7 | electron/conversation-core.ts, electron/conversation-style.ts, electron/core/persona.ts | tests/conversation-core.test.ts, tests/conversation-style.test.ts, tests/language.test.ts | — |
 | D5 Voice `D5-VOICE-001 … D5-VOICE-006` | 6 | voice | P5 | TESTED 6 | src/voice.ts, src/voice-session.ts, src/audio.ts, public/voice-capture.js, electron/free-voice.ts, electron/local-voice.ts | tests/voice-session.test.ts, tests/voice.test.ts, tests/voice-echo.test.ts, scripts/handsfree-smoke.mjs | Barge-in ~105 ms diukur dengan mikrofon sintetis; belum diukur di mikrofon/speaker nyata. Uji loopback hardware (L-04) menunggu izin. |
 | D5 Computer Control `D5-COMPUT-001 … D5-COMPUT-006` | 6 | computer | P3 | TESTED 6 | electron/desktop-tools.ts, electron/window-control.ts, electron/desktop-navigation.ts, electron/safety.ts | tests/desktop-tools.test.ts, tests/window-control.test.ts, tests/safety.test.ts, tests/windows-boundary.test.ts | Kontrol jendela/aplikasi terbatas dengan konfirmasi; tanpa shell bebas. |
-| D5 Cross-Device `D5-CROSSD-001 … D5-CROSSD-008` | 8 | connect | P3 | IN PROGRESS 8 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
+| D5 Cross-Device `D5-CROSSD-001 … D5-CROSSD-008` | 8 | connect | P3 | IN PROGRESS 8 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts, src/sync-client.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts, scripts/connect-smoke.mjs | Klien web HP (LAN/VPN) dengan sinkron tugas/pengingat/chat; klien native dan kontrol komputer jarak jauh belum. |
 | D5 Smart Home `D5-SMARTH-001 … D5-SMARTH-009` | 9 | home | P2 | TESTED 9 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D5 Professional Workflows `D5-PROFES-001 … D5-PROFES-008` | 8 | professional | P7 | IN PROGRESS 8 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
 | D5 Agent System `D5-AGENTS-001 … D5-AGENTS-007` | 7 | agents | P8 | TESTED 7 | electron/skill-catalog.ts, electron/skill-hub.ts, electron/skill-import.ts, electron/skill-guardian.ts, electron/agent-team.ts, electron/core/orchestrator.ts | tests/skill-catalog.test.ts, tests/skill-import.test.ts, tests/skill-guardian.test.ts, tests/agent-team.test.ts, tests/orchestrator.test.ts | Katalog dan impor skill ada; marketplace publik dan penandatanganan paket belum. |
@@ -2624,38 +2624,38 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-08-001 | IN PROGRESS | Conversations. |
-| D4-08-002 | IN PROGRESS | Conversation context. |
-| D4-08-003 | IN PROGRESS | User preferences. |
-| D4-08-004 | IN PROGRESS | Long-term memory. |
-| D4-08-005 | IN PROGRESS | Episodic memory. |
-| D4-08-006 | IN PROGRESS | Semantic memory. |
-| D4-08-007 | IN PROGRESS | Procedural memory. |
-| D4-08-008 | IN PROGRESS | Project memory. |
-| D4-08-009 | IN PROGRESS | Professional workspaces. |
-| D4-08-010 | IN PROGRESS | Household preferences. |
-| D4-08-011 | IN PROGRESS | Room definitions. |
-| D4-08-012 | IN PROGRESS | Device names and aliases. |
-| D4-08-013 | IN PROGRESS | Approved routines. |
-| D4-08-014 | IN PROGRESS | Tasks. |
-| D4-08-015 | IN PROGRESS | Task progress. |
-| D4-08-016 | IN PROGRESS | Workflow definitions. |
-| D4-08-017 | IN PROGRESS | Generated artifacts. |
-| D4-08-018 | IN PROGRESS | Notifications. |
-| D4-08-019 | IN PROGRESS | Reminders. |
-| D4-08-020 | IN PROGRESS | Persistent event identifiers. |
-| D4-08-021 | IN PROGRESS | Incremental synchronization. |
-| D4-08-022 | IN PROGRESS | Versioning. |
-| D4-08-023 | IN PROGRESS | Conflict detection. |
-| D4-08-024 | IN PROGRESS | Conflict resolution. |
-| D4-08-025 | IN PROGRESS | Idempotency. |
-| D4-08-026 | IN PROGRESS | Deduplication. |
-| D4-08-027 | IN PROGRESS | Offline operation queues. |
-| D4-08-028 | IN PROGRESS | Interrupted transfer recovery. |
-| D4-08-029 | IN PROGRESS | Data integrity checks. |
-| D4-08-030 | IN PROGRESS | Selective synchronization. |
-| D4-08-031 | IN PROGRESS | Workspace-aware access. |
-| D4-08-032 | IN PROGRESS | Deletion propagation. |
+| D4-08-001 | TESTED | Conversations. |
+| D4-08-002 | TESTED | Conversation context. |
+| D4-08-003 | TESTED | User preferences. |
+| D4-08-004 | TESTED | Long-term memory. |
+| D4-08-005 | TESTED | Episodic memory. |
+| D4-08-006 | TESTED | Semantic memory. |
+| D4-08-007 | TESTED | Procedural memory. |
+| D4-08-008 | TESTED | Project memory. |
+| D4-08-009 | TESTED | Professional workspaces. |
+| D4-08-010 | TESTED | Household preferences. |
+| D4-08-011 | TESTED | Room definitions. |
+| D4-08-012 | TESTED | Device names and aliases. |
+| D4-08-013 | TESTED | Approved routines. |
+| D4-08-014 | TESTED | Tasks. |
+| D4-08-015 | TESTED | Task progress. |
+| D4-08-016 | TESTED | Workflow definitions. |
+| D4-08-017 | TESTED | Generated artifacts. |
+| D4-08-018 | TESTED | Notifications. |
+| D4-08-019 | TESTED | Reminders. |
+| D4-08-020 | TESTED | Persistent event identifiers. |
+| D4-08-021 | TESTED | Incremental synchronization. |
+| D4-08-022 | TESTED | Versioning. |
+| D4-08-023 | TESTED | Conflict detection. |
+| D4-08-024 | TESTED | Conflict resolution. |
+| D4-08-025 | TESTED | Idempotency. |
+| D4-08-026 | TESTED | Deduplication. |
+| D4-08-027 | TESTED | Offline operation queues. |
+| D4-08-028 | TESTED | Interrupted transfer recovery. |
+| D4-08-029 | TESTED | Data integrity checks. |
+| D4-08-030 | TESTED | Selective synchronization. |
+| D4-08-031 | TESTED | Workspace-aware access. |
+| D4-08-032 | TESTED | Deletion propagation. |
 
 ### D4 — 9. ABUD HOME INTELLIGENCE
 

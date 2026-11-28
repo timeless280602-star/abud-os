@@ -111,6 +111,38 @@ try {
   // Files are not in the default permissions.
   const fileErr = await mobile.evaluate(async () => { document.getElementById("sharedDownload").click(); await new Promise((r) => setTimeout(r, 800)); return document.getElementById("fileStatus").textContent; });
   assert.match(fileErr, /tidak punya izin/);
+  // Sync: the owner grants memory + tasks; the phone pulls tasks/reminders/chats and writes back.
+  const devId = listed.devices[0].id;
+  await pc.evaluate((id) => window.abud.call("connectDevice", { id, op: "permissions", permissions: ["chat", "voice", "home:read", "home:low", "memory", "computer:tasks"] }), devId);
+  const taskTitle = "Ringkas laporan sinkron";
+  await pc.evaluate((title) => window.abud.call("taskAdd", { title, kind: "reminder", due: Date.now() + 3_600_000, repeatMinutes: 0 }), taskTitle);
+  await pc.evaluate(() => window.abud.call("reminderAdd", { title: "Minum obat (PC)", due: Date.now() + 7_200_000 }));
+  await mobile.locator("#sync summary").click();
+  await mobile.locator("#syncNow").click();
+  await mobile.locator("#syncTasks li", { hasText: taskTitle }).waitFor({ timeout: 8000 });
+  await mobile.locator("#syncReminders li", { hasText: "Minum obat (PC)" }).waitFor();
+  await mobile.locator("#syncChats summary", { hasText: /.+/ }).first().waitFor();
+  assert.match(await mobile.locator("#syncChats").textContent(), /Halo lewat perangkat tepercaya/);
+  await mobile.locator("#syncTasks li", { hasText: taskTitle }).getByRole("button", { name: "Jeda" }).click();
+  await mobile.locator("#syncTasks li", { hasText: taskTitle + " · paused" }).waitFor({ timeout: 8000 });
+  const pcTask = await pc.evaluate((title) => window.abud.call("taskList").then((v) => v.tasks.find((t) => t.title === title)), taskTitle);
+  assert.equal(pcTask.status, "paused");
+  // Offline: the PC bridge is down, the reminder is queued on the phone and sent once the PC is back.
+  await pc.evaluate(() => window.abud.call("phoneStop"));
+  await mobile.locator("#reminderTitle").fill("Telepon ibu (dari HP)");
+  await mobile.locator("#reminderDue").fill("2099-01-01T09:00");
+  await mobile.locator("#reminderForm button").click();
+  await mobile.locator("#syncReminders li", { hasText: "Telepon ibu (dari HP) · menunggu terkirim" }).waitFor({ timeout: 8000 });
+  assert.match(await mobile.locator("#syncStatus").textContent(), /Belum terkirim/);
+  const before = await pc.evaluate(() => window.abud.call("reminderList"));
+  assert.equal(before.some((r) => r.title === "Telepon ibu (dari HP)"), false);
+  await pc.evaluate(() => window.abud.call("phoneStart"));
+  await mobile.locator("#syncNow").click();
+  await mobile.locator("#syncReminders li", { hasText: /^Telepon ibu \(dari HP\) · \d/ }).waitFor({ timeout: 8000 });
+  const after = await pc.evaluate(() => window.abud.call("reminderList"));
+  assert.equal(after.filter((r) => r.title === "Telepon ibu (dari HP)").length, 1, "queued write must arrive exactly once");
+  const cached = await mobile.evaluate(() => new Promise((res) => { const r = indexedDB.open("abud-sync", 1); r.onsuccess = () => { const g = r.result.transaction("queue").objectStore("queue").count(); g.onsuccess = () => res(g.result); }; }));
+  assert.equal(cached, 0);
   // Revocation on the PC takes effect on the next request.
   await pc.evaluate((id) => window.abud.call("connectDevice", { id, op: "revoke" }), listed.devices[0].id);
   await mobile.locator("#text").fill("Masih bisa?");
@@ -118,7 +150,7 @@ try {
   await mobile.locator("#status").filter({ hasText: /dicabut/ }).waitFor();
   await pc.evaluate(() => window.abud.call("phoneStop"));
   assert.equal(errors.length, 0, errors.join("\n"));
-  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, PC revocation. Dialog approval stubbed; not a physical phone.");
+  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, PC revocation. Dialog approval stubbed; not a physical phone.");
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

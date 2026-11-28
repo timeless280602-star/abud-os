@@ -11,6 +11,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { accessForDevice, type HomeAccess } from "../shared/home/policy";
 import { loadTrusted, saveTrusted } from "./connect/store";
 import { OwnerPin } from "./owner-pin";
+import { SyncLog, type SyncKind } from "./connect/sync";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
@@ -377,6 +378,19 @@ async function approveDevice(d:{name:string;platform:string;category:string},fin
 }
 let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
+const syncLog=new SyncLog();
+/** Snapshot the shareable state into the sync log. Only titles and recent messages, no keys or settings. */
+function refreshSync(kinds:ReadonlySet<SyncKind>){
+  if(kinds.has("conversation"))syncLog.observe("conversation",store.data.conversations.slice(0,50).map(c=>({id:c.id,data:{title:c.title,updated:c.updated,messages:c.messages.slice(-30).map(m=>({id:m.id,role:m.role,content:m.content.slice(0,4000),at:m.at}))}})));
+  if(kinds.has("task")&&taskQueue)syncLog.observe("task",taskQueue.view().tasks.map(t=>({id:t.id,data:{title:t.title,kind:t.kind,status:t.status,due:t.due,runs:t.runs,error:t.error?.slice(0,300)}})));
+  if(kinds.has("reminder")&&scheduler)syncLog.observe("reminder",scheduler.list().map(r=>({id:r.id,data:{title:r.title,due:r.due,fired:r.fired}})));
+}
+function syncKinds(perms:readonly string[]){
+  const k=new Set<SyncKind>();
+  if(perms.includes("memory"))k.add("conversation");
+  if(perms.includes("computer:tasks")){k.add("task");k.add("reminder");}
+  return k;
+}
 let pinSingleton:OwnerPin|undefined;
 const ownerPin=()=>pinSingleton??=new OwnerPin(join(dataRoot(),"owner-pin.bin"),osVault);
 const pendingReauth=new Map<string,(ok:boolean)=>void>();
@@ -1868,6 +1882,27 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};
     case "ownerPinSet":{if(remote)throw Error("Hanya di PC.");ownerPin().set(input.pin,input.current);store.log("ABUD Home PIN","success","PIN diatur");return {configured:true,encryption:osVault.available()};}
     case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
+    case "syncPull":{
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev)throw Error("Sinkronisasi hanya untuk perangkat tepercaya.");
+      const kinds=syncKinds(dev.permissions);
+      if(!kinds.size)throw Error("Perangkat ini belum diberi izin sinkron (Memori pribadi untuk percakapan, Tugas di PC untuk tugas dan pengingat).");
+      refreshSync(kinds);
+      return syncLog.pull(input.cursor,kinds);
+    }
+    case "syncWrite":{
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev||!dev.permissions.includes("computer:tasks"))throw Error("Perangkat ini tidak punya izin Tugas di PC.");
+      if(safety.view().locked)throw Error("ABUD terkunci (Emergency Stop).");
+      return syncLog.once(input.opId,()=>{
+        refreshSync(new Set(["task","reminder"]));
+        if(input.op==="reminderAdd"){const r=scheduler.add(input.title,input.due);store.log("ABUD Connect","success","pengingat dari "+dev.name);return {ok:true,id:r.id};}
+        const current=syncLog.version("task",input.id);
+        if(current===undefined)return {ok:false,conflict:true,reason:"Tugas sudah tidak ada di PC."};
+        if(current!==input.version)return {ok:false,conflict:true,version:current,reason:"Tugas berubah di PC sejak terakhir disinkron. Sinkron ulang lalu coba lagi."};
+        taskQueue.control(input.id,input.action);store.log("ABUD Connect","success",input.action+" tugas dari "+dev.name);return {ok:true};
+      });
+    }
     case "homeStatus":return homeService().status();
     case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
     case "homeSimulator":homeService().setSimulator(input);return homeService().status();

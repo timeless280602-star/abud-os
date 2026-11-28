@@ -1,6 +1,7 @@
 import { HandsFreeCapture, isPauseCommand } from "./voice";
 import { AudioEngine, speechChunks } from "./audio";
 import { mobileMode, tryUnlockAudio } from "./mobile-capabilities";
+import * as sync from "./sync-client";
 import { forgetIdentity, loadIdentity, pair, pairingFromHash, prepareKeys, signedHeaders, type Identity } from "./connect-client";
 const el = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -40,6 +41,8 @@ function enterControls() {
   el("pairNew").hidden = true;
   el("controls").hidden = false;
   status("Terhubung. " + capabilities.explanation);
+  el("sync").hidden = !!token || !identity;
+  if (!token && identity) void syncNow();
 }
 async function call<T>(method: string, input?: unknown): Promise<T> {
   const body = JSON.stringify({ method, input });
@@ -217,6 +220,7 @@ el("disconnect").onclick = async () => {
   el("controls").hidden = true;
   showStart();
   el("messages").replaceChildren();
+  el<HTMLDetailsElement>("sync").open = false;
   status("Terputus.");
 };
 document.addEventListener("visibilitychange", () => {
@@ -246,9 +250,68 @@ el("trustedConnect").onclick = async () => {
 };
 el("forget").onclick = async () => {
   await forgetIdentity().catch(() => {});
+  await sync.forgetSync();
   identity = undefined;
   showStart();
   status("Kunci perangkat ini dihapus dari HP. Cabut juga di daftar perangkat PC.");
+};
+
+// ABUD Connect sync: cached copy of tasks, reminders and chats; writes are queued while offline.
+const TASK_ACTION: Record<string, { action: "pause" | "resume" | "cancel"; label: string }[]> = {
+  queued: [{ action: "pause", label: "Jeda" }, { action: "cancel", label: "Batal" }],
+  running: [{ action: "pause", label: "Jeda" }, { action: "cancel", label: "Batal" }],
+  paused: [{ action: "resume", label: "Lanjut" }, { action: "cancel", label: "Batal" }],
+};
+function li(text: string) { const x = document.createElement("li"); x.textContent = text; return x; }
+async function renderSync() {
+  const items = await sync.cached(), queued = await sync.pending();
+  const when = (t: number) => new Date(t).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+  const tasks = items.filter((i) => i.kind === "task").sort((a, b) => (a.data.due ?? 0) - (b.data.due ?? 0));
+  el("syncTasks").replaceChildren(...(tasks.length ? tasks.map((t) => {
+    const row = li(t.data.title + " · " + t.data.status + (t.data.due ? " · " + when(t.data.due) : ""));
+    for (const a of TASK_ACTION[t.data.status] ?? []) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = a.label;
+      b.disabled = queued.some((w) => w.op === "taskControl" && w.id === t.id);
+      b.onclick = async () => { await sync.enqueue({ opId: sync.opId(), op: "taskControl", id: t.id, action: a.action, version: t.version }); await syncNow(); };
+      row.append(" ", b);
+    }
+    return row;
+  }) : [li("Tidak ada tugas.")]));
+  const rem = items.filter((i) => i.kind === "reminder").sort((a, b) => a.data.due - b.data.due);
+  const waiting = queued.filter((w) => w.op === "reminderAdd").map((w) => li((w as { title: string }).title + " · menunggu terkirim"));
+  el("syncReminders").replaceChildren(...rem.map((r) => li(r.data.title + " · " + when(r.data.due) + (r.data.fired ? " · selesai" : ""))), ...waiting);
+  if (!rem.length && !waiting.length) el("syncReminders").append(li("Tidak ada pengingat."));
+  const chats = items.filter((i) => i.kind === "conversation").sort((a, b) => b.data.updated - a.data.updated);
+  el("syncChats").replaceChildren(...(chats.length ? chats.map((c) => {
+    const d = document.createElement("details"), s2 = document.createElement("summary");
+    s2.textContent = c.data.title || "Tanpa judul"; d.append(s2);
+    for (const m of c.data.messages ?? []) { const p = document.createElement("p"); p.dir = "auto"; p.textContent = (m.role === "user" ? "Lo: " : "ABUD: ") + m.content; d.append(p); }
+    const x = document.createElement("li"); x.append(d); return x;
+  }) : [li("Belum ada percakapan yang dibagikan (butuh izin Memori pribadi).")]));
+}
+let syncing = false;
+async function syncNow() {
+  if (syncing || !identity || token) return;
+  syncing = true; const button = el<HTMLButtonElement>("syncNow"); button.disabled = true;
+  const out: string[] = [];
+  try {
+    out.push(...await sync.flush(call));
+    const r = await sync.pull(call);
+    out.push(r.full ? "Disinkron penuh dari PC." : r.changed ? r.changed + " perubahan dari PC." : "Sudah terbaru.");
+  } catch (e) { out.push((e as Error).message + " Menampilkan salinan terakhir."); }
+  finally { syncing = false; button.disabled = false; }
+  el("syncStatus").textContent = out.join(" ");
+  await renderSync().catch(() => {});
+}
+el("syncNow").onclick = () => void syncNow();
+el<HTMLFormElement>("reminderForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const title = el<HTMLInputElement>("reminderTitle").value.trim(), due = new Date(el<HTMLInputElement>("reminderDue").value).getTime();
+  if (!title || !Number.isFinite(due)) return;
+  if (due <= Date.now()) { el("syncStatus").textContent = "Waktu pengingat harus di masa depan."; return; }
+  await sync.enqueue({ opId: sync.opId(), op: "reminderAdd", title, due });
+  el<HTMLFormElement>("reminderForm").reset();
+  await syncNow();
 };
 void (async () => {
   const p = pairingFromHash(location.hash);

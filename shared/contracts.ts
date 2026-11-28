@@ -218,6 +218,11 @@ export const ipcSchemas = {
   ownerPinStatus:z.undefined(),
   ownerPinSet:z.object({pin:z.string().max(12),current:z.string().max(12).optional()}).strict(),
   ownerPinClear:z.object({current:z.string().max(12)}).strict(),
+  syncPull:z.object({cursor:z.object({epoch:z.string().max(32),seq:z.number().int().min(0)}).strict().optional()}).strict(),
+  syncWrite:z.discriminatedUnion("op",[
+    z.object({opId:z.string().min(8).max(64),op:z.literal("reminderAdd"),title:z.string().trim().min(1).max(160),due:z.number().int()}).strict(),
+    z.object({opId:z.string().min(8).max(64),op:z.literal("taskControl"),id:z.string().min(1).max(100),action:z.enum(["pause","resume","cancel"]),version:z.number().int().min(1)}).strict(),
+  ]),
   homeStatus:z.undefined(), homeDisconnect:z.undefined(), homeSimulator:z.boolean(),
   homeConnect:z.object({url:z.string().trim().min(8).max(300),token:z.string().trim().min(20).max(1000)}).strict(),
   homeAct:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),action:z.enum(["power_on","power_off","toggle","set_brightness","set_temperature","set_hvac_mode","set_volume","volume_step","mute","select_source","play","pause","stop","open","close","set_position","lock","unlock","start","return_home"]),params:z.record(z.string().max(30),z.union([z.number().finite(),z.string().max(60),z.boolean()])).optional()}).strict(),

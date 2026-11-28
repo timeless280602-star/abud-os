@@ -273,7 +273,7 @@ export class PhoneBridge {
               if (!need || !this.trust!.registry.can(device, need)) throw Error("Perangkat ini tidak punya izin untuk operasi tersebut. Atur izin di PC.");
             }
             if (
-              !["newChat", "chat", "transcribe", "tts", "stop", "mobileDashboard", "mobileFile", "mobileUpload"].includes(
+              !["newChat", "chat", "transcribe", "tts", "stop", "mobileDashboard", "mobileFile", "mobileUpload", "syncPull", "syncWrite"].includes(
                 data.method,
               )
             )
