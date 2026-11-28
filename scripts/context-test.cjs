@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {contextBudgetFor,contextWithRecall}=require('../electron/intelligence.ts');
+let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS',name);};
+const m=(content,id='m',role='user')=>({id,role,content,at:'2026-11-28T00:00:00Z'});
+const size=r=>r.reduce((a,b)=>a+b.content.length,0);
+test('full 12000 character user input',()=>{const q='A'.repeat(11980)+' FINAL INSTRUCTION!!';const r=contextWithRecall([m('prior'),m(q)],q,contextBudgetFor(q));assert.equal(r.at(-1).content,q);assert.ok(size(r)<=14000);});
+test('short request budget',()=>assert.equal(contextBudgetFor('lanjut'),6500));
+test('older excerpts retain both ends',()=>{const q='lanjut';const r=contextWithRecall([m('START '+ 'a'.repeat(4000)+' END','1','assistant'),m(q,'2')],q,6500);assert.match(r[0].content,/^START/);assert.match(r[0].content,/ END$/);assert.match(r[0].content,/dipotong/);});
+test('relevant older material survives busy recent history',()=>{const q='SQLite';const messages=[m('SQLite database project','old'),...Array.from({length:13},(_,i)=>m('unrelated '.repeat(500),String(i))),m(q,'new')];const r=contextWithRecall(messages,q);assert.ok(r.some(x=>x.id==='old'&&x.content.startsWith('[Konteks')));assert.equal(r.at(-1).id,'new');assert.ok(size(r)<=6500);});
+test('no duplicate historical IDs',()=>{const q='database';const messages=Array.from({length:30},(_,i)=>m(q+' '+i,String(i)));const r=contextWithRecall(messages,q);assert.equal(new Set(r.map(x=>x.id)).size,r.length);});
+test('chronology preserved',()=>{const q='database';const messages=Array.from({length:30},(_,i)=>m(q+' '+i,String(i)));const r=contextWithRecall(messages,q);assert.deepEqual(r.map(x=>+x.id),r.map(x=>+x.id).sort((a,b)=>a-b));});
+test('strict small custom budget',()=>{const r=contextWithRecall([m('a'.repeat(6000)),m('latest')],'latest',50);assert.equal(r.at(-1).content,'latest');assert.ok(size(r)<=50);});
+test('empty and zero budget',()=>{assert.deepEqual(contextWithRecall([],'x'),[]);assert.deepEqual(contextWithRecall([m('x')],'x',0),[]);});
+test('input messages not mutated',()=>{const a=[m('a'.repeat(3000)),m('last')];const before=JSON.stringify(a);contextWithRecall(a,'last');assert.equal(JSON.stringify(a),before);});
+console.log(`${n}/${n} PASS`);

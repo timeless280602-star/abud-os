@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {PlaybackEchoGuard}=require('../src/voice.ts');const {speechChunks,AudioEngine}=require('../src/audio.ts');
+let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS',name)};
+const sample='Halo, gue siap membantu pekerjaan lo hari ini.';
+const guard=()=>{const g=new PlaybackEchoGuard();g.begin(sample,1000);g.end(2000);return g;};
+test('exact playback echo during speaking',()=>assert.ok(guard().matches(sample,1200)));
+test('tail checked by onset, not delayed transcription',()=>assert.ok(guard().matches(sample,3200)));
+test('late identical user speech preserved',()=>assert.ok(!guard().matches(sample,3501)));
+test('speech started before playback preserved',()=>assert.ok(!guard().matches(sample,999)));
+test('contiguous long excerpt and punctuation/case',()=>assert.ok(guard().matches('SIAP membantu pekerjaan lo hari!',2100)));
+test('new user instruction preserved',()=>assert.ok(!guard().matches('Halo gue siap membantu pekerjaan lo hari ini hapus file',2100)));
+test('short acknowledgment and short excerpt preserved',()=>{assert.ok(!guard().matches('Halo',2100));assert.ok(!guard().matches('siap membantu pekerjaan',2100));});
+test('complete three-word echo and active playback',()=>{const g=new PlaybackEchoGuard();g.begin('Selamat pagi semuanya',10);assert.ok(g.matches('selamat pagi semuanya',20));});
+test('reset and bounded history',()=>{const g=guard();for(let i=0;i<4;i++){g.begin('ucapan baru '+i,4000+i);g.end(4000+i);}assert.ok(!g.matches(sample,1200));g.clear();assert.ok(!g.matches('ucapan baru 3',4003));});
+test('closed and unfinished thinking excluded',()=>{assert.deepEqual(speechChunks('<think>rahasia internal</think>Halo dunia.'),['Halo dunia.']);assert.deepEqual(speechChunks('Halo. <think>belum selesai'),['Halo.']);assert.deepEqual(speechChunks('<think>rahasia'),[]);});
+test('normal speech and code replacement preserved',()=>{assert.deepEqual(speechChunks('Halo **ABUD**.'),['Halo ABUD.']);assert.ok(speechChunks('```js\nconsole.log(1)\n```').join(' ').includes('Bagian kode tersedia di layar.'));});
+(async()=>{let resume;let decoded=0;global.AudioContext=class{state='running';resume(){return new Promise(r=>resume=r)} close(){return Promise.resolve()} decodeAudioData(){decoded++;return Promise.resolve({})}};global.cancelAnimationFrame=()=>{};const a=new AudioEngine(()=>{});const p=a.play(new Uint8Array([1]),1,'');a.stop();resume();await p;assert.equal(decoded,0);n++;console.log('PASS cancellation before decode prevents stale playback');console.log(`${n}/${n} PASS`);})().catch(e=>{console.error(e);process.exitCode=1});

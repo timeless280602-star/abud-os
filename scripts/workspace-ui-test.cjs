@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), ts=require('typescript');
+const source=fs.readFileSync('src/App.tsx','utf8'), skills=fs.readFileSync('src/SkillsPanel.tsx','utf8'), css=fs.readFileSync('src/styles.css','utf8');
+let count=0; const check=async(name,fn)=>{await fn();count++;console.log('PASS',name)};
+// Run the actual SettingsPanel function with a small deterministic hooks/JSX stand-in.
+// This exercises renderer state and callbacks, not React DOM or Electron IPC.
+const jsx=(type,props)=>({type,props:props||{}}); let hook=0,values=[];
+const useState=init=>{const i=hook++;if(!(i in values))values[i]=typeof init==='function'?init():init;return [values[i],v=>{values[i]=typeof v==='function'?v(values[i]):v}]};
+const useRef=init=>{const i=hook++;if(!(i in values))values[i]={current:init};return values[i]};
+const flatten=x=>Array.isArray(x)?x.flatMap(flatten):x&&typeof x==='object'&&x.props?[x,...flatten(x.props.children)]:[];
+const text=x=>Array.isArray(x)?x.map(text).join(' '):x&&typeof x==='object'&&x.props?text(x.props.children):typeof x==='string'?x:'';
+const treeSource=source.slice(source.indexOf('function SettingsPanel('))+'\nmodule.exports=SettingsPanel;';
+const compiled=ts.transpileModule(treeSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
+const calls=[], notices=[];let current={enableTools:true,computerUse:false,webEnabled:false,enableScreen:true,groqFreeChat:true,fishVoiceProfile:'original',voiceId:'old-voice',skillFolders:[],silenceMs:1000,voiceThreshold:.02,volume:.8};
+const snapshot=()=>({preferences:current,secureStorage:true,hasGroqKey:true,hasFishKey:true,folders:[]});
+const api={call:async(method,input)=>{calls.push([method,input]);if(method==='saveSettings')current={...input.preferences};}};
+const mod={exports:{}};const icons=['ShieldCheck','LayoutDashboard','Cpu','Layers','Mic','Wifi','SlidersHorizontal','Lock','Command','Monitor','Globe','ActivityIcon','Check','ChevronRight','Volume2','Folder','Trash2'];
+new Function('module','exports','require','api','useState','useRef','useEffect','Panel','SkillsPanel','GoogleWorkspacePanel',...icons,compiled)(mod,mod.exports,()=>({jsx,jsxs:jsx,Fragment:'fragment'}),api,useState,useRef,()=>{},'Panel','SkillsPanel','GoogleWorkspacePanel',...icons);
+const render=()=>{hook=0;return mod.exports({snapshot:snapshot(),onPhoneMode:()=>{},onRefresh:async()=>snapshot(),onNotice:n=>notices.push(n),testVoice:()=>{},busy:false})};
+const button=(t,label)=>flatten(t).find(n=>n.type==='button'&&text(n).includes(label));
+const toggle=(t,label)=>flatten(t).find(n=>n.type==='input'&&n.props['aria-label']===label);
+(async()=>{
+await check('overview default and nine accessible category buttons including Integrations',()=>{let t=render();assert.equal(flatten(t).filter(n=>n.type==='button'&&n.props['aria-pressed']!==undefined).length,9);assert.equal(button(t,'Overview').props['aria-pressed'],true);button(t,'Integrations').props.onClick();assert.ok(flatten(render()).some(n=>n.type==='GoogleWorkspacePanel'));button(render(),'Overview').props.onClick()});
+await check('four permissions reflect real stored values and do not auto-enable',()=>{let t=render();assert.equal(toggle(t,'Tools').props.checked,true);assert.equal(toggle(t,'Computer Use').props.checked,false);assert.equal(toggle(t,'Web Intelligence').props.checked,false);assert.equal(toggle(t,'Screen').props.checked,true);assert.equal(calls.length,0)});
+await check('draft toggles do not call IPC or mutate persisted permissions',()=>{let t=render();toggle(t,'Computer Use').props.onChange({target:{checked:true}});toggle(t,'Web Intelligence').props.onChange({target:{checked:true}});t=render();assert.equal(toggle(t,'Computer Use').props.checked,true);assert.equal(current.computerUse,false);assert.equal(current.webEnabled,false);assert.equal(calls.length,0);assert.match(text(t),/Perubahan belum disimpan/)});
+await check('category switch retains draft and highlights selected category',()=>{let t=render();button(t,'Suara & Audio').props.onClick();t=render();assert.equal(button(t,'Suara & Audio').props['aria-pressed'],true);assert.equal(flatten(t).find(n=>n.props.className==='settings-grid workspace-overview').props.hidden,true);button(t,'Overview').props.onClick();assert.equal(toggle(render(),'Web Intelligence').props.checked,true)});
+await check('explicit save writes preferences and retains voice profile and voice ID',async()=>{let t=render();button(t,'Simpan pengaturan').props.onClick();await new Promise(r=>setImmediate(r));assert.equal(calls.length,1);assert.equal(calls[0][0],'saveSettings');assert.equal(current.computerUse,true);assert.equal(current.webEnabled,true);assert.equal(current.fishVoiceProfile,'original');assert.equal(current.voiceId,'old-voice');assert.match(text(render()),/Pengaturan tersimpan/)});
+await check('all ten legacy panels remain and are grouped',()=>{assert.equal((source.match(/className="workspace-group" hidden=/g)||[]).length,10);for(const title of ['INTELLIGENCE / NO API BILLING','VOICE / ORIGINAL & FREE','LAYAR & KONTROL PC','MOBILE COMPANION / SATU WI-FI','MEMORI PREFERENSI','QUIET HOURS · LOCAL','PERCAKAPAN HANDS-FREE','AUDIO & HOTKEY','DESKTOP & IZIN','DATA LOKAL'])assert.ok(source.includes(`title="${title}"`))});
+await check('seven skill panels, all old actions and manual resource fetch retained',()=>{assert.equal((skills.match(/className="fields workspace-skill-card" hidden=/g)||[]).length,7);for(const method of ['resourceStatus','skillStatus','skillHealth','skillInstallOffice','testJan','skillProbe','skillPick','skillOutput','wakeStart','wakeStop','importedSkillList','importedSkillAdd','importedSkillRemove'])assert.ok(skills.includes('"'+method+'"'));assert.match(skills,/!resources&&<p className="workspace-empty">/);assert.match(skills,/<progress max=/)});
+await check('hidden groups excluded from layout, scoped responsive CSS, emergency control unchanged',()=>{assert.match(css,/\.settings \[hidden\] \{ display: none !important; \}/);assert.match(css,/@media \(max-width: 1100px\)/);assert.match(source,/emergencyResume":"emergencyStop/);assert.match(source,/function Core\(/)});
+console.log(`${count}/8 PASS`);
+})().catch(e=>{console.error(e);process.exitCode=1});

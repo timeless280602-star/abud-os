@@ -1,0 +1,8 @@
+# Local Connect preview
+Uses the existing HTTPS phone bridge and pairing bearer token; no LocalSend protocol or dependency, no broadcast discovery. Chat + Dashboard must be explicitly enabled. Verify the pairing certificate using the fingerprint shown on PC; only trusted devices should possess the token (shared by the session, not a unique device identity).
+
+PC to phone: select one ordinary supported file <=8 MiB; snapshot is available for five minutes. Phone verifies SHA-256 before requesting download. Revoke on PC or stop pairing. Downloads already received cannot be recalled.
+
+Phone to PC: PC explicitly arms one upload for five minutes, then phone selects a supported file. A valid canonical base64 payload and SHA-256 is required. One pending file lives in RAM for five minutes. PC selects a destination using Save file from HP. Existing files are never overwritten, no auto-open or execution. Discard clears pending/arm. File contents are not malware-scanned; extension and integrity are not proof of safety. A failed disk write may leave a partial destination; inspect/remove manually. Emergency stop and pairing teardown clear both directions. Browser status does not imply successful disk save. In-flight transmission cannot be recalled; disconnect on phone only clears local UI, use PC revoke to revoke session.
+
+Limits: one file per direction, whole-file base64 (not streaming), no byte-level progress, no folders, no separate clipboard/link transport (TXT works), no external protocol compatibility. No model or cloud API invoked. No guarantee of secure RAM erasure. Native Windows, paired Android/iOS, TLS setup, and full project build require UAT.

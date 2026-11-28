@@ -1,0 +1,12 @@
+import { expect, test } from 'vitest';
+import { routes,localTarget,canSwitch,type RouteConfig } from '../electron/provider-router';
+import { ProviderError,geminiText } from '../electron/providers';
+const p:RouteConfig={chatProvider:'groq',localBackend:'ollama',ollamaModel:'qwen3:4b',janModel:'jan-test',janPort:1337,geminiModel:'gemini-test',localFallback:true,cloudFallback:false};
+const keys={groq:true,gemini:true};
+test('local route fixed loopback port',()=>expect(localTarget(p)).toEqual({provider:'ollama',model:'qwen3:4b',port:11434}));
+test('Groq cooldown local fallback',()=>expect(routes(p,keys,true)).toEqual(['ollama']));
+test('auto never sends to cloud unless opted in',()=>{expect(routes({...p,chatProvider:'auto'},keys)).toEqual(['ollama']);expect(routes({...p,chatProvider:'auto',cloudFallback:true},keys)).toEqual(['ollama','groq']);});
+test('strict local mode has no cloud fallback',()=>expect(routes({...p,chatProvider:'jan',cloudFallback:true},keys)).toEqual(['ollama']));
+test('explicit Gemini mode',()=>expect(routes({...p,chatProvider:'gemini'},keys)).toEqual(['gemini','ollama']));
+test('no fallback after text or action round',()=>{const e=new ProviderError(429,'Groq');expect(canSwitch(e,false,0,false)).toBe(true);expect(canSwitch(e,true,0,false)).toBe(false);expect(canSwitch(e,false,1,false)).toBe(false);expect(canSwitch(e,false,0,true)).toBe(false);});
+test('Gemini mocked transport never sends tools',async()=>{let seen:unknown;const r=await geminiText('test','mock',[{role:'user',content:'hi'}],new AbortController().signal,()=>{},async(u,i)=>{expect(u).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');seen=JSON.parse(String(i?.body));return new Response(JSON.stringify({choices:[{message:{content:'hello'}}]}));});expect(seen).not.toHaveProperty('tools');expect(r).toEqual({text:'hello',calls:[]});});

@@ -1,0 +1,5 @@
+# Multi-Agent Collaboration (preview)
+
+Explicit `/team <tujuan>` or `Bud, diskusikan bersama agent: <tujuan>`; `/team help` for help. Desktop text, Tools enabled, Ollama local backend, no phone pairing. One confirmation before two sequential calls to the same installed text model (analyst, reviewer); no cloud fallback, tools, memory lookup, file access or execution. The reviewer sees the task and draft as untrusted data. Results are shown only in a local modal; the branch precedes normal chat recording. Ollama may maintain its own logs/cache. Two roles are not independent models or external verification. Both calls share a 120-second deadline, 1024 output tokens per call, and per-call memory/model checks. Input 2000 characters; each answer at most 6000 characters; no automatic retry or partial-success claim. Emergency stop/revocation checks at boundaries. Use for planning or comparing ideas, not factual verification. No new package or paid provider. Native Windows and actual inference must be tested separately.
+
+Developer Intelligence/REA is deferred by user request. No developer patch is required for this update.

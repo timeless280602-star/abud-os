@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {permitsLocal,recommendedModel,taskModel,pullRecommended}=require('../electron/model-setup.ts');
+const {discoverLocal}=require('../electron/smart-router.ts');
+const G=2**30;let n=0;const test=async(name,fn)=>{await fn();console.log('PASS',name);n++;};
+(async()=>{
+ await test('local consent',()=>{assert.equal(permitsLocal({chatProvider:'groq',localFallback:false}),false);assert.equal(permitsLocal({chatProvider:'jan',localFallback:false}),true);assert.equal(permitsLocal({chatProvider:'auto',localFallback:false}),true);});
+ await test('RAM recommendations',()=>{assert.equal(recommendedModel(3*G),null);assert.equal(recommendedModel(5*G).name,'qwen3:1.7b');assert.equal(recommendedModel(12*G).name,'qwen3:4b');});
+ const names=['qwen3:1.7b','qwen3:4b'];
+ await test('light chat prefers smaller installed model',()=>assert.equal(taskModel(names,'halo bud',12*G),'qwen3:1.7b'));
+ await test('complex task prefers balanced model',()=>assert.equal(taskModel(names,'buat laporan excel',12*G),'qwen3:4b'));
+ await test('no heavy recommendation on low RAM',()=>assert.equal(taskModel(names,'buat laporan excel',5*G),'qwen3:1.7b'));
+ await test('missing model not invented',()=>assert.equal(taskModel(['random'],'halo bud',12*G),''));
+ const signal=new AbortController().signal;
+ await test('pull uses exact model and loopback, no chat data',()=>pullRecommended('qwen3:4b',signal,async(url,opt)=>{assert.equal(url,'http://127.0.0.1:11434/api/pull');assert.equal(opt.redirect,'error');assert.deepEqual(JSON.parse(opt.body),{model:'qwen3:4b',stream:false});return Response.json({status:'success'});}));
+ await test('arbitrary model rejected',()=>assert.rejects(pullRecommended('unknown:cloud',signal,()=>{throw Error('must not call');}),/tidak diizinkan/));
+ await test('HTTP failure',()=>assert.rejects(pullRecommended('qwen3:4b',signal,async()=>new Response('',{status:500})),/HTTP 500/));
+ await test('unconfirmed download rejected',()=>assert.rejects(pullRecommended('qwen3:4b',signal,async()=>Response.json({status:'pending'})),/belum mengonfirmasi/));
+ await test('abort before download',()=>{const c=new AbortController();c.abort();return assert.rejects(pullRecommended('qwen3:4b',c.signal,()=>{throw Error('must not call');}));});
+ const p={chatProvider:'auto',localBackend:'ollama',janPort:1337,janModel:'',ollamaModel:'',geminiModel:'',localFallback:true,cloudFallback:false};
+ const transport=async(url)=>url.includes('/api/tags')?Response.json({models:names.map(name=>({name}))}):Response.json({data:[]});
+ await test('discovery uses task hint',async()=>assert.equal((await discoverLocal(p,'',signal,transport,{text:'halo bud',freeBytes:12*G}))[0].model,'qwen3:1.7b'));
+ await test('manual model preference respected',async()=>assert.equal((await discoverLocal({...p,ollamaModel:'qwen3:4b'},'',signal,transport,{text:'halo bud',freeBytes:12*G}))[0].model,'qwen3:4b'));
+ console.log(`${n}/${n} PASS`);
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,64 @@
+import { contextBridge, ipcRenderer } from "electron";
+import type { AppEvent } from "../shared/contracts";
+// No raw ipcRenderer, Node, shell or filesystem is exposed.
+const allowed = new Set([
+  "emergencyStop", "emergencyResume", "emergencyStatus", "diagnostics",
+  "mobileShare", "mobileUnshare", "mobileReceiveArm", "mobileReceiveSave", "mobileReceiveDiscard",
+  "meetingVoicePrompt", "meetingVoiceAnswer", "meetingVoiceCapture", "meetingVoiceCancel",
+  "meetingArm", "meetingArmStatus", "meetingDisarm", "meetingFrame",
+  "googleWorkspaceStatus", "googleWorkspaceConnect", "googleWorkspaceRun",
+  "calendarStatus", "calendarConnect", "calendarDisconnect", "calendarUpcoming", "calendarAvailability", "calendarCreate", "meetingExport",
+  "taskList", "taskAdd", "taskControl", "taskPauseAll", "taskPickDataset",
+  "reminderList", "reminderAdd", "reminderCancel", "meetingTranscribe", "meetingSummary",
+  "captureScreenshot", "screenRecordingLog",
+  "saveRecording", "saveScreenshot", "alarmTest", "alarmStop",
+  "modelSetup", "skillStatus", "skillHealth", "skillInstallOffice", "resourceStatus",
+  "importedSkillList", "importedSkillAdd", "importedSkillRemove",
+  "skillPick",
+  "skillProbe",
+  "skillOutput",
+  "wakeStart",
+  "wakeStop",
+  "testJan",
+  "displays",
+  "typingTargets",
+  "selectTypingTarget",
+  "typingTarget",
+  "phoneStart",
+  "phoneStop",
+  "phoneStatus",
+  "snapshot",
+  "metrics",
+  "saveSettings",
+  "clearKeys",
+  "resetSettings",
+  "newChat",
+  "deleteChat",
+  "clearHistory",
+  "exportChat",
+  "chat",
+  "stop",
+  "transcribe",
+  "dictate",
+  "tts",
+  "ttsLocal",
+  "testGroq",
+  "addFolder",
+  "removeFolder",
+  "saveNote",
+  "deleteNote",
+  "action",
+]);
+contextBridge.exposeInMainWorld("abud", {
+  call: async (method: string, input?: unknown) => {
+    if (!allowed.has(method)) throw Error("Operasi tidak diizinkan");
+    const r = await ipcRenderer.invoke("abud:call", method, input);
+    if (!r.ok) throw Error(r.error);
+    return r.value;
+  },
+  subscribe: (cb: (e: AppEvent) => void) => {
+    const listener = (_: unknown, e: AppEvent) => cb(e);
+    ipcRenderer.on("abud:event", listener);
+    return () => ipcRenderer.removeListener("abud:event", listener);
+  },
+});

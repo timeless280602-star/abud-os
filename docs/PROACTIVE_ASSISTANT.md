@@ -1,0 +1,6 @@
+# ABUD Proactive Personal Assistant — Phase 1
+
+- `/proactive now` or `Bud, briefing sekarang`: explicit confirmation and local dialog, using existing local briefing of today's reminders, tasks and RAM. No AI provider, no external calendar or weather.
+- `/proactive daily 07:30`: confirmation; schedules existing briefing task starting at next local 07:30, repeating every 24 hours (not DST-adjusted). Results persist locally in Tasks, notification respects Quiet Hours. ABUD must be running and queue available. Duplicate live schedule rejected; pause/cancel via Tasks/Secretary. Undo only before first run as with other routines.
+- `/proactive on`, `/proactive off`, `/proactive status`: opt-in session-only health/task advice, silent notification at most once each category (low RAM, failed/interrupted tasks) per session activation, no private titles. Checks at most once per minute; quiet hours, emergency, pairing, busy state and Tools permissions gate delivery. Emergency Stop or restart clears opt-in. Off does not cancel the separately scheduled daily briefing.
+- No cloud calls, new dependencies, automatic remediation, app/screen/clipboard surveillance or voice output of briefing contents. Existing reminder/routine and preferences behavior unchanged. Native notification and Windows build still require validation on target PC.

@@ -1,0 +1,2011 @@
+import {decodeLocalResult,localSpeech} from "../shared/local-result";
+import {workspaceIntent} from "../shared/workspace-context";
+import {inQuietHours} from "../shared/routine";
+import { meetingIntent, meetingReply } from "../shared/meeting-voice";
+import { ScreenshotViewer } from "./ScreenshotViewer";
+import { screenCommand } from "./screen-command";
+import { GoogleWorkspacePanel } from "./GoogleWorkspacePanel";
+import { SecretaryPanel } from "./SecretaryPanel";
+import { MeetingPanel } from "./MeetingPanel";
+import { SkillsPanel } from "./SkillsPanel";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Home,
+  MessageSquare,
+  Activity as ActivityIcon,
+  Settings,
+  Mic,
+  Send,
+  Square,
+  Plus,
+  Trash2,
+  Download,
+  Folder,
+  FileText,
+  ChevronRight,
+  Volume2,
+  ShieldCheck,
+  Cpu,
+  Wifi,
+  Radio,
+  Command,
+  Check,
+  ArrowUpRight,
+  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock,
+} from "lucide-react";
+import type {
+  API,
+  Snapshot,
+  State,
+  Metrics,
+  Preferences,
+  PhoneStatus,
+} from "../shared/contracts";
+import { defaults } from "../shared/contracts";
+import { AudioEngine, speechChunks } from "./audio";
+import { appendDictation } from "./dictation";
+import { HandsFreeCapture, isPauseCommand, PlaybackEchoGuard } from "./voice";
+declare global {
+  interface Window {
+    abud?: API;
+  }
+}
+const api = window.abud;
+const labels: Record<State, string> = {
+  idle: "Siap membantu",
+  listening: "Mendengarkan",
+  transcribing: "Mengenali ucapan",
+  thinking: "Sedang berpikir",
+  speaking: "Sedang berbicara",
+  executing: "Menjalankan tindakan",
+  error: "Perlu perhatian",
+};
+const Panel = ({
+  title,
+  tag,
+  children,
+  className = "",
+}: {
+  title: string;
+  tag?: string;
+  children: ReactNode;
+  className?: string;
+}) => (
+  <section className={"panel " + className}>
+    <header>
+      <h2>{title}</h2>
+      <span>{tag ?? "///"}</span>
+    </header>
+    {children}
+  </section>
+);
+function Core({ state, reduced, bins }: { state: State; reduced: boolean; bins: number[] }) {
+  const level = !reduced && (state === "listening" || state === "speaking") ? Math.min(1, Math.max(0, ...bins)) : 0;
+  return (
+    <div className={`core ${state} ${reduced ? "reduced" : ""}`} style={{"--voice-level": level} as React.CSSProperties}>
+      <svg className="rings" viewBox="0 0 500 500" aria-hidden="true">
+        <circle className="ticks" cx="250" cy="250" r="234" />
+        <circle className="orbit" cx="250" cy="250" r="215" />
+        <circle className="orbit second" cx="250" cy="250" r="199" />
+        <circle className="hairline" cx="250" cy="250" r="185" />
+        <path
+          className="cross"
+          d="M250 5v45 M250 450v45 M5 250h45 M450 250h45"
+        />
+      </svg>
+      <div className="sphere">
+        <div className="mesh mesh-one" />
+        <div className="mesh mesh-two" />
+        <div className="sphere-label">
+          <span className="tiny">PERSONAL INTELLIGENCE</span>
+          <strong>ABUD</strong>
+          <span className="core-sub">YOUR WORLD. CONNECTED.</span>
+          <div className="core-line" />
+        </div>
+      </div>
+      <span className="orb-code top">NEURAL INTERFACE / 01</span>
+      <span className="orb-code bottom">{state.toUpperCase()} · ABUD CORE</span>
+    </div>
+  );
+}
+export default function App() {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [tab, setTab] = useState("home");
+  const [meetingVoiceStart,setMeetingVoiceStart]=useState(false);
+  const [safetyStatus,setSafetyStatus]=useState<{locked:boolean;reason:string}|null>(null);
+  const safetyLocked=useRef(true), captureEpoch=useRef(0);
+  const applySafety=(value:{locked:boolean;reason:string})=>{
+    safetyLocked.current=value.locked;setSafetyStatus(value);
+    if(!value.locked)return;
+    captureEpoch.current++;startupAttempted.current=true;wanted.current=false;generation.current++;
+    voiceMeetingPending.current=false;meetingDue.current=false;setMeetingVoiceStart(false);setHandsFree(false);
+    handsCapture.current?.stop();interruptCapture.current.stop();engine.current?.stop();interruption.current=null;echoGuard.current.clear();interruptionOnset.current=-Infinity;
+    busy.current=false;recording.current=false;pendingMic.current=false;hold.current=false;setDictating(false);
+    if(screenTimer.current)clearTimeout(screenTimer.current);
+    if(screenRecorder.current?.state==="recording")screenRecorder.current.stop();
+    screenStream.current?.getTracks().forEach(t=>t.stop());setScreenRec(false);setRecordRequest(null);
+    setState("idle");visibleReport.current="";setLocalReport("");setLastHeard("");setNotice(value.reason);
+  };
+  const [diagnostics,setDiagnostics]=useState<string>("");
+  const voiceMeetingPending=useRef(false),meetingDue=useRef(false);
+
+  const [transcriptOnly,setTranscriptOnly]=useState(false);
+  const [imagePreview,setImagePreview]=useState<{src:string;chatId:string;messageId:string}|null>(null);
+  const [screenRec,setScreenRec]=useState(false);
+  const [recordRequest,setRecordRequest]=useState<{chatId:string;seconds:number}|null>(null);
+  const [videoChat,setVideoChat]=useState("");
+  const captureStarting=useRef(false);
+  const [recordedVideo,setRecordedVideo]=useState<Blob | null>(null);
+  const [videoUrl,setVideoUrl]=useState("");
+  const screenRecorder=useRef<MediaRecorder | null>(null);
+  const screenStream=useRef<MediaStream | null>(null);
+  const screenTimer=useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(()=>{if(!recordedVideo){setVideoUrl("");return;}const url=URL.createObjectURL(recordedVideo);setVideoUrl(url);return ()=>URL.revokeObjectURL(url);},[recordedVideo]);
+  useEffect(()=>()=>{screenStream.current?.getTracks().forEach(t=>t.stop());if(screenTimer.current)clearTimeout(screenTimer.current);},[]);
+  const [state, setState] = useState<State>("idle");
+  const [activeProvider,setActiveProvider]=useState<string>("");
+  const [taskStep,setTaskStep]=useState<{chatId:string;count:number;max:number;label:string;status:string}|null>(null);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [chatId, setChatId] = useState("");
+  const [text, setText] = useState("");
+  const [dictating,setDictating]=useState(false);
+  const [stream, setStream] = useState("");
+  const [notice, setNotice] = useState("");
+  const [localReport,setLocalReport]=useState("");
+  const [localReportChatId,setLocalReportChatId]=useState("");
+  const visibleReport=useRef("");
+  const [handsFree, setHandsFree] = useState(false);
+  const [greeting, setGreeting] = useState("");
+  const [lastHeard, setLastHeard] = useState("");
+  const interruption = useRef<Promise<{
+    bytes: Uint8Array;
+    mime: "audio/wav";
+  } | null> | null>(null);
+  const interruptCapture = useRef(new HandsFreeCapture(() => {}));
+  const echoGuard = useRef(new PlaybackEchoGuard());
+  const interruptionOnset = useRef(-Infinity);
+  const phoneMode = useRef(false);
+  const desktopTaskRef = useRef(false);
+  const wanted = useRef(false);
+  const startupAttempted = useRef(false);
+  const startingHands = useRef(false);
+  const handsCapture = useRef<HandsFreeCapture | null>(null);
+  if (!handsCapture.current)
+    handsCapture.current = new HandsFreeCapture(setBinsSafe);
+  function setBinsSafe(value: number[]) {
+    setBins(value);
+  }
+  const [bins, setBins] = useState<number[]>(Array(40).fill(0));
+  const [clock, setClock] = useState(new Date());
+  const [online, setOnline] = useState(navigator.onLine);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteBody, setNoteBody] = useState("");
+  const [query, setQuery] = useState("");
+  const generation = useRef(0);
+  const busy = useRef(false);
+  const recording = useRef(false);
+  const pendingMic = useRef(false);
+  const hold = useRef(false);
+  const selectedId = useRef("");
+  const chatEnd = useRef<HTMLDivElement>(null);
+  const engine = useRef<AudioEngine | null>(null);
+  if (!engine.current) engine.current = new AudioEngine(setBins);
+  const refresh = async () => {
+    if (api) {
+      const s = await api.call<Snapshot>("snapshot");
+      phoneMode.current = (await api.call<PhoneStatus>("phoneStatus")).enabled;
+      if(phoneMode.current){visibleReport.current="";setLocalReport("");}
+      setSnapshot(s);
+      return s;
+    }
+  };
+  const run = async <T,>(work: () => Promise<T>) => {
+    try {
+      return await work();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Operasi gagal");
+    }
+  };
+  useEffect(() => {
+    void run(refresh);
+    if(api)void api.call<{locked:boolean;reason:string}>("emergencyStatus").then(applySafety).catch(e=>setNotice(String(e)));
+    if (api)
+      void api
+        .call<Metrics>("metrics")
+        .then(setMetrics)
+        .catch(() => {});
+    const off = api?.subscribe((e) => {
+      if(e.type==="emergency")applySafety(e);
+      if(e.type==="meetingReady"&&wanted.current){meetingDue.current=true;if(recording.current)handsCapture.current?.stop();}
+      if (e.type === "desktopTask") desktopTaskRef.current = e.active;
+      if(e.type==="provider")setActiveProvider(e.provider.toUpperCase());
+      if(e.type==="taskStep")setTaskStep(e.status==="done"?null:e);
+      if (e.type === "changed") void run(refresh);
+      if (e.type === "state" && (e.state !== "idle" || phoneMode.current))
+        setState(e.state);
+      if (e.type === "delta" && e.chatId === selectedId.current)
+        setStream((s) => s + e.text);
+      if (e.type === "wake" && e.status === "detected")
+        window.dispatchEvent(new Event("abud-wake"));
+      if (e.type === "hotkey") window.dispatchEvent(new Event("abud-mic"));
+    });
+    const timer = setInterval(() => {
+      setClock(new Date());
+      if (api)
+        void api
+          .call<Metrics>("metrics")
+          .then(setMetrics)
+          .catch(() => {});
+    }, 2000);
+    const network = () => setOnline(navigator.onLine);
+    window.addEventListener("online", network);
+    window.addEventListener("offline", network);
+    const visibility = () => {
+      if (document.hidden && !desktopTaskRef.current) {
+        wanted.current = false;
+        voiceMeetingPending.current=false;meetingDue.current=false;void api?.call("meetingVoiceCancel").catch(()=>{});
+        setHandsFree(false);
+        handsCapture.current?.stop();
+        interruptCapture.current.stop();
+        generation.current++;
+        busy.current = false;
+        recording.current = false;
+        pendingMic.current = false;
+        setDictating(false);
+        engine.current?.stop();
+        if (!phoneMode.current) void api?.call("stop");
+        setState("idle");
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      off?.();
+      clearInterval(timer);
+      window.removeEventListener("online", network);
+      window.removeEventListener("offline", network);
+      document.removeEventListener("visibilitychange", visibility);
+      wanted.current = false;
+      handsCapture.current?.stop();
+      interruptCapture.current.stop();
+      engine.current?.stop();
+    };
+  }, []);
+  useEffect(() => {
+    selectedId.current = chatId;
+    if(visibleReport.current!==chatId){visibleReport.current="";setLocalReport("");}
+  }, [chatId]);
+  useEffect(() => {
+    chatEnd.current?.scrollIntoView({ behavior: "instant" });
+  }, [stream, snapshot?.conversations, tab]);
+  const stop = async () => {
+    startupAttempted.current = true;
+    if(voiceMeetingPending.current){voiceMeetingPending.current=false;void api?.call("meetingVoiceCancel").catch(()=>{});}
+    meetingDue.current=false;
+    wanted.current = false;
+    setHandsFree(false);
+    handsCapture.current?.stop();
+    interruptCapture.current.stop();
+    interruption.current = null;
+    interruptionOnset.current = -Infinity;
+    echoGuard.current.clear();
+    generation.current++;
+    recording.current = false;
+    pendingMic.current = false;
+    setDictating(false);
+    engine.current?.stop();
+    await api?.call("stop");
+    busy.current = false;
+    setState("idle");
+  };
+  const speak = async (content: string, token: number, p: Preferences, privateLocal=false) => {
+    if (p.muted) return;
+    for (const chunk of speechChunks(content)) {
+      if (token !== generation.current) return;
+      setState("speaking");
+      const bytes = await api!.call<Uint8Array>(privateLocal?"ttsLocal":"tts", chunk);
+      if (token !== generation.current) return;
+      setState("speaking");
+      let interrupted = false;
+      let captured: Promise<{
+        bytes: Uint8Array;
+        mime: "audio/wav";
+      } | null> | null = null;
+      if (wanted.current && p.bargeIn) {
+        // AEC is requested; use a headset to prevent the speaker triggering energy VAD.
+        captured = interruptCapture.current
+          .listen(
+            p.inputDevice,
+            Math.min(0.08, p.voiceThreshold * 1.7),
+            p.silenceMs,
+            () => {},
+            () => {
+              if (token !== generation.current || !wanted.current) return;
+              interrupted = true;
+              interruptionOnset.current = performance.now();
+              engine.current!.stop();
+              setState("listening");
+            },
+          )
+          .catch(() => null);
+      }
+      try {
+        await engine.current!.play(bytes, p.volume, p.outputDevice, () => {
+          if (token === generation.current) echoGuard.current.begin(chunk, performance.now());
+        });
+        if (interrupted && token === generation.current && wanted.current) {
+          interruption.current = captured;
+          return;
+        }
+      } finally {
+        if (token === generation.current) {
+          echoGuard.current.end(performance.now());
+          if (!interruption.current) interruptCapture.current.stop();
+        }
+      }
+      if (token !== generation.current) return;
+    }
+  };
+  const send = async (value = text, token?: number) => {
+    if (!api || !value.trim() || safetyLocked.current || (token===undefined&&(dictating||pendingMic.current))) return false;
+    if (phoneMode.current) {
+      setNotice("Mode HP aktif. Matikan pairing untuk ngobrol dari PC.");
+      return false;
+    }
+    if (token === undefined) {startupAttempted.current = true;setLastHeard("");}
+    if (token === undefined && wanted.current) await stop();
+    if (busy.current && token === undefined) return;
+    busy.current = true;
+    const op = token ?? ++generation.current;
+    setNotice("");
+    setStream("");
+    setText("");
+    setState("thinking");
+    try {
+      let id = selectedId.current;
+      if (!id) {
+        id = await api.call<string>("newChat");
+        setChatId(id);
+        selectedId.current = id;
+      }
+      if (op !== generation.current) return;
+      // Confirmation phrases are never passed to an LLM or accepted out of context.
+      if(token!==undefined&&wanted.current&&snapshot){
+        const phase=meetingIntent(value);
+        if(voiceMeetingPending.current){
+          voiceMeetingPending.current=false;
+          const reply=meetingReply(value);
+          const result=await api.call<{kind:"join"|"observe"|"cancelled";message:string}>("meetingVoiceAnswer",reply==="yes"?value:"batal");
+          setNotice(result.message);setGreeting(result.message);
+          if(op!==generation.current)return false;
+          if(result.kind==="observe"){
+            wanted.current=false;setHandsFree(false);handsCapture.current?.stop();interruptCapture.current.stop();
+            setMeetingVoiceStart(true);setTab("meeting");return true;
+          }
+          await speak(result.message,op,{...snapshot.preferences,bargeIn:false});return true;
+        }
+        if(phase){
+          if(snapshot.preferences.muted||screenRec){setNotice("Aktifkan suara ABUD dan hentikan screen recorder dahulu.");return true;}
+          const prompt=await api.call<string>("meetingVoicePrompt",phase);
+          setNotice(prompt);setGreeting(prompt);
+          try{await speak(prompt,op,{...snapshot.preferences,bargeIn:false});}
+          catch(e){await api.call("meetingVoiceCancel");throw e;}
+          if(op!==generation.current){await api.call("meetingVoiceCancel");return false;}
+          voiceMeetingPending.current=true;return true;
+        }
+      }
+      const intent=screenCommand(value);
+      if(intent){
+        const inputMode=token===undefined?"text":"voice";
+        if(intent.kind==="start"){
+          if(screenRecorder.current?.state==="recording"||captureStarting.current||recordRequest){setNotice("Selesaikan atau batalkan permintaan rekaman sebelumnya dulu.");return true;}
+          await api.call("screenRecordingLog",{chatId:id,kind:"request",seconds:intent.seconds,text:value.trim(),inputMode});
+          setRecordRequest({chatId:id,seconds:intent.seconds});
+          wanted.current=false;setHandsFree(false);
+        }else if(intent.kind==="stop"){
+          if(screenRecorder.current?.state==="recording")screenRecorder.current.stop();
+          else if(recordRequest){setRecordRequest(null);await api.call("screenRecordingLog",{chatId:recordRequest.chatId,kind:"cancel"});}
+          else setNotice("Tidak ada rekaman aktif.");
+          await api.call("screenRecordingLog",{chatId:id,kind:"stop",text:value.trim(),inputMode});
+        }else await api.call("screenRecordingLog",{chatId:id,kind:"invalid",text:value.trim(),inputMode});
+        return true;
+      }
+      const workspaceVisible=visibleReport.current===id;
+      const privateIntent=workspaceIntent(value,workspaceVisible);
+      const answer = await api.call<string>("chat", {
+        chatId: id,
+        text: value.trim(),
+        inputMode: token === undefined ? "text" : "voice",
+        workspaceVisible,
+      });
+      const updated = await refresh();
+      setStream("");
+      // Direct local actions return status without storing private dialog contents in chat.
+      const last = updated?.conversations.find(c=>c.id===id)?.messages.at(-1);
+      const local=decodeLocalResult(answer);
+      if(op===generation.current&&local!==undefined){visibleReport.current=id;setLocalReport(local);setLocalReportChatId(id);setNotice("");}
+      else if(op===generation.current){visibleReport.current="";setLocalReport("");if(answer&&(last?.role!=="assistant"||last.content!==answer))setNotice(answer);}
+      if (op === generation.current && snapshot?.preferences.autoRead) {
+        const short=local===undefined?undefined:privateIntent?local:localSpeech(local);
+        try{await speak(short??(local===undefined?answer:"Hasil sudah tampil di workspace."),op,snapshot.preferences,short!==undefined);}
+        catch{if(op===generation.current)setNotice("Hasil perintah sudah tersedia; pemutaran suara gagal.");}
+      }
+      return true;
+    } catch (e) {
+      if (op === generation.current) {
+        setNotice(e instanceof Error ? e.message : "Percakapan gagal");
+        setText(value);
+        setState("error");
+      }
+      return false;
+    } finally {
+      if (op === generation.current) {
+        busy.current = false;
+        setState((s) => (s === "error" ? s : "idle"));
+      }
+      await refresh();
+      if (op === generation.current) setStream("");
+    }
+  };
+  const mic = async (mode: "hold" | "toggle" | "dictate") => {
+    if (!api || tab === "meeting" || safetyLocked.current) return;
+    if (phoneMode.current) {
+      setNotice(
+        "Mode HP aktif. Matikan pairing untuk memakai mikrofon PC.",
+      );
+      return;
+    }
+    if(mode==="dictate"&&(tab!=="home"&&tab!=="chat"||screenRec))return;
+    if(mode==="dictate"&&busy.current&&!dictating&&!wanted.current)return;
+    if (dictating&&!recording.current) return;
+    if (!wanted.current&&recording.current) {
+      engine.current!.finishRecording();
+      return;
+    }
+    if (pendingMic.current) return;
+    const stopping=stop();
+    const op=generation.current;
+    pendingMic.current=true;
+    const draftOnly=mode==="dictate";
+    setDictating(draftOnly);
+    try {
+      await stopping;
+      if(op!==generation.current||safetyLocked.current||phoneMode.current)return;
+      busy.current=true;
+      const record = await engine.current!.record(
+        snapshot?.preferences.inputDevice ?? "",
+        () => {
+          recording.current = true;
+          pendingMic.current = false;
+          setState("listening");
+          if (mode === "hold" && !hold.current)
+            engine.current!.finishRecording();
+        },
+      );
+      recording.current = false;
+      if (op !== generation.current) return;
+      setState("transcribing");
+      const transcript = await api.call<string>(draftOnly?"dictate":"transcribe", record);
+      if (op !== generation.current) return;
+      if(draftOnly){
+        setText(previous=>appendDictation(previous,transcript));
+        setNotice("Dikte lokal selesai. Periksa draft sebelum mengirim; jika melampaui 12.000 karakter, draft sebelumnya dipertahankan.");
+        return;
+      }
+      setText(transcript);
+      setLastHeard(transcript);
+      setNotice("Transkripsi: " + transcript);
+      await send(transcript, op);
+    } catch (e) {
+      if (op === generation.current) {
+        setNotice(e instanceof Error ? e.message : "Mikrofon tidak tersedia");
+        setState("error");
+      }
+    } finally {
+      if (op === generation.current) {
+        recording.current = false;
+        pendingMic.current = false;
+        busy.current = false;
+        setDictating(false);
+        setState((s) => (s === "error" ? s : "idle"));
+      }
+    }
+  };
+  useEffect(() => {
+    const listener = () => void mic("toggle");
+    window.addEventListener("abud-mic", listener);
+    return () => window.removeEventListener("abud-mic", listener);
+  });
+  useEffect(() => {
+    const listener = () => void startConversation();
+    window.addEventListener("abud-wake", listener);
+    return () => window.removeEventListener("abud-wake", listener);
+  });
+  const startConversation = async (withGreeting = false) => {
+    if (!api || safetyLocked.current || tab === "meeting" || wanted.current || startingHands.current || phoneMode.current || dictating || pendingMic.current)
+      return;
+    startingHands.current = true;
+    try {
+      await stop();
+      if(safetyLocked.current)return;
+      const op = generation.current;
+      const config = snapshot;
+      if (!config) return;
+      const hello = `Halo ${config.preferences.nickname || ""}, gue ABUD. Gue siap bantu. Mau ngobrolin apa?`;
+      if (withGreeting && config.preferences.greetOnStart && !inQuietHours(config.preferences)) {
+        setGreeting(hello);
+        if (
+          config.preferences.localTts &&
+          !config.preferences.muted
+        ) {
+          busy.current = true;
+          try {
+            await speak(hello, op, config.preferences);
+          } catch (e) {
+            if (op === generation.current)
+              setNotice(
+                "Sapaan suara gagal. " + (e instanceof Error ? e.message : ""),
+              );
+          } finally {
+            if (op === generation.current) {
+              busy.current = false;
+              setState("idle");
+            }
+          }
+        }
+      }
+      if (op !== generation.current) return;
+      if (withGreeting && !config.preferences.handsFreeOnStart) return;
+      wanted.current = true;
+      setHandsFree(true);
+      setNotice("");
+      let unclear = 0;
+      try {
+        while (wanted.current && op === generation.current) {
+          const pending = interruption.current;
+          let onset = pending ? interruptionOnset.current : -Infinity;
+          interruption.current = null;
+          interruptionOnset.current = -Infinity;
+          const interruptedAudio = pending ? await pending : null;
+          if (!wanted.current || op !== generation.current) break;
+          if(meetingDue.current){meetingDue.current=false;recording.current=false;const ok=await send("gabung meeting",op);if(!ok||op!==generation.current)break;await new Promise(resolve=>setTimeout(resolve,650));continue;}
+          let audio;
+          try {audio =
+            interruptedAudio ??
+            (await handsCapture.current!.listen(
+              config.preferences.inputDevice,
+              config.preferences.voiceThreshold,
+              config.preferences.silenceMs,
+              () => {
+                if (op === generation.current) {
+                  recording.current = true;
+                  setState("listening");
+                }
+              },
+              () => { onset = performance.now(); },
+            ));}catch(e){if(meetingDue.current&&wanted.current&&op===generation.current)continue;throw e;}
+          if (!wanted.current || op !== generation.current) break;
+          recording.current = false;
+          busy.current = true;
+          setState("transcribing");
+          let transcript: string;
+          try {
+            transcript = await api.call<string>("transcribe", audio);
+          } catch (e) {
+            if (op !== generation.current) break;
+            const message =
+              e instanceof Error ? e.message : "Transkripsi gagal";
+            if (
+              /Tidak ada ucapan|Ucapan kurang jelas/.test(message) &&
+              ++unclear < 3
+            ) {
+              setNotice(message);
+              busy.current = false;
+              continue;
+            }
+            throw e;
+          }
+          if (op !== generation.current) break;
+          unclear = 0;
+          if (echoGuard.current.matches(transcript, onset)) {
+            setNotice("Gema suara ABUD diabaikan. Mendengarkan lagi.");
+            busy.current = false;
+            continue;
+          }
+          setLastHeard(transcript);
+          if (isPauseCommand(transcript)) {
+            setGreeting(
+              "Oke, gue berhenti mendengarkan. Klik Mulai ngobrol kalau lo butuh gue lagi.",
+            );
+            await stop();
+            break;
+          }
+          const ok = await send(transcript, op);
+          if (!ok || op !== generation.current) break;
+          // Avoid capturing the speaker's acoustic tail after playback finishes.
+          if (!interruption.current)
+            await new Promise((resolve) => setTimeout(resolve, 650));
+        }
+      } catch (e) {
+        if (op === generation.current) {
+          setNotice(e instanceof Error ? e.message : "Mikrofon tidak tersedia");
+          setState("error");
+        }
+      } finally {
+        if (op === generation.current) {
+          wanted.current = false;
+          if(voiceMeetingPending.current){voiceMeetingPending.current=false;void api.call("meetingVoiceCancel").catch(()=>{});}
+          setHandsFree(false);
+          handsCapture.current?.stop();
+          interruptCapture.current.stop();
+          recording.current = false;
+          busy.current = false;
+          setState((s) => (s === "error" ? s : "idle"));
+        }
+      }
+    } finally {
+      startingHands.current = false;
+    }
+  };
+  useEffect(() => {
+    if (!snapshot || !safetyStatus || safetyStatus.locked || startupAttempted.current || !api || tab !== "home") return;
+    // Delay also lets React StrictMode mount/unmount settle before acquiring a device.
+    const timer = setTimeout(() => {
+      if (startupAttempted.current) return;
+      startupAttempted.current = true;
+      void startConversation(true);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [snapshot, tab, safetyStatus]);
+  useEffect(() => {
+    if ((["settings","meeting"].includes(tab)||(dictating&&tab!=="home"&&tab!=="chat")) && !phoneMode.current) void stop();
+  }, [tab]);
+  const newChat = async () => {
+    if (busy.current) return;
+    const id = await api!.call<string>("newChat");
+    selectedId.current = id;
+    setChatId(id);
+    setStream("");
+    await refresh();
+    setTab("chat");
+  };
+  const convo = snapshot?.conversations.find((c) => c.id === chatId);
+  const captureDesktop = async () => { if(!api)return; await run(async()=>{let id=selectedId.current;if(!id){id=await api.call<string>("newChat");selectedId.current=id;setChatId(id);}await api.call("captureScreenshot",id);await refresh();}); };
+  const recordDesktop = async (seconds=120, targetChat=selectedId.current) => {
+    if(screenRecorder.current?.state==="recording"){screenRecorder.current.stop();return;}
+    if(captureStarting.current||safetyLocked.current)return;
+    const epoch=captureEpoch.current;
+    captureStarting.current=true;
+    setRecordRequest(null);
+    const log=async(kind:"success"|"failed"|"cancel")=>{if(targetChat&&api)await run(async()=>{await api.call("screenRecordingLog",{chatId:targetChat,kind});await refresh();});};
+    let capture:MediaStream|undefined;
+    try {
+      // Must be invoked directly from a click to preserve transient user activation.
+      capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false});
+      if(epoch!==captureEpoch.current||safetyLocked.current){capture.getTracks().forEach(t=>t.stop());captureStarting.current=false;return;}
+      screenStream.current=capture;
+      const recorder=new MediaRecorder(capture,{mimeType:"video/webm",videoBitsPerSecond:1600000});
+      const chunks:Blob[]=[];let size=0;let failure="";
+      recorder.ondataavailable=e=>{if(e.data.size){size+=e.data.size;if(size<=60*1024*1024)chunks.push(e.data);else{failure="Ukuran video melampaui batas 60 MB.";if(recorder.state!=="inactive")recorder.stop();}}};
+      recorder.onerror=()=>{failure="MediaRecorder gagal merekam layar.";if(recorder.state!=="inactive")recorder.stop();};
+      const stream=capture;
+      recorder.onstop=()=>{
+        if(screenTimer.current)clearTimeout(screenTimer.current);screenTimer.current=null;
+        stream.getTracks().forEach(t=>t.stop());screenStream.current=null;screenRecorder.current=null;captureStarting.current=false;setScreenRec(false);
+        if(epoch!==captureEpoch.current||safetyLocked.current)return;
+        if(!failure&&size>0&&chunks.length){setVideoChat(targetChat);setRecordedVideo(new Blob(chunks,{type:"video/webm"}));setNotice("Rekaman selesai. Preview siap.");void log("success");}
+        else {setNotice(failure||"Tidak ada data video yang berhasil direkam.");void log("failed");}
+      };
+      stream.getVideoTracks()[0].onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
+      recorder.start(1000);screenRecorder.current=recorder;setScreenRec(true);setRecordedVideo(null);setNotice(`Merekam layar selama maksimal ${seconds} detik.`);
+      screenTimer.current=setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},seconds*1000);
+    }catch(e){capture?.getTracks().forEach(t=>t.stop());screenStream.current=null;screenRecorder.current=null;captureStarting.current=false;setScreenRec(false);setNotice(e instanceof Error?e.message:"Rekaman gagal. Periksa izin layar.");await log("failed");}
+  };
+  const recordingControls = () => <>
+    {recordRequest&&recordRequest.chatId===chatId&&<article className="message assistant"><span>ABUD · SCREEN RECORDING</span><p>Konfirmasi perekaman layar {recordRequest.seconds} detik (tanpa audio).</p><button onClick={()=>void recordDesktop(recordRequest.seconds,recordRequest.chatId)}>Mulai rekam {recordRequest.seconds} detik</button> <button onClick={()=>{const request=recordRequest;setRecordRequest(null);void run(async()=>{await api!.call("screenRecordingLog",{chatId:request.chatId,kind:"cancel"});await refresh();});}}>Batal</button></article>}
+    {videoUrl&&videoChat===chatId&&<article className="message assistant"><span>ABUD · VIDEO PREVIEW</span><video className="chat-image" src={videoUrl} controls/><button onClick={()=>void run(async()=>{if(recordedVideo)await api!.call("saveRecording",new Uint8Array(await recordedVideo.arrayBuffer()));})}>Simpan WebM</button></article>}
+  </>;
+  const working = !["idle", "error"].includes(state);
+  const p = snapshot?.preferences ?? defaults;
+  return (
+    <div className={"app " + (tab === "home" ? "home-fit " : "") + (p.reducedMotion ? "reduced-motion" : "")}>
+      <div className="grid-floor" />
+      <header className="topbar">
+        <div className="brand">
+          <img className="brand-mark" src="./abud-brand.png" alt="ABUD Personal AI Assistant" width={64} height={64} />
+          <i />
+          <strong>
+            ABUD <b>OS</b>
+          </strong>
+          <span className="version">PERSONAL AI / V1.0 RC1</span>
+        </div>
+        <div className="top-status">
+          {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}
+          {api&&<button className="diagnostics-control" onClick={()=>void run(async()=>{setDiagnostics(JSON.stringify(await api.call("diagnostics"),null,2));})}>DIAG</button>}
+          <span className={online ? "dot" : "dot off"} />
+          {online ? "NETWORK AVAILABLE" : "OFFLINE"}
+          <i />
+          {clock.toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+          <span className="top-date">
+            {clock.toLocaleDateString("id-ID", {
+              day: "2-digit",
+              month: "short",
+            })}
+          </span>
+        </div>
+      </header>
+      <aside className="nav">
+        <div className="nav-top">
+          {[
+            [Home, "home", "Command center"],
+            [MessageSquare, "chat", "Percakapan"],
+            [ActivityIcon, "activity", "Aktivitas"],
+            [FileText, "notes", "Catatan"],
+            [Command, "secretary", "Secretary"],
+            [Radio, "meeting", "Meeting Observer"],
+            [Settings, "settings", "Pengaturan"],
+          ].map(([Icon, id, label]) => {
+            const I = Icon as typeof Home;
+            return (
+              <button
+                key={id as string}
+                title={label as string}
+                aria-label={label as string}
+                aria-current={tab === id ? "page" : undefined}
+                className={tab === id ? "active" : ""}
+                onClick={() => setTab(id as string)}
+              >
+                <I size={21} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="nav-footer">
+          <ShieldCheck size={20} />
+          <span>
+            LOCAL
+            <br />
+            CONTROL
+          </span>
+        </div>
+      </aside>
+      <main className={tab === "settings" ? "workspace-main" : undefined}>
+        <div className="page-heading">
+          <div>
+            <div className="eyebrow">ABUD INTELLIGENCE SYSTEM</div>
+            <h1>
+              {tab === "home"
+                ? "Command center"
+                : tab === "chat"
+                  ? "Percakapan"
+                  : tab === "activity"
+                    ? "Aktivitas sistem"
+                    : tab === "notes"
+                      ? "Catatan pribadi"
+                      : tab === "secretary" ? "Personal Secretary" : tab === "meeting" ? "Meeting Observer" : "Interactive Workspace"}
+            </h1>
+          </div>
+          <span className="status-badge">
+            <span className={"dot " + (state === "error" ? "off" : "")} />
+            {labels[state]}
+          </span>
+        </div>
+        {api && tab !== "meeting" && tab !== "settings" && (
+          <div className={"handsfree-bar " + (handsFree ? "enabled" : "")}>
+            <div>
+              <span className={"dot " + (state === "listening" ? "" : "off")} />
+              <strong>
+                {handsFree
+                  ? state === "listening"
+                    ? "Gue dengerin. Langsung ngomong aja."
+                    : p.bargeIn && state === "speaking"
+                      ? "Gue lagi bicara · interupsi suara aktif"
+                      : "Gue lagi merespons · mikrofon dijeda"
+                  : "Percakapan hands-free"}
+              </strong>
+              <small>
+                {handsFree
+                  ? "Deteksi suara lokal · transkripsi sesuai Settings"
+                  : "Mulai ngobrol tanpa tahan tombol. Bisa dihentikan kapan saja."}
+              </small>
+              {lastHeard&&<small className="last-heard">Ucapan dikenali: {lastHeard.slice(0,200)}</small>}
+            </div>
+            <button
+              disabled={!api || (!handsFree && working)}
+              onClick={() =>
+                handsFree ? void stop() : void startConversation()
+              }
+            >
+              {handsFree ? <Square size={16} /> : <Mic size={16} />}{" "}
+              {handsFree ? "Berhenti dengarkan" : "Mulai ngobrol"}
+            </button>
+          </div>
+        )}
+        {!api && (
+          <div className="notice">
+            Buka melalui aplikasi desktop Electron. Browser ini hanya
+            menampilkan antarmuka, tanpa akses PC atau provider.
+          </div>
+        )}
+        {notice && (
+          <div className="notice" role="status">
+            {notice}
+            <button
+              aria-label="Tutup pesan"
+              onClick={() => {
+                setNotice("");
+                setState((s) => (s === "error" ? "idle" : s));
+              }}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {localReport && localReportChatId===chatId && <section className="local-report" aria-label="Hasil perintah lokal"><header><strong>Hasil perintah · Lokal</strong><button type="button" onClick={()=>{visibleReport.current="";setLocalReport("");}} aria-label="Tutup hasil lokal">×</button></header><pre>{localReport}</pre></section>}
+        {tab === "home" && (
+          <div className="dashboard">
+            <div className="left-column">
+              <Panel title="SYSTEM STATUS" tag="LIVE">
+                <div className="metric">
+                  <div
+                    className="gauge"
+                    style={
+                      {
+                        "--value": `${metrics?.cpu ?? 0}%`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span>{metrics ? metrics.cpu + "%" : "—"}</span>
+                  </div>
+                  <div>
+                    <h3>CPU</h3>
+                    <p>
+                      {metrics
+                        ? `${metrics.cores} logical cores`
+                        : "Menunggu pengukuran"}
+                    </p>
+                    <div className="meter">
+                      <i style={{ width: (metrics?.cpu ?? 0) + "%" }} />
+                    </div>
+                  </div>
+                  <Cpu className="dim" size={19} />
+                </div>
+                <div className="metric">
+                  <div
+                    className="gauge"
+                    style={
+                      {
+                        "--value": `${metrics?.ram ?? 0}%`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span>{metrics ? metrics.ram + "%" : "—"}</span>
+                  </div>
+                  <div>
+                    <h3>MEMORY</h3>
+                    <p>
+                      {metrics
+                        ? `${metrics.usedGB.toFixed(1)} / ${metrics.totalGB.toFixed(1)} GB`
+                        : "Menunggu pengukuran"}
+                    </p>
+                    <div className="meter">
+                      <i style={{ width: (metrics?.ram ?? 0) + "%" }} />
+                    </div>
+                  </div>
+                </div>
+                <div className="system-foot">
+                  <span>{metrics?.platform ?? "DESKTOP"}</span>
+                  <span>REFRESH / 2 SEC</span>
+                </div>
+              </Panel>
+              <Panel title="AI CONNECTIONS">
+                <button className="module" onClick={() => setTab("settings")}>
+                  <div className="module-icon">
+                    <Command size={20} />
+                  </div>
+                  <div>
+                    <h3>OLLAMA LOCAL</h3>
+                    <p>
+                      {p.ollamaModel || "Model otomatis · tanpa API key"}
+                    </p>
+                  </div>
+                  <ChevronRight size={16} />
+                </button>
+                <button className="module" onClick={() => setTab("settings")}>
+                  <div className="module-icon">
+                    <Volume2 size={20} />
+                  </div>
+                  <div>
+                    <h3>WINDOWS VOICE</h3>
+                    <p>
+                      Suara lokal · tanpa API key
+                    </p>
+                  </div>
+                  <ChevronRight size={16} />
+                </button>
+                <div className="module subdued">
+                  <div className="module-icon">
+                    <Radio size={20} />
+                  </div>
+                  <div>
+                    <h3>EXTENSIONS</h3>
+                    <p>Discord & smart home belum tersedia</p>
+                  </div>
+                </div>
+              </Panel>
+              <div className="small-caption">
+                <ShieldCheck size={14} /> Kontrol PC melalui tindakan yang
+                diizinkan
+              </div>
+            </div>
+            <div className="center-column">
+              <Core state={state} reduced={p.reducedMotion} bins={bins} />
+              <div className="greeting">
+                <span className="eyebrow">{labels[state].toUpperCase()}</span>
+                <h2>Ada yang bisa gue bantu?</h2>
+                <p>
+                  {greeting || "Ide, obrolan, atau urusan PC. Tinggal bilang."}
+                </p>
+              </div>
+              <div className="suggestions">
+                {[
+                  "Jam berapa sekarang?",
+                  "Cek status PC",
+                  "Buka kalkulator",
+                ].map((t) => (
+                  <button
+                    key={t}
+                    disabled={working || !api}
+                    onClick={() => void send(t)}
+                  >
+                    {t}
+                    <ArrowUpRight size={12} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="right-column">
+              <Panel title="CONVERSATION" className="conversation-panel">
+                <div className="conversation-tabs"><button onClick={()=>setTranscriptOnly(false)} aria-pressed={!transcriptOnly}>Chat</button><button onClick={()=>setTranscriptOnly(true)} aria-pressed={transcriptOnly}>Voice transcript</button><button onClick={()=>setTab("chat")}>Expand</button></div>
+                <section className="home-conversation" aria-label="Percakapan di halaman awal">
+                  {taskStep&&taskStep.chatId===chatId&&<p className="agent-progress" role="status">Langkah {taskStep.count}/{taskStep.max} · {taskStep.label} · {taskStep.status==="running"?"berjalan":taskStep.status==="success"?"hasil diterima":taskStep.status==="unverified"?"belum terverifikasi":"gagal/ditolak"}</p>}
+                  {convo?.messages.filter(m=>!transcriptOnly||m.role==="assistant"||m.inputMode==="voice").map(m=><article className={"message "+m.role} key={m.id}><span>{m.role==="user"?"YOU":"ABUD"}{m.inputMode==="voice"?" · VOICE":""}</span><p>{m.content}</p>{m.screenshot&&<button className="screenshot-thumb" type="button" title="Buka preview screenshot" onClick={()=>setImagePreview({src:m.screenshot!,chatId:convo!.id,messageId:m.id})}><img className="chat-image" src={m.screenshot} alt="Screenshot desktop — klik untuk preview"/></button>}</article>)}
+                  {stream&&<article className="message assistant"><span>ABUD · MENJAWAB</span><p>{stream}</p></article>}
+                  {transcriptOnly&&lastHeard&&state==="transcribing"&&<p>{lastHeard}</p>}
+                  {!convo?.messages.length&&!stream&&<p>Mulai ngobrol dengan ABUD.</p>}
+                  {recordingControls()}
+                  {tab==="home"&&<div ref={chatEnd}/>}
+                </section>
+              </Panel>
+              <Panel title="VOICE STATUS"><div className="voice-foot"><span>{labels[state]}</span><span>{handsFree?"HANDS-FREE":"PTT"}</span></div></Panel>
+              <Panel title="QUICK ACCESS" className="quick-panel">
+                <button disabled={!api||(working&&!handsFree)||screenRec||!!safetyStatus?.locked} onClick={()=>{if(!api)return;void (async()=>{await stop();setNotice("Memeriksa AI lokal. Jika perlu instalasi atau download, ABUD akan meminta izin.");setNotice(await api.call<string>("modelSetup"));})().catch(e=>setNotice(e instanceof Error?e.message:"Setup AI gagal."));}}>Siapkan AI lokal</button>
+                <button disabled={!api||working||screenRec} onClick={()=>void captureDesktop()}>Screenshot desktop</button>
+                <button disabled={!api||(!screenRec&&(working||!!recordRequest))} onClick={()=>void recordDesktop()}>{screenRec?"● STOP RECORDING":"Record screen (max 2 min)"}</button>
+                <button onClick={() => setTab("notes")}>
+                  <FileText size={17} /> Catatan lokal{" "}
+                  <ChevronRight size={14} />
+                </button>
+                <button onClick={() => setTab("settings")}>
+                  <Folder size={17} /> Folder yang diizinkan{" "}
+                  <ChevronRight size={14} />
+                </button>
+              </Panel>
+            </div>
+          </div>
+        )}
+        {tab === "secretary" && api && <SecretaryPanel api={api}/>}
+        {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
+        {tab === "chat" && (
+          <div className="chat-layout">
+            <section className="chat-sidebar">
+              <button
+                className="primary"
+                disabled={working || !api}
+                onClick={() => void run(newChat)}
+              >
+                <Plus size={16} /> Percakapan baru
+              </button>
+              {snapshot?.conversations.map((c) => (
+                <div
+                  className={"chat-item " + (chatId === c.id ? "selected" : "")}
+                  key={c.id}
+                >
+                  <button
+                    disabled={working}
+                    onClick={() => {
+                      setChatId(c.id);
+                      setStream("");
+                    }}
+                  >
+                    {c.title}
+                  </button>
+                  <button
+                    aria-label="Hapus percakapan"
+                    disabled={working}
+                    onClick={() =>
+                      void run(async () => {
+                        await api!.call("deleteChat", c.id);
+                        if (chatId === c.id) setChatId("");
+                        await refresh();
+                      })
+                    }
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </section>
+            <section className="chat-content">
+              <div className="chat-toolbar">
+                <span>{convo?.title ?? "Mulai percakapan dengan ABUD"}</span>
+                {convo && (
+                  <button
+                    onClick={() =>
+                      void run(async () =>
+                        setNotice(
+                          await api!.call<string>("exportChat", convo.id),
+                        ),
+                      )
+                    }
+                  >
+                    <Download size={15} /> Ekspor
+                  </button>
+                )}
+              </div>
+              <div className="messages">
+                {taskStep&&taskStep.chatId===chatId&&<p className="agent-progress" role="status">Langkah {taskStep.count}/{taskStep.max} · {taskStep.label} · {taskStep.status==="running"?"berjalan":taskStep.status==="success"?"hasil diterima":taskStep.status==="unverified"?"belum terverifikasi":"gagal/ditolak"}</p>}
+                {!convo?.messages.length && !stream && (
+                  <div className="chat-empty">
+                    <img className="brand-mark chat-brand-mark" src="./abud-brand.png" alt="ABUD Personal AI Assistant" width={140} height={140} />
+                    <h2>Halo. Gue ABUD.</h2>
+                    <p>
+                      Ketik pesan atau tahan mikrofon untuk mulai.
+                      <br />
+                      Siapkan Ollama dan suara lokal untuk menggunakan ABUD tanpa API key.
+                    </p>
+                  </div>
+                )}
+                {convo?.messages.map((m) => (
+                  <article className={"message " + m.role} key={m.id}>
+                    <span className="message-label">
+                      {m.role === "user" ? "YOU" : "ABUD"}
+                      {m.interrupted ? " · TERHENTI" : ""}
+                    </span>
+                    <p>{m.content}</p>
+                    {m.screenshot&&<button className="screenshot-thumb" type="button" title="Buka preview screenshot" onClick={()=>setImagePreview({src:m.screenshot!,chatId:convo!.id,messageId:m.id})}><img className="chat-image" src={m.screenshot} alt="Screenshot desktop — klik untuk preview"/></button>}
+                  </article>
+                ))}
+                {stream && (
+                  <article className="message assistant">
+                    <span className="message-label">ABUD · MENJAWAB</span>
+                    <p>
+                      {stream}
+                      <span className="cursor" />
+                    </p>
+                  </article>
+                )}
+                {recordingControls()}
+                <div ref={chatEnd} />
+              </div>
+            </section>
+          </div>
+        )}
+        {tab === "activity" && (
+          <Panel
+            title="RIWAYAT TINDAKAN"
+            tag={`${snapshot?.activity.length ?? 0} EVENTS`}
+          >
+            <div className="activity-list">
+              {snapshot?.activity.length ? (
+                snapshot.activity.map((a) => (
+                  <div className="full-activity" key={a.id}>
+                    <ActivityIcon size={18} />
+                    <div>
+                      <h3>{a.label}</h3>
+                      <p>{a.detail}</p>
+                    </div>
+                    <span className={"pill " + a.status}>{a.status}</span>
+                    <time>{new Date(a.at).toLocaleString("id-ID")}</time>
+                  </div>
+                ))
+              ) : (
+                <div className="empty">
+                  Belum ada aktivitas. Tidak ada data simulasi.
+                </div>
+              )}
+            </div>
+          </Panel>
+        )}
+        {tab === "notes" && (
+          <div className="notes-layout">
+            <Panel title="CATATAN BARU">
+              <form
+                className="note-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void run(async () => {
+                    await api!.call("saveNote", {
+                      title: noteTitle,
+                      body: noteBody,
+                    });
+                    setNoteTitle("");
+                    setNoteBody("");
+                    await refresh();
+                  });
+                }}
+              >
+                <label>
+                  Judul
+                  <input
+                    required
+                    maxLength={120}
+                    value={noteTitle}
+                    onChange={(e) => setNoteTitle(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Isi catatan
+                  <textarea
+                    required
+                    maxLength={12000}
+                    rows={10}
+                    value={noteBody}
+                    onChange={(e) => setNoteBody(e.target.value)}
+                  />
+                </label>
+                <button className="primary" disabled={!api}>
+                  <Plus size={16} /> Simpan catatan
+                </button>
+              </form>
+            </Panel>
+            <section>
+              <input
+                placeholder="Cari catatan…"
+                aria-label="Cari catatan"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <div className="note-grid">
+                {snapshot?.notes
+                  .filter((n) =>
+                    (n.title + " " + n.body)
+                      .toLowerCase()
+                      .includes(query.toLowerCase()),
+                  )
+                  .map((n) => (
+                    <article className="note" key={n.id}>
+                      <h3>{n.title}</h3>
+                      <p>{n.body}</p>
+                      <footer>
+                        <time>
+                          {new Date(n.at).toLocaleDateString("id-ID")}
+                        </time>
+                        <button
+                          aria-label="Hapus catatan"
+                          onClick={() =>
+                            void run(async () => {
+                              await api!.call("deleteNote", n.id);
+                              await refresh();
+                            })
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </footer>
+                    </article>
+                  ))}
+              </div>
+            </section>
+          </div>
+        )}
+        {tab === "settings" && snapshot && (
+          <SettingsPanel
+            onPhoneMode={(enabled) => {
+              phoneMode.current = enabled;
+              if(enabled){visibleReport.current="";setLocalReport("");}
+            }}
+            snapshot={snapshot}
+            onRefresh={refresh}
+            onNotice={setNotice}
+            testVoice={() =>
+              run(async () => {
+                if (busy.current) throw Error("Hentikan proses dahulu");
+                busy.current = true;
+                const token = ++generation.current;
+                try {
+                  await speak(
+                    "Halo, gue ABUD. Suara ini menggunakan model pilihan lo.",
+                    token,
+                    { ...p, muted: false },
+                  );
+                  setNotice("Tes suara selesai.");
+                } finally {
+                  busy.current = false;
+                  setState("idle");
+                }
+              })
+            }
+            busy={working}
+          />
+        )}
+      </main>
+      {(tab === "home" || tab === "chat") && (
+        <div className="composer-area">
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <span className="prompt-symbol">›</span>
+            <input
+              aria-label="Perintah untuk ABUD"
+              placeholder="Ketik perintah untuk ABUD…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={12000}
+              disabled={!api||dictating}
+            />
+            <button
+              type="button"
+              className={"mic-button "+(dictating&&state==="listening"?"recording":"")}
+              aria-label={dictating?"Selesaikan dikte lokal":"Dikte lokal ke draft"}
+              title="Dikte offline ke draft; klik untuk mulai atau selesai. Tidak mengirim otomatis."
+              disabled={!api||screenRec||safetyStatus?.locked||(working&&!handsFree&&!(dictating&&state==="listening"))}
+              onClick={()=>void mic("dictate")}
+            ><FileText size={20}/></button>
+            <button
+              type="button"
+              className={
+                "mic-button " + (state === "listening" ? "recording" : "")
+              }
+              aria-label="Tahan untuk bicara"
+              title="Tahan untuk bicara; hotkey untuk mulai/berhenti"
+              disabled={!api||dictating}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                hold.current = true;
+                void mic("hold");
+              }}
+              onPointerUp={() => {
+                hold.current = false;
+                engine.current!.finishRecording();
+              }}
+              onPointerCancel={() => {
+                hold.current = false;
+                void stop();
+              }}
+              onKeyDown={(e) => {
+                if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                  e.preventDefault();
+                  hold.current = true;
+                  void mic("hold");
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  hold.current = false;
+                  engine.current!.finishRecording();
+                }
+              }}
+            >
+              <Mic size={22} />
+            </button>
+            <i />
+            {working ? (
+              <button
+                type="button"
+                aria-label="Hentikan respons"
+                onClick={() => void stop()}
+              >
+                <Square size={20} />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                aria-label="Kirim pesan"
+                disabled={!api || !text.trim()}
+              >
+                <Send size={22} />
+              </button>
+            )}
+          </form>
+          <div className="composer-caption">
+            <span>
+              <span className="dot" />{" "}
+              {activeProvider ? `AI · ${activeProvider.toUpperCase()} (TERAKHIR)` : "AI · OLLAMA LOCAL / NO API BILLING"}
+            </span>
+            <span>
+              {dictating?"DIKTE LOKAL · TIDAK MENGIRIM OTOMATIS":handsFree
+                ? "JEDA BICARA UNTUK MENGIRIM · STOP UNTUK BERHENTI"
+                : "TAHAN MIC UNTUK BICARA · MAKS. 60 DETIK"}
+            </span>
+          </div>
+        </div>
+      )}
+      {working && tab !== "home" && tab !== "chat" && (
+        <button className="floating-stop" onClick={() => void stop()}>
+          <Square size={16} /> Stop
+        </button>
+      )}
+      {screenRec && <button className="recording-stop" onClick={()=>void recordDesktop()}>● STOP SCREEN RECORDING</button>}
+      {imagePreview&&<ScreenshotViewer key={imagePreview.messageId} src={imagePreview.src} onClose={()=>setImagePreview(null)} onSave={()=>api!.call<boolean>("saveScreenshot",{chatId:imagePreview.chatId,messageId:imagePreview.messageId})}/>}
+      {diagnostics&&<div className="diagnostics-overlay" role="dialog" aria-label="ABUD diagnostics"><section><h2>System Diagnostics</h2><pre>{diagnostics}</pre><button onClick={()=>setDiagnostics("")}>Tutup</button> <button onClick={()=>void navigator.clipboard.writeText(diagnostics).catch(e=>setNotice(String(e)))}>Copy</button></section></div>}
+      <footer className="app-footer">
+        <span>
+          <b>///</b> ABUD OS <i /> PRIVATE WORKSPACE
+        </span>
+        <span>AI BERBASIS INTERNET · KONTROL LOKAL</span>
+      </footer>
+    </div>
+  );
+}
+function SettingsPanel({
+  onPhoneMode,
+  snapshot,
+  onRefresh,
+  onNotice,
+  testVoice,
+  busy,
+}: {
+  onPhoneMode: (enabled: boolean) => void;
+  snapshot: Snapshot;
+  onRefresh: () => Promise<Snapshot | undefined>;
+  onNotice: (s: string) => void;
+  testVoice: () => unknown;
+  busy: boolean;
+}) {
+  const [displays, setDisplays] = useState<
+    { id: string; label: string; width: number; height: number }[]
+  >([]);
+  const [targets, setTargets] = useState<
+    { handle: string; title: string; app: string }[]
+  >([]);
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    void api!
+      .call<typeof displays>("displays")
+      .then(setDisplays)
+      .catch(() => {});
+    void api!
+      .call<{ handle: string } | null>("typingTarget")
+      .then((t) => setTarget(t?.handle ?? ""))
+      .catch(() => {});
+  }, []);
+  const [phone, setPhone] = useState<PhoneStatus | null>(null);
+  const [pairing, setPairing] = useState(false);
+  useEffect(() => {
+    void api!
+      .call<PhoneStatus>("phoneStatus")
+      .then((s) => {
+        setPhone(s);
+        onPhoneMode(s.enabled);
+      })
+      .catch((e) => onNotice(e.message));
+  }, []);
+  const [p, setP] = useState(snapshot.preferences);
+  const [category, setCategory] = useState("overview");
+  const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
+  const [fishKey,setFishKey]=useState("");
+  const [groqKey,setGroqKey]=useState("");
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const field = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
+    setP((s) => ({ ...s, [key]: value }));
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      onNotice(e instanceof Error ? e.message : "Gagal");
+    }
+  };
+  const dirty = JSON.stringify(p) !== JSON.stringify(snapshot.preferences) || !!fishKey || !!groqKey;
+  const save = async () => {
+    if (saveLock.current) throw Error("Pengaturan sedang disimpan.");
+    saveLock.current = true;
+    setSaving(true);
+    try {
+      await api!.call("saveSettings", { preferences: p, fishKey:fishKey||undefined,groqKey:groqKey||undefined });
+      setFishKey("");setGroqKey("");
+      const s = await onRefresh();
+      if(s)setP(s.preferences);
+      onNotice(s?.hotkeyError || "Pengaturan disimpan.");
+    } finally { saveLock.current = false; setSaving(false); }
+  };
+  const categories = [
+    {id:"overview",label:"Overview",icon:LayoutDashboard,description:"Status izin, resource PC, dan akses cepat."},
+    {id:"ai",label:"AI & Model",icon:Cpu,description:"Groq Free, model Ollama opsional, dan konfigurasi memori AI."},
+    {id:"permissions",label:"Tools & Izin",icon:ShieldCheck,description:"Kontrol desktop, layar, browser, dan akses folder."},
+    {id:"voice",label:"Suara & Audio",icon:Mic,description:"Profil Drama 3, STT, mikrofon, dan hands-free."},
+    {id:"skills",label:"Skills & Runtime",icon:Layers,description:"Skill library, Office, dan aplikasi pendukung."},
+    {id:"integrations",label:"Integrations",icon:Globe,description:"OAuth Google Workspace dan layanan Google yang diizinkan."},
+    {id:"mobile",label:"Mobile",icon:Wifi,description:"Pairing perangkat dan transfer file lokal."},
+    {id:"personal",label:"Personalisasi",icon:SlidersHorizontal,description:"Preferensi percakapan dan quiet hours."},
+    {id:"data",label:"Data Lokal",icon:Lock,description:"Pengelolaan riwayat, API key, dan reset pengaturan."},
+  ];
+  const activeCategory = categories.find(c=>c.id===category) ?? categories[0];
+  const permissions = [
+    {key:"enableTools",label:"Tools",description:"Akses tool PC sesuai izin dan konfirmasi.",icon:Command},
+    {key:"computerUse",label:"Computer Use",description:"Buka aplikasi, fokus dan kontrol PC.",icon:Monitor},
+    {key:"webEnabled",label:"Web Intelligence",description:"Pencarian web dan riset sumber publik.",icon:Globe},
+    {key:"enableScreen",label:"Screen",description:"Izinkan pembacaan layar sesuai permintaan.",icon:ActivityIcon},
+  ] as const;
+  return (
+    <div className="settings">
+      <div className="settings-intro workspace-toolbar">
+        <div className="workspace-emblem"><ShieldCheck size={23}/></div>
+        <div className="workspace-title">
+          <h3>Ruang kendali ABUD</h3>
+          <p>Kelola kemampuan, provider, dan resource PC dalam satu workspace.</p>
+        </div>
+        <div className="workspace-save">
+          <span role="status" className={dirty?"pending":"saved"}>{saving?"Menyimpan…":dirty?"Perubahan belum disimpan":"Pengaturan tersimpan"}</span>
+          <button className="primary" disabled={busy || saving || !dirty} onClick={() => void run(save)}><Check size={16}/> Simpan pengaturan</button>
+        </div>
+      </div>
+      <nav className="workspace-tabs" aria-label="Kategori pengaturan">
+        {categories.map(({id,label,icon:Icon})=><button key={id} type="button" aria-pressed={category===id} className={category===id?"selected":""} onClick={()=>setCategory(id)}><Icon size={17}/>{label}</button>)}
+      </nav>
+      <div className="workspace-section-heading"><h2>{activeCategory.label}</h2><p>{activeCategory.description}</p></div>
+      {!snapshot.secureStorage && (
+        <div className="notice">
+          Penyimpanan rahasia OS tidak tersedia. Penyimpanan API key diblokir.
+        </div>
+      )}
+      {snapshot.hotkeyError && (
+        <div className="notice">{snapshot.hotkeyError}</div>
+      )}
+      {category==="integrations" && api && <GoogleWorkspacePanel api={api}/>}
+      <fieldset className="workspace-form" disabled={saving}>
+      <div className="settings-grid workspace-overview" hidden={category!=="overview"}>
+        <Panel title="Izin utama" tag="CONTROL">
+          <div className="fields workspace-permissions">
+            <p className="help">Aktifkan sesuai kebutuhan, lalu klik Simpan pengaturan. Status aktif berasal dari pengaturan tersimpan.</p>
+            {permissions.map(({key,label,description,icon:Icon})=><label className="workspace-permission" key={key}>
+              <span className="workspace-permission-icon"><Icon size={19}/></span>
+              <span className="workspace-permission-copy"><strong>{label}</strong><small>{description}</small><small className={snapshot.preferences[key]?"enabled":"disabled"}>Tersimpan: {snapshot.preferences[key]?"ON":"OFF"}{p[key]!==snapshot.preferences[key]?" · belum disimpan":""}</small></span>
+              <input className="workspace-switch" type="checkbox" role="switch" aria-label={label} checked={p[key]} onChange={e=>field(key,e.target.checked)}/>
+            </label>)}
+          </div>
+        </Panel>
+        <Panel title="AI Provider" tag="CONFIG">
+          <div className="fields workspace-provider">
+            <div className="workspace-provider-row"><Cpu size={21}/><div><strong>Groq Free Chat</strong><p>{snapshot.preferences.groqFreeChat?"Diizinkan":"Nonaktif"} · {snapshot.hasGroqKey?"Key tersimpan":"Key belum tersedia"}</p></div></div>
+            <div className="workspace-provider-row"><Layers size={21}/><div><strong>Ollama lokal</strong><p>Opsional untuk chat; diperlukan untuk fitur AI lokal tertentu. Status koneksi belum diperiksa di sini.</p></div></div>
+            <div className="workspace-provider-row"><ShieldCheck size={21}/><div><strong>Routing readiness</strong><p>{snapshot.preferences.groqFreeChat&&snapshot.preferences.groqSemanticIntent&&snapshot.hasGroqKey&&snapshot.preferences.enableTools?"Semantic: siap konfigurasi":"Semantic: periksa izin Groq, key dan Tools"} · {snapshot.preferences.groqPublicResearch&&snapshot.preferences.webEnabled?"Riset publik diizinkan":"Riset publik belum diizinkan"}</p><small>Konfigurasi saja, bukan tes koneksi. Ketik /uat diagnose di chat untuk rincian.</small></div></div>
+            <button onClick={()=>setCategory("ai")}>Kelola provider <ChevronRight size={16}/></button>
+            <button onClick={()=>setCategory("voice")}>Kelola suara & API key <ChevronRight size={16}/></button>
+          </div>
+        </Panel>
+      </div>
+      <SkillsPanel
+        category={category}
+        api={api!}
+        p={p}
+        setP={setP}
+        save={save}
+        onNotice={onNotice}
+      />
+      <div className="settings-grid workspace-settings-grid" hidden={category==="overview"||category==="skills"}>
+        <div className="workspace-group" hidden={category!=="ai"}><Panel title="INTELLIGENCE / NO API BILLING"><div className="fields">
+        <p className="help">Ollama tetap tersedia tanpa API. Groq chat opsional untuk percakapan biasa; file, layar, background dan auto-recall lintas sesi tetap lokal. Jan proxy, Tavily dan Meetily Pro tetap dinonaktifkan.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.groqFreeChat} onChange={e=>field("groqFreeChat",e.target.checked)}/> Groq Chat cepat (Free tier)</label>
+        <p className="help">GPT-OSS 20B · kuota dipantau dari respons · gunakan Groq API key lama di Voice / Original & Free. Konfirmasi akun Free tier tanpa pembayaran. Auto-recall lintas sesi hanya untuk chat lokal; semantic routing tetap tersedia dengan izin terpisah.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.localFallback} onChange={e=>field("localFallback",e.target.checked)}/> Izinkan fallback chat ke Ollama lokal</label>
+        <p className="help">Matikan jika ingin memakai Groq dan tool langsung tanpa mencoba Ollama saat chat gagal. Tindakan privat yang khusus lokal tetap membutuhkan runtime lokal.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.groqSemanticIntent} onChange={e=>field("groqSemanticIntent",e.target.checked)}/> Groq Free — pahami maksud perintah</label>
+        <p className="help">Opsional: kirim ucapan/teks saat ini yang belum dikenali ke Groq untuk memilih tindakan rutin terdaftar. Tidak mengirim riwayat, file, layar atau clipboard. Auto-recall tidak memblokir routing ini. Hindari informasi privat. Memakai kuota Groq Free; tidak ada top-up otomatis.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.groqPublicResearch} onChange={e=>field("groqPublicResearch",e.target.checked)}/> Groq Free — analisis artikel publik</label>
+        <p className="help">Opsional: saat Groq Free Chat dan Web aktif, izinkan topik riset publik serta cuplikan artikel publik dikirim ke Groq. Tidak mengirim riwayat chat, file, layar, memori atau clipboard. Gunakan akun Free tier tanpa pembayaran; tidak ada top-up atau upgrade otomatis.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.webEnabled} onChange={e=>field("webEnabled",e.target.checked)}/> Web Intelligence (cuaca online dan riset sumber publik)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.autoRecallLocal} onChange={e=>field("autoRecallLocal",e.target.checked)}/> Ingat konteks sesi lain otomatis (desktop)</label>
+        <label>Model embedding Ollama lokal (opsional)<input value={p.memoryEmbeddingModel} placeholder="bge-m3" onChange={e=>field("memoryEmbeddingModel",e.target.value)}/></label>
+        <p className="help">Jika model embedding tidak terverifikasi, gunakan pencarian kata kunci lokal.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.computerUse} onChange={e=>field("computerUse",e.target.checked)}/> Computer Use (klik/fokus memerlukan konfirmasi)</label>
+        </div></Panel></div>
+        <div className="workspace-group" hidden={category!=="voice"}><Panel title="VOICE / ORIGINAL & FREE"><div className="fields">
+        <label className="checkbox"><input type="checkbox" checked={p.fishFreeVoice} onChange={e=>field("fishFreeVoice",e.target.checked)}/> Fish Audio</label>
+        <label>Profil suara<select value={p.fishVoiceProfile==="original"?"original":"free"} onChange={e=>field("fishVoiceProfile",e.target.value as Preferences["fishVoiceProfile"])}><option value="original">Original · Drama 3 (kredit akun)</option><option value="free">Free · S2.1 Pro Free</option></select></label>
+        <p className="help">Voice ID lama tetap digunakan. Original memakai kredit akun; matikan auto-recharge di Fish Audio. ABUD tidak melakukan top-up atau mengganti engine otomatis saat gagal.</p>
+        <label>Voice ID Fish Audio<input value={p.voiceId} onChange={e=>field("voiceId",e.target.value)} placeholder="Voice ID pilihan lama"/></label>
+        <label>Fish API key<input type="password" autoComplete="off" value={fishKey} onChange={e=>setFishKey(e.target.value)} placeholder={snapshot.hasFishKey?"Key lama tersimpan":"Masukkan API key Fish"}/></label>
+        <label className="checkbox"><input type="checkbox" checked={p.groqFreeStt} onChange={e=>field("groqFreeStt",e.target.checked)}/> Groq Whisper (akun Free tier)</label>
+        <label>Groq API key<input type="password" autoComplete="off" value={groqKey} onChange={e=>setGroqKey(e.target.value)} placeholder={snapshot.hasGroqKey?"Key lama tersimpan":"Masukkan key Free tier"}/></label>
+        <label>Model Whisper<select value={p.sttModel} onChange={e=>field("sttModel",e.target.value as Preferences["sttModel"])}><option value="whisper-large-v3">Whisper Large V3</option><option value="whisper-large-v3-turbo">Whisper Large V3 Turbo</option></select></label>
+        <p className="help">Jika Groq gagal atau kuota habis, coba Faster Whisper lokal. ABUD tidak bisa mengecek tier akun Groq; jangan gunakan key akun berbayar. Nonaktifkan Fish untuk suara Windows offline.</p>
+        <label>Bahasa ucapan<select value={p.sttLanguage} onChange={e=>field("sttLanguage",e.target.value as Preferences["sttLanguage"])}><option value="auto">Otomatis / multibahasa</option><option value="id">Indonesia</option><option value="en">English</option><option value="ar">العربية</option></select></label>
+        <button disabled={busy} onClick={()=>{if(fishKey||groqKey||JSON.stringify(p)!==JSON.stringify(snapshot.preferences)){onNotice("Simpan pengaturan dahulu.");return;}testVoice();}}><Volume2 size={15}/> Tes suara ABUD</button>
+        </div></Panel></div>
+        <div className="workspace-group" hidden={category!=="permissions"}><Panel title="LAYAR & KONTROL PC">
+          <div className="fields">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.enableScreen}
+                onChange={(e) => field("enableScreen", e.target.checked)}
+              />
+              Baca layar saat tugas membutuhkan
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.inspectAfterSearch}
+                onChange={(e) => field("inspectAfterSearch", e.target.checked)}
+              />
+              Otomatis cek layar setelah pencarian
+            </label>
+            <label>
+              Monitor untuk dibaca
+              <select
+                value={p.screenDisplay}
+                onChange={(e) => field("screenDisplay", e.target.value)}
+              >
+                <option value="">Monitor utama</option>
+                {displays.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label} · {d.width}×{d.height}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="help">Analisis layar membutuhkan model vision Ollama lokal yang diatur pada Skill & Model Lokal. Screenshot hanya saat diminta. Gambar atau deskripsi dapat masuk riwayat lokal.</p>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.enableTyping}
+                onChange={(e) => field("enableTyping", e.target.checked)}
+              />
+              Izinkan mengetik atas perintah lo
+            </label>
+            <button
+              disabled={busy}
+              onClick={() =>
+                void run(async () =>
+                  setTargets(await api!.call<typeof targets>("typingTargets")),
+                )
+              }
+            >
+              Muat jendela Chrome / Notepad
+            </button>
+            <label>
+              Jendela tujuan pengetikan
+              <select
+                value={target}
+                onChange={(e) =>
+                  void run(async () => {
+                    const t = await api!.call<{ handle: string } | null>(
+                      "selectTypingTarget",
+                      e.target.value,
+                    );
+                    setTarget(t?.handle ?? "");
+                  })
+                }
+              >
+                <option value="">Belum dipilih / cabut target</option>
+                {target && !targets.some((t) => t.handle === target) && (
+                  <option value={target}>
+                    Target sesi ini · muat daftar untuk detail
+                  </option>
+                )}
+                {targets.map((t) => (
+                  <option key={t.handle} value={t.handle}>
+                    {t.app} · {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="help">
+              Klik kolom tujuan di jendela terpilih sebelum memberi perintah.
+              Teks satu baris, tanpa Enter/Tab dan tanpa mengirim form. Target
+              harus dipilih ulang setelah restart. Pencarian YouTube/Google
+              tidak perlu memilih target: ABUD langsung membuka hasil di Chrome.
+            </p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="mobile"}><Panel title="MOBILE COMPANION / SATU WI-FI">
+          <div className="fields">
+            <p className="help">
+              Aktifkan ABUD di Chrome Android atau Safari iPhone/iPad. Suara PC dijeda
+              selama mode ini aktif. Pilih Chat saja atau Chat + Dashboard saat pairing. Koneksi berhenti saat ABUD ditutup; gunakan
+              minimize, jangan keluar.
+            </p>
+            <button
+              disabled={pairing || (busy && !phone?.enabled)}
+              onClick={() =>
+                void run(async () => {
+                  setPairing(true);
+                  try {
+                    const s = await api!.call<PhoneStatus>(
+                      phone?.enabled ? "phoneStop" : "phoneStart",
+                    );
+                    setPhone(s);
+                    onPhoneMode(s.enabled);
+                  } finally {
+                    setPairing(false);
+                  }
+                })
+              }
+            >
+              {pairing
+                ? "Menyiapkan sertifikat…"
+                : phone?.enabled
+                  ? "Matikan pairing & cabut akses"
+                  : "Aktifkan pairing HP"}
+            </button>
+            {phone?.enabled && (
+              <>
+                <div><button onClick={()=>void run(async()=>{const result=await api!.call<{name:string;size:number}|null>("mobileShare");if(result)window.alert("Dibagikan ke HP: "+result.name);})}>Bagikan satu file ke HP</button> <button onClick={()=>void run(async()=>{await api!.call("mobileUnshare");window.alert("Akses file dicabut.");})}>Cabut akses file</button></div>
+                <div><button onClick={()=>void run(async()=>{const until=await api!.call<number|null>("mobileReceiveArm");if(until)window.alert("Terima satu file sampai "+new Date(until).toLocaleTimeString());})}>Izinkan terima satu file</button> <button onClick={()=>void run(async()=>{const result=await api!.call<{name:string;size:number}|null>("mobileReceiveSave");if(result)window.alert("File disimpan: "+result.name);})}>Simpan file dari HP</button> <button onClick={()=>void run(async()=>{await api!.call("mobileReceiveDiscard");window.alert("Izin dan file menunggu dibuang.");})}>Batalkan penerimaan</button></div>
+                <p className="help">Hanya mode Chat + Dashboard. Maksimal 8 MiB per file, berlaku 5 menit. File dari HP menunggu di RAM sampai disimpan secara manual; file yang sudah diunduh tidak dapat ditarik kembali.</p>
+                <label>
+                  1. Unduh sertifikat dari jaringan pribadi
+                  {phone.certificateUrls.map((url) => (
+                    <input key={url} readOnly value={url} />
+                  ))}
+                </label>
+                <p className="help">
+                  Pasang profil ABUD di Pengaturan iPhone → Umum → VPN &
+                  Manajemen Perangkat. Aktifkan kepercayaan di Umum → Mengenai →
+                  Pengaturan Kepercayaan Sertifikat. Cocokkan SHA-256 di detail
+                  sertifikat sebelum mempercayainya.
+                </p>
+                <p className="help">
+                  Android: Pengaturan → Keamanan dan privasi → Enkripsi &
+                  kredensial → Instal sertifikat → Sertifikat CA. Nama menu
+                  berbeda menurut merek. Verifikasi sidik jari terlebih dahulu.
+                  Buka Chrome setelah sertifikat dipercaya. Jangan abaikan
+                  peringatan HTTPS.
+                </p>
+                <label>
+                  Sidik jari sertifikat
+                  <textarea readOnly value={phone.fingerprint} rows={3} />
+                </label>
+                <label>
+                  2. Buka alamat HTTPS
+                  {phone.urls.map((url) => (
+                    <input key={url} readOnly value={url} />
+                  ))}
+                </label>
+                <label>
+                  3. Salin kode pairing ke HP
+                  <input readOnly value={phone.token} />
+                </label>
+                <p className="help">
+                  Pilih alamat adaptor Wi-Fi jika ada beberapa. Panduan lengkap
+                  ada di PANDUAN_MOBILE.md dalam patch. Kode hanya berlaku
+                  selama sesi ini. Hanya tindakan PC yang diizinkan di aplikasi
+                  yang tersedia.
+                </p>
+              </>
+            )}
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="personal"}><Panel title="MEMORI PREFERENSI">
+          <div className="fields">
+            <label>
+              Panggilan lo
+              <input
+                maxLength={60}
+                value={p.nickname}
+                onChange={(e) => field("nickname", e.target.value)}
+              />
+            </label>
+            <label>
+              Gaya ngobrol
+              <select
+                value={p.conversationStyle}
+                onChange={(e) =>
+                  field(
+                    "conversationStyle",
+                    e.target.value as Preferences["conversationStyle"],
+                  )
+                }
+              >
+                <option value="casual">Santai</option>
+                <option value="formal">Formal</option>
+              </select>
+            </label>
+            <label>
+              Panjang respons
+              <select
+                value={p.responseLength}
+                onChange={(e) =>
+                  field(
+                    "responseLength",
+                    e.target.value as Preferences["responseLength"],
+                  )
+                }
+              >
+                <option value="short">Singkat</option>
+                <option value="balanced">Secukupnya</option>
+                <option value="detailed">Rinci</option>
+              </select>
+            </label>
+            <button
+              onClick={() => {
+                field("nickname", "");
+                field("conversationStyle", "casual");
+                field("responseLength", "short");
+                onNotice(
+                  "Memori dikosongkan di formulir. Klik Simpan pengaturan untuk menerapkan.",
+                );
+              }}
+            >
+              Kosongkan memori preferensi
+            </button>
+            <p className="help">
+              Tersimpan lintas percakapan dan restart. Preferensi dikirim
+              sebagai konteks ke Ollama lokal. Tidak mengambil fakta pribadi dari chat
+              secara otomatis.
+            </p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="personal"}><Panel title="QUIET HOURS · LOCAL">
+          <div className="fields">
+            <label className="checkbox"><input type="checkbox" checked={p.quietHours} onChange={e=>field("quietHours",e.target.checked)}/> Tahan notifikasi tugas dan sapaan otomatis</label>
+            <label>Mulai<input type="time" required value={p.quietStart} onChange={e=>{if(e.target.value)field("quietStart",e.target.value);}} disabled={!p.quietHours}/></label>
+            <label>Selesai<input type="time" required value={p.quietEnd} onChange={e=>{if(e.target.value)field("quietEnd",e.target.value);}} disabled={!p.quietHours}/></label>
+            <p className="help">Waktu lokal PC, bisa melewati tengah malam. Jam sama berarti tidak aktif. Tugas tetap bekerja dan hasil tetap tersimpan; notifikasi yang ditahan tidak diputar ulang. Alarm dan meeting yang dijadwalkan langsung tetap aktif. Klik Simpan pengaturan.</p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="voice"}><Panel title="PERCAKAPAN HANDS-FREE">
+          <div className="fields">
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.handsFreeOnStart}
+                onChange={(e) => field("handsFreeOnStart", e.target.checked)}
+              />
+              Langsung mendengarkan saat ABUD dibuka
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.greetOnStart}
+                onChange={(e) => field("greetOnStart", e.target.checked)}
+              />
+              Sapa saat aplikasi dibuka
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.bargeIn}
+                onChange={(e) => field("bargeIn", e.target.checked)}
+              />
+              Interupsi suara saat ABUD berbicara (eksperimental)
+            </label>
+            <p className="help">
+              Gunakan headset. Pembatalan gema aktif, tetapi speaker keras atau
+              suara sekitar dapat memotong respons. ABUD menyaring transkripsi
+              yang cocok dengan ucapan yang baru diputar. Matikan opsi ini jika
+              ABUD sering terpotong sendiri.
+            </p>
+            <label>
+              Jeda akhir ucapan · {(p.silenceMs / 1000).toFixed(2)} detik
+              <input
+                type="range"
+                min="650"
+                max="2500"
+                step="50"
+                value={p.silenceMs}
+                onChange={(e) => field("silenceMs", +e.target.value)}
+              />
+            </label>
+            <label>
+              Ambang suara · {p.voiceThreshold.toFixed(3)}
+              <input
+                type="range"
+                min="0.005"
+                max="0.08"
+                step="0.001"
+                value={p.voiceThreshold}
+                onChange={(e) => field("voiceThreshold", +e.target.value)}
+              />
+            </label>
+            <p className="help">
+              Turunkan ambang jika suara pelan tidak terdeteksi; naikkan jika
+              suara kipas memicu rekaman. Tambah jeda jika kalimat terpotong.
+              Mikrofon ditutup saat memproses ucapan, masuk Settings, dan
+              aplikasi disembunyikan. Jika interupsi aktif, mikrofon dibuka saat
+              pemutaran suara. Ini bukan wake word: percakapan orang lain di
+              dekat mikrofon juga bisa tertangkap.
+            </p>
+            <label>
+              Kosakata transkripsi (nama / istilah khusus; juga untuk dikte lokal)
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={p.sttVocabulary}
+                onChange={(e) => field("sttVocabulary", e.target.value)}
+              />
+            </label>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="voice"}><Panel title="AUDIO & HOTKEY">
+          <div className="fields">
+            <button
+              onClick={() =>
+                void run(async () => {
+                  const s = await navigator.mediaDevices.getUserMedia({
+                    audio: true,
+                  });
+                  s.getTracks().forEach((t) => t.stop());
+                  setDevices(await navigator.mediaDevices.enumerateDevices());
+                })
+              }
+            >
+              <Mic size={15} /> Izinkan mikrofon & muat perangkat
+            </button>
+            <label>
+              Mikrofon
+              <select
+                value={p.inputDevice}
+                onChange={(e) => field("inputDevice", e.target.value)}
+              >
+                <option value="">Default sistem</option>
+                {devices
+                  .filter((d) => d.kind === "audioinput")
+                  .map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label || d.deviceId}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Speaker
+              <select
+                value={p.outputDevice}
+                onChange={(e) => field("outputDevice", e.target.value)}
+              >
+                <option value="">Default sistem</option>
+                {devices
+                  .filter((d) => d.kind === "audiooutput")
+                  .map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label || d.deviceId}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Hotkey global (tekan untuk mulai/berhenti)
+              <input
+                value={p.hotkey}
+                placeholder="Kosongkan untuk menonaktifkan"
+                onChange={(e) => field("hotkey", e.target.value)}
+              />
+            </label>
+            <label>
+              Volume ABUD · {Math.round(p.volume * 100)}%
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={p.volume}
+                onChange={(e) => field("volume", +e.target.value)}
+              />
+            </label>
+            {(["muted", "autoRead"] as const).map((k) => (
+              <label className="checkbox" key={k}>
+                <input
+                  type="checkbox"
+                  checked={p[k]}
+                  onChange={(e) => field(k, e.target.checked)}
+                />
+                {k === "muted" ? "Mute suara ABUD" : "Bacakan respons otomatis"}
+              </label>
+            ))}
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="permissions"}><Panel title="DESKTOP & IZIN">
+          <div className="fields">
+            {(
+              [
+                "reducedMotion",
+                "startWithWindows",
+                "minimizeToTray",
+                "enableTools",
+              ] as const
+            ).map((k, i) => (
+              <label className="checkbox" key={k}>
+                <input
+                  type="checkbox"
+                  checked={p[k]}
+                  onChange={(e) => field(k, e.target.checked)}
+                />
+                {
+                  [
+                    "Kurangi animasi",
+                    "Mulai bersama Windows (aplikasi terpasang)",
+                    "Tutup jendela ke system tray",
+                    "Izinkan tool PC melalui AI",
+                  ][i]
+                }
+              </label>
+            ))}
+            <p className="help">
+              Aplikasi terdaftar dapat dibuka sesuai izin dan konfirmasi. Tidak ada akses shell bebas. Volume sistem Windows belum didukung.
+            </p>
+            <button
+              onClick={() =>
+                void run(async () => {
+                  await api!.call("addFolder");
+                  await onRefresh();
+                })
+              }
+            >
+              <Folder size={15} /> Izinkan folder…
+            </button>
+            {snapshot.folders.map((f) => (
+              <div className="folder-item" key={f.id}>
+                <span>{f.label}</span>
+                <button
+                  aria-label="Cabut izin folder"
+                  onClick={() =>
+                    void run(async () => {
+                      await api!.call("removeFolder", f.id);
+                      await onRefresh();
+                    })
+                  }
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+            <p className="help">
+              Akses folder dan aplikasi dibatasi oleh izin. Integrasi musik dan smart home tidak tersedia di sini.
+            </p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="data"}><Panel title="DATA LOKAL" className="data-panel">
+          <div className="data-actions">
+            <button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api!.call("clearHistory");
+                  await onRefresh();
+                })
+              }
+            >
+              Hapus seluruh riwayat…
+            </button>
+            <button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await api!.call("clearKeys");
+                  await onRefresh();
+                })
+              }
+            >
+              Hapus API key…
+            </button>
+            <button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const s = await api!.call<Snapshot>("resetSettings");
+                  setP(s.preferences);
+                  await onRefresh();
+                })
+              }
+            >
+              Reset pengaturan…
+            </button>
+          </div>
+          <p className="help">
+            Chat dan transkripsi dapat memakai Groq, dan suara dapat memakai Fish sesuai konfigurasi. Riwayat lokal tidak dienkripsi. Browser, Calendar dan cuaca mengakses jaringan bila digunakan. Hapus riwayat tidak menghapus catatan.
+          </p>
+        </Panel></div>
+      </div>
+      </fieldset>
+    </div>
+  );
+}

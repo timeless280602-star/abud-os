@@ -1,0 +1,9 @@
+# ABUD — Autonomous Workflow Builder Phase 1
+
+Explicit desktop commands, Tools enabled, phone pairing off. No model inference, new permissions or API fees for execution. Enter `/workflow` for syntax. `/workflow focus 25` or `Bud, mulai workflow fokus 25 menit` creates a plan for a RAM snapshot, a local focus note, and a 25-minute timer. Custom example: `/workflow run resources; note Rencana|Baca dokumen; timer 15|Cek hasil`.
+
+1–6 steps, timers 1–180 minutes. Only resources, note and timer. Semicolon and pipe delimit steps and fields. Review exact parameters in the native confirmation dialog; Cancel is default. Commands and notes are stored like ordinary local conversation and notes; do not put credentials or sensitive content in them. Resource snapshot stays in the local result dialog. No arbitrary shell, app clicks, external actions, AI-generated plans, scheduled workflow, persistence/resume or background execution. Voice commands depend on existing speech recognition and confirmation is still via the desktop dialog.
+
+Execution is serial. Check current permission and cancellation before and after every step; no automatic retries. Stop on failure or unverified result. A completed action may remain even on later failure; use `/undo` for eligible notes/timers individually and inspect existing state before retrying. Emergency Stop cancels execution and clears undo history according to existing policy; it does not roll back all workflow changes. Verified means the existing local action returned successfully and its created object is present in the local store/scheduler, not a guarantee of timer notification while ABUD is closed. No changes to Groq, Fish Audio or provider settings.
+
+Verification: `node scripts/workflow-test.cjs`, `npm test -- --dir tests`, `npm run build`, `npm run dist:portable`. Windows native dialogs and timers require manual UAT. Apply through ABUD Updater only after Context Awareness succeeds.

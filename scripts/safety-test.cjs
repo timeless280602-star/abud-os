@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {SafetySession,allowedWhileLocked,localBudget}=require('../electron/safety.ts');
+const {GoogleCalendar}=require('../electron/calendar.ts');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'abud-safety-'));let count=0;const test=async(name,fn)=>{await fn();console.log('PASS',name);count++;};
+(async()=>{try{
+ const file=path.join(dir,'safety.json');let s;
+ await test('first launch unlocked',()=>{s=new SafetySession(file);assert.equal(s.locked,false);assert.equal(s.view().unclean,false);});
+ let token=s.token();
+ await test('emergency invalidates capture epoch',()=>{s.lock('test');assert.equal(s.locked,true);assert.equal(s.valid(token),false);assert.throws(()=>s.assert(token));});
+ await test('locked actions denied by allowlist',()=>{for(const m of ['chat','phoneStart','meetingVoiceCapture','taskPauseAll','calendarCreate','action','transcribe','wakeStart','saveSettings','mobileFile','constructor'])assert.equal(allowedWhileLocked(m),false);for(const m of ['emergencyResume','diagnostics','emergencyStop','metrics','phoneStop','alarmStop'])assert.equal(allowedWhileLocked(m),true);});
+ await test('clean shutdown preserves emergency lock',()=>{s.close();s=new SafetySession(file);assert.equal(s.locked,true);assert.equal(s.view().unclean,false);});
+ token=s.token();await test('resume does not revive stale grant',()=>{s.resume();assert.equal(s.locked,false);assert.equal(s.valid(token),false);s.assert();});
+ await test('crash locks next launch',()=>{s=new SafetySession(file);assert.equal(s.locked,true);assert.equal(s.view().unclean,true);});
+ await test('clean restart after explicit resume',()=>{s.resume();s.close();s=new SafetySession(file);assert.equal(s.locked,false);s.close();});
+ await test('invalid session file fails closed',()=>{fs.writeFileSync(file,'broken');s=new SafetySession(file);assert.equal(s.locked,true);s.close();});
+ await test('resume persistence failure keeps lock',()=>{fs.mkdirSync(file+'.tmp');assert.throws(()=>s.resume());assert.equal(s.locked,true);fs.rmdirSync(file+'.tmp');});
+ await test('critical RAM denies local inference',()=>{for(const n of [0,1.49*2**30,NaN,Infinity])assert.equal(localBudget(n).allowed,false);});
+ await test('RAM pressure lowers token budget',()=>{assert.deepEqual(localBudget(1.5*2**30),{allowed:true,maxTokens:1024});assert.equal(localBudget(3.99*2**30).maxTokens,1024);assert.equal(localBudget(4*2**30).maxTokens,4096);});
+ await test('cancelled calendar requests never start',async()=>{let calls=0;const c=new GoogleCalendar(path.join(dir,'vault'),{available:()=>true,encrypt:s=>Buffer.from(s),decrypt:b=>b.toString()},async()=>{calls++;},async()=>{calls++;throw Error('unexpected');});const a=new AbortController();a.abort();await assert.rejects(c.connect('{}',a.signal));await assert.rejects(c.create({},a.signal));assert.equal(calls,0);});
+ await test('OAuth callback wait cancels and clears busy',async()=>{const a=new AbortController();const c=new GoogleCalendar(path.join(dir,'vault'),{available:()=>true,encrypt:s=>Buffer.from(s),decrypt:b=>b.toString()},async()=>{a.abort();},async()=>{throw Error('unexpected');});await assert.rejects(c.connect(JSON.stringify({installed:{client_id:'test.apps.googleusercontent.com',client_secret:'fake'}}),a.signal),/dibatalkan/);assert.equal(c.status().busy,false);});
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}console.log(`${count}/${count} PASS`);})().catch(e=>{console.error(e);process.exitCode=1;});

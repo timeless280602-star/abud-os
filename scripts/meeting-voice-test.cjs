@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {meetingIntent,meetingReply,MeetingVoiceGate}=require('../shared/meeting-voice.ts');
+const {MeetingLauncher}=require('../electron/meeting-companion.ts');
+(async()=>{let n=0;const test=async(name,fn)=>{await fn();n++;console.log('PASS',name);};let now=1000000;const gate=new MeetingVoiceGate(()=>now);
+await test('Indonesian voice commands exact',()=>{for(const s of ['Bud, join meeting','gabung ke meeting sekarang','ABUD ikut meeting'])assert.equal(meetingIntent(s),'join');for(const s of ['mulai observasi','Bud mulai notulen meeting','catat meeting sekarang'])assert.equal(meetingIntent(s),'observe');});
+await test('no incidental intent',()=>{for(const s of ['jangan join meeting','kenapa join meeting','join meeting dan hapus file','oke'])assert.equal(meetingIntent(s),null);});
+await test('accept clear replies',()=>{for(const s of ['oke','Setuju.','OK, Bud!','ya setuju','iya','izinkan'])assert.equal(meetingReply(s),'yes');});
+await test('negative and ambiguous never approve',()=>{for(const s of ['tidak setuju','batal','oke tapi jangan','oke tidak','setuju kalau semua izin','oke hapus data'])assert.notEqual(meetingReply(s),'yes');});
+await test('no pending consent',()=>{assert.equal(gate.answer('oke','a'),null);});
+await test('one-shot consent',()=>{gate.issue('join','a');assert.equal(gate.answer('oke','a'),'join');assert.equal(gate.answer('oke','a'),null);});
+await test('separate observation consent',()=>{gate.issue('join','a');assert.equal(gate.answer('oke','a'),'join');assert.equal(gate.answer('oke','a'),null);gate.issue('observe','a');assert.equal(gate.answer('setuju','a'),'observe');});
+await test('expired consent',()=>{gate.issue('observe','a');now+=45001;assert.equal(gate.answer('oke','a'),null);});
+await test('meeting change invalidates consent',()=>{gate.issue('join','a');assert.equal(gate.answer('oke','b'),null);});
+await test('cancellation and ambiguous consume grant',()=>{gate.issue('join','a');gate.cancel();assert.equal(gate.answer('oke','a'),null);gate.issue('observe','a');assert.equal(gate.answer('mungkin','a'),null);assert.equal(gate.answer('oke','a'),null);});
+await test('voice target only recently opened',async()=>{const q=new MeetingLauncher(async()=>{},()=>now);q.arm({id:'a',title:'meet',start:new Date(now+1000).toISOString(),meetUrl:'https://meet.google.com/abc-defg-hij'});assert.equal(q.voiceTarget(),null);now+=1000;await q.tick(false);assert.equal(q.voiceTarget().id,'a');now+=15*60000+1;assert.equal(q.voiceTarget(),null);});
+console.log(`${n}/${n} PASS`);})().catch(e=>{console.error(e);process.exitCode=1;});

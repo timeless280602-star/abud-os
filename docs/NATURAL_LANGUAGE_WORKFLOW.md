@@ -1,0 +1,5 @@
+# Natural Language Workflow Planning (RC1 preview)
+
+`Bud, rencanakan workflow cek RAM, lalu pasang timer 25 menit` or `/workflow plan cek RAM; buat catatan "Riset" berisi "Baca dokumentasi"; pasang timer 15 menit "Review"`.
+
+The exact simple grammar runs without inference. Other explicitly requested plans can use one optional, confirmed Ollama-local call, without tools, history, memory, or cloud. The installed model must fit local RAM, and no model is automatically downloaded. Invalid or unsupported output is rejected. The model may misunderstand the request: inspect the original request and proposed steps in the second, execution confirmation dialog. No approval means no actions. All plans reuse the existing executor with per-step verification, emergency stop, permission checks and individual undo where supported. No automatic rollback, conditional branches, external apps, shell, scheduling or arbitrary tools. A plan is session/turn-only; the request follows normal chat history persistence. Do not include credentials or sensitive information. The parser/validator is an independent implementation inspired by OpenJarvis, not a copy of its code.

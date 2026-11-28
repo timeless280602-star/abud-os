@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
+const {knowledgeCommand,validateKnowledgeQuery,searchKnowledge,knowledgeReport}=require('../electron/knowledge-graph.ts');
+let count=0;const check=(n,f)=>{f();count++;console.log('PASS',n)};
+const note=(id,title,body='')=>({id,title,body,at:'2026-11-28'});
+const rows=[note('1','Streaming OBS','Bitrate audio Discord'),note('2','Checklist gaming','OBS bitrate internet'),note('3','Jadwal meeting','Kalender pagi'),note('4','Audio recording','Discord microphone')];
+check('explicit natural and slash commands',()=>{assert.deepEqual(knowledgeCommand('Bud, cari catatan terkait OBS'),{kind:'search',query:'OBS'});assert.deepEqual(knowledgeCommand('/knowledge search OBS'),{kind:'search',query:'OBS'});assert.equal(knowledgeCommand('/knowledge help').kind,'help');assert.equal(knowledgeCommand('/knowledge wrong').kind,'invalid');assert.equal(knowledgeCommand('tolong ringkas catatan'),undefined)});
+check('query validation',()=>{for(const q of ['','yang dan','x'.repeat(121),'password: abc','a\u0000bc'])assert.throws(()=>validateKnowledgeQuery(q))});
+check('title weighted ranking',()=>{const r=searchKnowledge(rows,'OBS');assert.deepEqual(r.matches.map(x=>x.title),['Streaming OBS','Checklist gaming'])});
+check('related lexical edges with evidence',()=>{const m=searchKnowledge(rows,'streaming').matches[0];assert.deepEqual(m.related,[{title:'Checklist gaming',shared:['obs','bitrate']},{title:'Audio recording',shared:['audio','discord']}]);assert.deepEqual(m.matched,['streaming'])});
+check('unrelated note excluded and no false matches',()=>{assert.equal(searchKnowledge(rows,'kapal').matches.length,0);assert.match(knowledgeReport(searchKnowledge(rows,'kapal')),/Tidak ada catatan/)});
+check('Unicode normalization',()=>{assert.equal(searchKnowledge([note('1','Ｐｒｏｙｅｋ Café')],'proyek café').matches.length,1)});
+check('sensitive and oversized notes excluded',()=>{const r=searchKnowledge([note('1','OBS','password: abc'),note('2','OBS','a'.repeat(4001)),note('3','OBS\u202e'),note('4','OBS','normal')],'OBS');assert.equal(r.skipped,3);assert.equal(r.matches.length,1)});
+check('bounded notes and matches',()=>{const r=searchKnowledge(Array.from({length:205},(_,i)=>note(String(i),'OBS','bitrate')),'OBS');assert.equal(r.scanned,200);assert.equal(r.limited,true);assert.equal(r.matches.length,5);assert.ok(r.matches.every(m=>m.related.length===2))});
+check('duplicate IDs and invalid notes',()=>{const r=searchKnowledge([rows[0],rows[0],null,{id:'bad'}],'OBS');assert.equal(r.indexed,1);assert.equal(r.skipped,3)});
+check('read-only and no full note exposure',()=>{const before=JSON.stringify(rows);const r=knowledgeReport(searchKnowledge(rows,'OBS'));assert.equal(JSON.stringify(rows),before);assert.ok(!r.includes(rows[0].body));assert.match(r,/kesamaan kata/)});
+check('private route before history and provider',()=>{const m=fs.readFileSync(path.join(__dirname,'../electron/main.ts'),'utf8');const a=m.indexOf('const knowledge=knowledgeCommand(text)'),b=m.indexOf('const network=networkCommand(text)',a),block=m.slice(a,b);assert.ok(a>0&&b>a&&b<m.indexOf('c.messages.push',b));assert.match(block,/remote\|\|phone\?\.enabled\|\|inputMode!=="text"/);assert.match(block,/consent.response!==1/);assert.match(block,/searchKnowledge\(store.data.notes,query\)/);assert.doesNotMatch(block,/completion\(|fetch\(|store.save\(/)});
+console.log(`${count}/${count} PASS`);

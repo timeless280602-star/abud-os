@@ -1,0 +1,5 @@
+# Persistent Background Agent Preview
+
+ABUD Tasks now accepts one-off text-only AI jobs (title + instructions). The existing queue is the single owner. Each local Ollama inference step commits atomically: plan, draft, final review. Six-second gap between stages allows foreground work to take priority; the existing exclusive lock blocks simultaneous inference and a chat request during an active stage may be busy. No external tools, live research, arbitrary file access or cloud. This is not a general autonomous task runner.
+
+Queued checkpoints survive restart. An interrupted running stage requires explicit Retry; it starts from the last committed checkpoint, not the beginning. Emergency Stop keeps its existing lock and queue pause. Cancellation suppresses late results. Global pause prevents new stages, not active inference. Task instructions and intermediate output are plain local JSON; do not enter secrets. Results are model-generated and not independently verified. No additional packages.

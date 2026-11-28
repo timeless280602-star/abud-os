@@ -1,0 +1,282 @@
+import { z } from "zod";
+export const preferencesSchema = z
+  .object({
+    webEnabled: z.boolean().default(false),
+    localFallback: z.boolean().default(true),
+    localStt: z.boolean().default(true),
+    localTts: z.boolean().default(true),
+    fishFreeVoice: z.boolean().default(false),
+    fishVoiceProfile: z.enum(["pending", "original", "free"]).default("pending"),
+    groqFreeStt: z.boolean().default(false),
+    groqFreeChat: z.boolean().default(false),
+    groqPublicResearch: z.boolean().default(false),
+    groqSemanticIntent: z.boolean().default(false),
+    quickStartReviewed: z.boolean().default(false),
+    chatProvider: z.enum(["groq", "jan", "auto", "gemini"]).default("auto"),
+    localBackend: z.enum(["jan", "ollama"]).default("ollama"),
+    ollamaModel: z.string().trim().max(100).default(""),
+    ollamaVisionModel: z.string().trim().max(100).default(""),
+    cloudFallback: z.boolean().default(false),
+    autoRecallLocal: z.boolean().default(false),
+    memoryEmbeddingModel: z.string().trim().max(100).default(""),
+    computerUse: z.boolean().default(false),
+    geminiModel: z.string().trim().max(100).default(""),
+    janPort: z.number().int().min(1024).max(65535).default(1337),
+    janModel: z.string().trim().max(100).default(""),
+    skillBrowser: z.boolean().default(true),
+    skillFiles: z.boolean().default(true),
+    skillMemory: z.boolean().default(true),
+    skillDocuments: z.boolean().default(true),
+    skillRuntime: z.string().max(1500).default(""),
+    skillPython: z.string().max(1500).default(""),
+    skillNode: z.string().max(1500).default("node"),
+    skillFolders: z.array(z.string().max(1500)).max(20).default([]),
+    upscaylExe: z.string().max(1500).default(""),
+    upscaylModels: z.string().max(1500).default(""),
+    buzzExe: z.string().max(1500).default(""),
+    meetilyExe: z.string().max(1500).default(""),
+    wakeModel: z.string().max(1500).default(""),
+    visionModel: z.string().trim().min(1).max(100).default("qwen/qwen3.8-27b"),
+    enableScreen: z.boolean().default(true),
+    screenDisplay: z.string().max(100).default(""),
+    enableTyping: z.boolean().default(true),
+    inspectAfterSearch: z.boolean().default(true),
+    groqModel: z.string().trim().min(1).max(100).default("openai/gpt-oss-20b"),
+    sttModel: z
+      .enum(["whisper-large-v3-turbo", "whisper-large-v3"])
+      .default("whisper-large-v3"),
+    fishModel: z
+      .string()
+      .regex(/^[a-zA-Z0-9.-]{1,80}$/)
+      .default("s2.1-pro-free"),
+    sttLanguage: z.enum(["auto", "id", "en", "ar"]).default("auto"),
+    bargeIn: z.boolean().default(false),
+    nickname: z.string().trim().max(60).default("Bos"),
+    conversationStyle: z.enum(["casual", "formal"]).default("casual"),
+    responseLength: z.enum(["short", "balanced", "detailed"]).default("short"),
+    handsFreeOnStart: z.boolean().default(true),
+    greetOnStart: z.boolean().default(true),
+    quietHours: z.boolean().default(false),
+    quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),
+    quietEnd: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("07:00"),
+    voiceThreshold: z.number().min(0.005).max(0.08).default(0.018),
+    silenceMs: z.number().int().min(650).max(2500).default(1100),
+    sttVocabulary: z
+      .string()
+      .max(500)
+      .default(
+        "Percakapan bahasa Indonesia sehari-hari. ABUD, Bos Bara, gue, lo, Notepad, kalkulator, Discord, YouTube.",
+      ),
+    voiceId: z.string().trim().max(150).default(""),
+    inputDevice: z.string().max(300).default(""),
+    outputDevice: z.string().max(300).default(""),
+    hotkey: z.string().max(80).default("CommandOrControl+Shift+Space"),
+    volume: z.number().min(0).max(1).default(0.8),
+    muted: z.boolean().default(false),
+    autoRead: z.boolean().default(true),
+    reducedMotion: z.boolean().default(false),
+    startWithWindows: z.boolean().default(false),
+    minimizeToTray: z.boolean().default(false),
+    enableTools: z.boolean().default(true),
+  })
+  .strict();
+export type Preferences = z.infer<typeof preferencesSchema>;
+export const defaults = preferencesSchema.parse({});
+export type State =
+  | "idle"
+  | "listening"
+  | "transcribing"
+  | "thinking"
+  | "speaking"
+  | "executing"
+  | "error";
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+  interrupted?: boolean;
+  cloudChat?: boolean; // Previous successful Groq turn; never infer consent from legacy history.
+  cloudTopicStart?: boolean; // A fresh dialogue topic; do not include older turns in cloud context.
+  cloudPublicContext?: boolean; // Derived from public workspace; require current public-research consent to reuse.
+  inputMode?: "voice" | "text";
+  screenshot?: string;
+}
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  updated: string;
+}
+export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  at: string;
+}
+export interface Activity {
+  id: string;
+  at: string;
+  label: string;
+  status: "success" | "unverified" | "failed" | "cancelled";
+  detail: string;
+}
+export interface Metrics {
+  cpu: number;
+  ram: number;
+  usedGB: number;
+  totalGB: number;
+  cores: number;
+  platform: string;
+  hostname: string;
+  uptime: number;
+}
+export interface PhoneStatus {
+  enabled: boolean;
+  urls: string[];
+  certificateUrls: string[];
+  token: string;
+  fingerprint: string;
+}
+export interface Snapshot {
+  preferences: Preferences;
+  hasGroqKey: boolean;
+  hasJanKey: boolean;
+  hasGeminiKey: boolean;
+  hasWebKey?: boolean;
+  hasFishKey: boolean;
+  secureStorage: boolean;
+  conversations: Conversation[];
+  notes: Note[];
+  activity: Activity[];
+  folders: { id: string; label: string }[];
+  hotkeyError: string;
+}
+export type AppEvent =
+  | { type: "state"; state: State }
+  | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" }
+  | { type: "delta"; chatId: string; text: string }
+  | { type: "changed" }
+  | { type: "hotkey" }
+  | { type: "meetingReady" }
+  | { type: "emergency"; locked: boolean; reason: string }
+  | { type: "desktopTask"; active: boolean }
+  | { type: "taskStep"; chatId: string; count: number; max: number; label: string; status: "running" | "success" | "unverified" | "failed" | "done" }
+  | {
+      type: "wake";
+      status: "ready" | "detected" | "stopped" | "error";
+      message?: string;
+    };
+export interface API {
+  call<T = unknown>(method: string, input?: unknown): Promise<T>;
+  subscribe(cb: (event: AppEvent) => void): () => void;
+}
+export const idSchema = z.string().uuid();
+export const calendarInputSchema = z.object({title:z.string().trim().min(1).max(160),start:z.string().max(50),end:z.string().max(50),reminderMinutes:z.number().int().min(0).max(40320),meet:z.boolean()}).strict();
+const voiceInputSchema = z
+    .object({
+      bytes: z
+        .instanceof(Uint8Array)
+        .refine((b) => b.length >= 100 && b.length <= 12 * 1024 * 1024),
+      mime: z.enum(["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"]),
+    })
+    .strict();
+export const ipcSchemas = {
+  emergencyStop:z.undefined(), emergencyResume:z.undefined(), emergencyStatus:z.undefined(), diagnostics:z.undefined(),
+  googleWorkspaceStatus: z.undefined(),
+  googleWorkspaceConnect: z.array(z.enum(["gmail","calendar","drive","docs","sheets","slides","meet","tasks","contacts","youtube"])).max(10),
+  googleWorkspaceRun: z.object({operation:z.enum(["gmailList","gmailRead","gmailDraft","gmailSend","calendarList","driveList","docsCreate","sheetsCreate","slidesCreate","meetCreate","tasksList","tasksCreate","contactsList","youtubeList"]),query:z.string().max(300).optional(),id:z.string().max(256).optional(),title:z.string().max(160).optional(),body:z.string().max(50000).optional(),to:z.string().max(254).optional()}).strict(),
+  calendarStatus: z.undefined(), calendarConnect: z.undefined(), calendarDisconnect: z.undefined(), calendarUpcoming: z.undefined(),
+  calendarCreate: calendarInputSchema,
+  calendarAvailability: z.object({start:z.string().max(50),end:z.string().max(50),durationMinutes:z.number().int().min(15).max(240)}).strict(),
+  meetingArm: z.string().min(1).max(1024), meetingArmStatus: z.undefined(), meetingDisarm: z.undefined(),
+  meetingVoicePrompt: z.enum(["join","observe"]), meetingVoiceAnswer: z.string().trim().min(1).max(200), meetingVoiceCapture: z.undefined(), meetingVoiceCancel: z.undefined(),
+  meetingFrame: z.instanceof(Uint8Array).refine(b=>b.length>4&&b.length<=700000),
+  mobileDashboard: z.undefined(), mobileFile: z.undefined(), mobileShare: z.undefined(), mobileUnshare: z.undefined(), mobileReceiveArm:z.undefined(), mobileReceiveSave:z.undefined(), mobileReceiveDiscard:z.undefined(), mobileUpload:z.object({name:z.string().max(180),size:z.number().int().min(1).max(8*1024*1024),base64:z.string().max(11184812),sha256:z.string().length(64)}).strict(),
+  meetingExport: z.object({format:z.enum(["docx","pdf"]),title:z.string().trim().min(1).max(160),transcript:z.string().max(200000),summary:z.string().max(50000)}).strict(),
+  alarmTest: z.undefined(),
+  alarmStop: z.undefined(),
+  saveScreenshot: z.object({chatId:idSchema,messageId:idSchema}).strict(),
+  taskList: z.undefined(),
+  taskAdd: z.object({title:z.string().trim().min(1).max(160),kind:z.enum(["reminder","resource","dataset","ai","briefing","research"]),due:z.number().int().positive(),repeatMinutes:z.number().int().min(0).max(43200),priority:z.enum(["low","normal","high"]).optional(),retryResourceOnce:z.boolean().optional(),path:z.string().max(4096).optional(),sheet:z.string().max(100).optional(),prompt:z.string().trim().min(1).max(4000).optional()}).strict(),
+  taskControl: z.object({id:idSchema,action:z.enum(["pause","resume","cancel","retry","delete"])}).strict(),
+  taskPauseAll: z.boolean(),
+  taskPickDataset: z.undefined(),
+  reminderList: z.undefined(),
+  reminderAdd: z.object({title:z.string().trim().min(1).max(160),due:z.number().finite()}).strict(),
+  reminderCancel: idSchema,
+  meetingTranscribe: z.object({bytes:z.instanceof(Uint8Array).refine(b=>b.length>=100&&b.length<=12*1024*1024)}).strict(),
+  meetingSummary: z.string().trim().min(1).max(16000),
+  captureScreenshot: idSchema,
+  screenRecordingLog: z.object({chatId:idSchema, kind:z.enum(["request","success","cancel","failed","stop","invalid"]), seconds:z.number().int().min(1).max(120).optional(), text:z.string().trim().min(1).max(12000).optional(), inputMode:z.enum(["text","voice"]).optional()}).strict(),
+  saveRecording: z.instanceof(Uint8Array).refine(b => b.length > 0 && b.length <= 64 * 1024 * 1024),
+  importedSkillList: z.undefined(),
+  importedSkillAdd: z.undefined(),
+  importedSkillRemove: z.string().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/),
+  skillStatus: z.undefined(),
+  skillHealth: z.undefined(),
+  skillInstallOffice: z.undefined(),
+  modelSetup: z.undefined(),
+  resourceStatus: z.undefined(),
+  skillPick: z.enum([
+    "folder",
+    "runtime",
+    "python",
+    "node",
+    "upscayl",
+    "models",
+    "buzz",
+    "meetily",
+    "wake",
+  ]),
+  skillProbe: z.enum(["browser", "files", "memory", "meetily"]),
+  skillOutput: z.undefined(),
+  wakeStart: z.undefined(),
+  wakeStop: z.undefined(),
+  testJan: z.undefined(),
+  displays: z.undefined(),
+  typingTargets: z.undefined(),
+  selectTypingTarget: z.string().max(100),
+  typingTarget: z.undefined(),
+  phoneStart: z.undefined(),
+  phoneStop: z.undefined(),
+  phoneStatus: z.undefined(),
+  snapshot: z.undefined(),
+  metrics: z.undefined(),
+  saveSettings: z
+    .object({
+      preferences: preferencesSchema,
+      groqKey: z.string().trim().max(512).optional(),
+      fishKey: z.string().trim().max(512).optional(),
+      janKey: z.string().trim().max(512).optional(),
+      geminiKey: z.string().trim().max(512).optional(),
+      webKey: z.string().trim().max(512).optional(),
+    })
+    .strict(),
+  clearKeys: z.undefined(),
+  resetSettings: z.undefined(),
+  newChat: z.undefined(),
+  deleteChat: idSchema,
+  clearHistory: z.undefined(),
+  exportChat: idSchema,
+  chat: z
+    .object({ chatId: idSchema, text: z.string().trim().min(1).max(12000), inputMode: z.enum(["voice", "text"]).optional(), workspaceVisible: z.boolean().optional() })
+    .strict(),
+  stop: z.undefined(),
+  transcribe: voiceInputSchema,
+  dictate: voiceInputSchema,
+  tts: z.string().trim().min(1).max(1800),
+  ttsLocal: z.string().trim().min(1).max(1800),
+  testGroq: z.undefined(),
+  addFolder: z.undefined(),
+  removeFolder: idSchema,
+  saveNote: z
+    .object({
+      title: z.string().trim().min(1).max(120),
+      body: z.string().trim().min(1).max(12000),
+    })
+    .strict(),
+  deleteNote: idSchema,
+  action: z.object({ name: z.string().max(50), args: z.unknown() }).strict(),
+} as const;
+export type Method = keyof typeof ipcSchemas;

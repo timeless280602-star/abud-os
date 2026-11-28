@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const ts=require('typescript');
+require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);
+const {TaskGuard,DesktopSession}=require('../electron/agent.ts');
+const {semanticRecall,cosine}=require('../electron/semantic-memory.ts');
+const signal=new AbortController().signal;let passed=0;
+async function test(n,f){await f();passed++;console.log('PASS',n);}
+const m=(text,id)=>({id,at:'2026-11-28T00:00:00Z',role:'user',content:text});
+const conversations=[{id:'a',title:'Proyek',updated:'2026-11-28',messages:[m('Rapat membahas tenggat proyek','1'),m('Mobil sedang diservis','2')]}];
+(async()=>{
+ await test('cosine handles invalid and normalized vectors',()=>{assert.equal(cosine([2,0],[4,0]),1);assert.equal(cosine([0],[0]),-1);assert.equal(cosine([1],[1,2]),-1);assert.equal(cosine([NaN],[1]),-1);});
+ await test('semantic retrieval finds different wording via local mock',async()=>{const r=await semanticRecall(conversations,'jadwal pertemuan','bge-m3',signal,async(url,init)=>{assert.equal(url,'http://127.0.0.1:11434/api/embed');assert.equal(init.redirect,'error');const b=JSON.parse(init.body);assert.equal(b.input.length,3);assert.equal(b.keep_alive,0);return new Response(JSON.stringify({embeddings:[[1,0],[.95,.1],[0,1]]}));});assert.equal(r.mode,'semantic');assert.equal(r.items.length,1);assert.match(r.items[0].text,/Rapat/);});
+ await test('embedding failure falls back to keywords',async()=>{const r=await semanticRecall(conversations,'tenggat','bge-m3',signal,async()=>new Response('',{status:503}));assert.equal(r.mode,'keyword');assert.match(r.items[0].text,/tenggat/);});
+ await test('malformed embedding falls back',async()=>{const r=await semanticRecall(conversations,'tenggat','bge-m3',signal,async()=>new Response('{"embeddings":[[1]]}'));assert.equal(r.mode,'keyword');});
+ await test('disabled or cloud-tagged embedding never calls network',async()=>{for(const model of ['', 'example:cloud']){const r=await semanticRecall(conversations,'tenggat',model,signal,async()=>{assert.fail('network called')});assert.equal(r.mode,'keyword');}});
+ await test('aborted memory rejects before fetching',async()=>{const c=new AbortController();c.abort();await assert.rejects(semanticRecall(conversations,'tenggat','bge-m3',c.signal,async()=>assert.fail()));});
+ await test('duplicate side effect blocked despite argument key order',()=>{const g=new TaskGuard();g.begin('set_timer',{title:'a',seconds:5});g.finish(true);assert.throws(()=>g.begin('set_timer',{seconds:5,title:'a'}),/identik/);assert.equal(g.count,2);});
+ await test('read-only actions repeat, budget enforced',()=>{const g=new TaskGuard(2);g.begin('window_inspect',{id:'x'});g.begin('window_inspect',{id:'x'});assert.throws(()=>g.begin('window_list',{}),/Batas/);});
+ await test('browser snapshot may repeat but click cannot replay',()=>{const g=new TaskGuard();g.begin('skill_run',{tool:'browser_snapshot'});g.begin('skill_run',{tool:'browser_snapshot'});g.begin('skill_run',{tool:'browser_click',args:{ref:'x'}});assert.throws(()=>g.begin('skill_run',{tool:'browser_click',args:{ref:'x'}}));});
+ await test('opaque window IDs expire between sessions and refreshes',()=>{const d=new DesktopSession();const w={handle:'10',pid:1,started:'123',app:'notepad',title:'Test'};const [r]=d.rememberWindows([w]);assert.equal(r.handle,undefined);assert.deepEqual(d.window(r.id),w);assert.throws(()=>new DesktopSession().window(r.id));d.rememberWindows([w]);assert.throws(()=>d.window(r.id));});
+ await test('only invokable inspected controls obtain valid tokens',()=>{const d=new DesktopSession();const [r]=d.rememberWindows([{handle:'10',pid:1,started:'123',app:'notepad',title:'Test'}]);const [button,edit]=d.rememberControls(r.id,[{runtimeId:'1,2',name:'OK',kind:'ControlType.Button',invokable:true},{runtimeId:'1,3',name:'[kolom teks]',kind:'ControlType.Edit',invokable:false}]);assert.equal(edit.id,null);assert.equal(button.runtimeId,undefined);assert.equal(d.control(button.id).control.name,'OK');d.invalidate();assert.throws(()=>d.control(button.id));});
+ await test('refresh inspection invalidates prior controls',()=>{const d=new DesktopSession();const [r]=d.rememberWindows([{handle:'10',pid:1,started:'123',app:'notepad',title:'Test'}]);const [b]=d.rememberControls(r.id,[{runtimeId:'1',name:'OK',kind:'ControlType.Button',invokable:true}]);d.rememberControls(r.id,[]);assert.throws(()=>d.control(b.id));});
+ console.log(`${passed}/${passed} PASS`);
+})().catch(e=>{console.error(e);process.exitCode=1;});

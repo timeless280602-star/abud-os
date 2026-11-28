@@ -1,0 +1,15 @@
+# Desktop Navigation V2 (preview)
+
+Independent implementation inspired by Mark-LVII's desktop assistant concept. No upstream source incorporated. Windows desktop only; Tools, Screen and Computer Use must be enabled, phone pairing disabled. Open an already supported application first. No AI inference or additional dependencies.
+
+- `Bud, pindah ke jendela Chrome` or `/desktop focus Chrome`: asks permission to read inventory, resolves a unique window, asks separate permission to focus and verifies native focus. No result dialog on verified focus, to avoid stealing focus again.
+- `Bud, periksa tombol jendela Calculator` or `/desktop inspect Calculator`: after explicit read consent, shows up to 40 navigation labels locally, not edit/document/text values. Labels can themselves contain sensitive app-provided text; do not share the dialog. No screenshot or cloud request. The underlying existing UIA helper has bounded traversal; the displayed list may be incomplete.
+- `/desktop click Calculator | One` or `Bud, klik tombol kalkulator One`: only basic calculator buttons, exact case-sensitive accessible name after inspection, unique match, not a truncated inventory. Separate native confirmation; refocus and recheck process identity, window title, control state and label before invocation. Re-inspect once afterward. A dispatch is **not** proof of the calculation result; user must verify the display. No automatic retries. UIA language varies: inspect first and use the exact label. Other apps' button clicking through the older AI tool path is unchanged in scope, but now has tighter permission and identity checks.
+- `/desktop help`: local help dialog.
+
+The new direct route runs before the usual chat persistence and provider routing. It uses the existing action registry and per-turn target IDs. All window tools now reject active phone pairing and re-check live permissions and cancellation around awaited steps. No arbitrary shell, coordinate clicks, keyboard shortcuts, or multi-click workflow added. No permission expansion or voice/provider configuration change.
+
+## Windows UAT (not executed in development environment)
+1. Enable required permissions; disable pairing; open Calculator and Chrome. Run inspect, cancel consent, verify no access on denial. Inspect again; record exact label of an allowed digit. Check a single click with native confirmation, verify displayed result manually. Cancel click; check unchanged result. Focus Chrome; ensure actual foreground and no result modal stealing focus. Test ambiguous titles, closed target, revoked permissions, and Emergency Stop. Check no raw labels in the chat history or Groq requests.
+2. Test Windows Calculator app process/window discoverability and localized names. Some Windows versions use ApplicationFrameHost or inaccessible UIA trees: unsupported targets must fail closed, no fallback to arbitrary process or click.
+3. Run updater build, full Vitest and portable packaging. Native UIA and OS focus behavior require real Windows; mock tests are not a substitute.
