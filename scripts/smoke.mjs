@@ -39,7 +39,7 @@ try {
   await page.getByLabel("Kirim pesan", { exact: true }).click();
   await page
     .getByRole("status")
-    .filter({ hasText: "Isi Groq API key" })
+    .filter({ hasText: "Isi Groq API key" }).first()
     .waitFor();
   await page.getByRole("button", { name: "Catatan", exact: true }).click();
   await page.getByLabel("Judul", { exact: true }).fill("Smoke note");

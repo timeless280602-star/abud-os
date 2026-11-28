@@ -1764,7 +1764,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!remote&&!profile&&!imported&&prefs.groqFreeChat&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Percakapan dengan auto-recall privat memerlukan model lokal; fallback dimatikan. Semantic routing perintah rutin tetap aktif.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
       let installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
       if(installed===null&&!remote&&localBudget(freemem()).allowed&&await localRuntime.ensure(signal))installed=await listInstalled(signal);
-      if(installed===null)throw Error((remote?"Server Ollama tidak merespons. Periksa ABUD di PC.":!localBudget(freemem()).allowed?"RAM bebas terlalu rendah untuk menjalankan Ollama.":localRuntime.diagnostic())+(fallbackReason?` Groq: ${fallbackReason}.`: ""));
+      if(installed===null)throw Error((remote?"Server Ollama tidak merespons. Periksa ABUD di PC.":!localBudget(freemem()).allowed?"RAM bebas terlalu rendah untuk menjalankan Ollama.":localRuntime.diagnostic())+(fallbackReason?` Groq: ${fallbackReason}.`:(()=>{try{return store.key("groq")?"":" Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}catch{return " Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}})()));
       const routed=learnedPlan(installed,prefsNow.ollamaModel,text,freemem(),await gpuSnapshot(signal),store.data.activity);
       const plan=routed.plan;
       if(!plan)throw Error(modelSelectionError(installed,prefsNow.ollamaModel,freemem()));

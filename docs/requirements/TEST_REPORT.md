@@ -14,3 +14,28 @@ Commit `d87c96c`.
 | ABUD Home | 18 tes lulus | Simulator berlabel "SIMULASI" + fixture berbentuk REST Home Assistant; bukan perangkat nyata |
 
 Belum diuji: perangkat rumah nyata, HP nyata, OAuth Google nyata, installer NSIS, DMG macOS, wake word (belum ada).
+
+# Test Report — validasi akhir P10, 2026-11-28
+
+Commit setelah `f25a42c` (perbaikan pesan "tanpa Groq key + tanpa Ollama").
+
+| Pemeriksaan | Hasil | Jenis bukti |
+|---|---|---|
+| Vitest | 402/402 lulus | Otomatis, cloud |
+| TypeScript + build | Bersih / berhasil | Otomatis, cloud |
+| Harness `scripts/*-test.cjs` | Semua lulus | Otomatis, cloud |
+| workspace-ui-test | 8/8 | Electron headless (Linux), cloud |
+| private-workspace-test | 12/12 | Electron headless (Linux), cloud |
+| handsfree-smoke | PASS | Electron headless, audio sintetis |
+| phone-smoke, connect-smoke | PASS | Electron + browser headless; pairing, sinkron, antrean offline, kontrol PC (perintah PC di-stub, tidak mengunci PC nyata) |
+| home-pin-smoke | PASS | Simulator ABUD Home berlabel SIMULASI |
+| intelligence-smoke | 4 PASS | Template, dewan ahli, thinking, self-check; model di-mock |
+| inbox-smoke | PASS | Timer nyata, folder nyata di disk sementara; Gmail tidak diuji |
+
+Smoke lama yang gagal dan sebabnya (sudah tidak cocok sejak baseline `0a48d68`, bukan regresi):
+
+- `smoke.mjs`: mengikuti tata letak Pengaturan versi lama (label "Kurangi animasi"/"Hotkey global" kini di kategori lain). Langkah awalnya ("Isi Groq API key") kini lulus setelah perbaikan pesan.
+- `skills-smoke.mjs`: menguji tombol Jan yang sudah dihapus sebelum baseline ("Jan tidak digunakan").
+- `screen-smoke.mjs`: analisis layar sengaja hanya untuk Windows; tidak bisa jalan di Linux cloud. Sudah diuji nyata di PC bara pada audit baseline (vision lokal).
+
+Belum diuji di perangkat nyata: HP fisik (L-06), perangkat rumah/Home Assistant (B-01), login Google (C-04), wake word di PC bara, installer NSIS dan DMG di mesin nyata.
