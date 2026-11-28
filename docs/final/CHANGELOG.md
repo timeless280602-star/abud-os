@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- ABUD Home rutinitas: "setiap hari jam 18.00 nyalain lampu teras" menjadi rutinitas lokal setelah pratinjau dan konfirmasi pemilik; dikelola di tab Home; tidak pernah aksi berisiko tinggi dan tidak mengejar jadwal terlewat. Pemicu kondisi ditolak dengan penjelasan.
 - ABUD Home: izin rumah mengikuti izin perangkat tepercaya (HP di LAN = lokal, lewat VPN = jarak jauh); HP dengan kode sesi hanya aksi risiko rendah. Aturan rumah di dashboard (Local Only, rentang suhu AC, volume maksimum) dan nama lain perangkat.
 - Remote Connect opsi A: perangkat tepercaya lewat VPN pribadi (Tailscale/WireGuard), mati secara bawaan, hanya request bertanda tangan. Desain dan opsi relay di `docs/final/REMOTE_CONNECT_DESIGN.md`.
 - ABUD Connect: perangkat tepercaya dengan pairing QR, kunci WebCrypto P-256 non-extractable di HP, request bertanda tangan (anti-replay), izin per perangkat, tangguhkan/cabut/hapus di PC. Lihat `docs/final/CONNECT.md`.

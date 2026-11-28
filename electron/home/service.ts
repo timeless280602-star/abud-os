@@ -10,6 +10,7 @@ import { SafetyEngine, type HomeAccess, type HouseholdLimits, type Principal } f
 import { HomeExecutor, describeOutcomes, type Confirm, type HomeAdapter, type HomeScene } from '../../shared/home/executor';
 import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
 import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
+import { describeTrigger, dueRoutines, parseRoutine, type HomeRoutine } from '../../shared/home/routines';
 
 export type Vault = { available: () => boolean; encrypt: (s: string) => Buffer; decrypt: (b: Buffer) => string };
 export interface HomeConfig {
@@ -20,6 +21,7 @@ export interface HomeConfig {
   limits: HouseholdLimits;
   scenes: HomeScene[];
   aliases: Record<string, string[]>; // deviceId → extra names
+  routines?: HomeRoutine[];
 }
 const DEFAULT: HomeConfig = { version: 1, mode: 'off', limits: { remoteEnabled: false, climate: { min: 18, max: 28 } }, scenes: [], aliases: {} };
 
@@ -27,6 +29,7 @@ export interface HomeStatus {
   mode: HomeConfig['mode']; simulated: boolean; connected: boolean; message: string;
   haUrl?: string; devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
   limits: HouseholdLimits; aliases: Record<string, string[]>;
+  routines: (HomeRoutine & { when: string })[];
 }
 
 export class HomeService {
@@ -86,6 +89,43 @@ export class HomeService {
     if (limits.maxVolume !== undefined && !(limits.maxVolume >= 0 && limits.maxVolume <= 100)) throw Error('Volume maksimum 0–100.');
     this.config = { ...this.config, limits: { ...limits, excluded: limits.excluded ?? this.config.limits.excluded } }; this.save();
   }
+  setRoutineEnabled(id: string, enabled: boolean) { this.updateRoutines((rs) => rs.map((r) => (r.id === id ? { ...r, enabled } : r))); }
+  deleteRoutine(id: string) { this.updateRoutines((rs) => rs.filter((r) => r.id !== id)); }
+  private updateRoutines(fn: (rs: HomeRoutine[]) => HomeRoutine[]) {
+    const before = this.config.routines ?? [], after = fn(before);
+    if (after.length === before.length && after.every((r, i) => r === before[i])) throw Error('Rutinitas tidak ditemukan.');
+    this.config = { ...this.config, routines: after }; this.save();
+  }
+  private routineTick = Date.now();
+  /**
+   * Runs routines that became due since the last tick, as the owner on the local network with origin
+   * 'routine' (the safety engine refuses high-risk steps; nothing that needs a confirmation runs).
+   * Returns a line per routine for logging/notification.
+   */
+  async runDueRoutines(now = Date.now(), signal?: AbortSignal): Promise<string[]> {
+    const since = this.routineTick; this.routineTick = now;
+    if (!this.adapter || !(this.config.routines ?? []).length) return [];
+    const { due, missed } = dueRoutines(this.config.routines!, since, now);
+    const lines: string[] = [], results = new Map<string, { at: number; text: string }>();
+    for (const r of missed) results.set(r.id, { at: now, text: 'Terlewat (PC tidur atau ABUD tertutup); tidak dikejar.' });
+    for (const r of due) {
+      try {
+        const registry = await this.devices(signal, 0);
+        const ex = new HomeExecutor(this.adapter, this.safety);
+        const out = await ex.run(r.steps, registry, this.principal(false), this.config.limits, 'routine', async () => false, signal);
+        const text = describeOutcomes(out, registry, !this.adapter.real);
+        results.set(r.id, { at: now, text }); lines.push(`${r.name}:\n${text}`);
+      } catch (e) {
+        const text = 'Gagal: ' + (e instanceof Error ? e.message : 'gateway rumah tidak dapat dihubungi') + '. Tidak dicoba ulang.';
+        results.set(r.id, { at: now, text }); lines.push(`${r.name}: ${text}`);
+      }
+    }
+    if (results.size) {
+      this.config = { ...this.config, routines: (this.config.routines ?? []).map((r) => (results.has(r.id) ? { ...r, lastRunAt: results.get(r.id)!.at, lastResult: results.get(r.id)!.text } : r)) };
+      this.save(); this.cachedAt = 0;
+    }
+    return lines;
+  }
   /** Household memory: extra names people use for a device ("lampu dekat TV"). Applied on the next refresh. */
   setAliases(deviceId: string, aliases: string[]) {
     const clean = [...new Set(aliases.map((a) => a.trim().toLowerCase().replace(/\s+/g, ' ')).filter((a) => a.length >= 2 && a.length <= 40 && /^[\p{L}\p{N} ]+$/u.test(a)))].slice(0, 8);
@@ -113,6 +153,7 @@ export class HomeService {
       message: !this.adapter ? 'Belum terhubung ke gateway rumah.' : this.lastError || (this.config.mode === 'simulator' ? 'Mode simulasi: perangkat contoh, bukan perangkat nyata.' : `${devices.length} entitas dari Home Assistant.`),
       haUrl: this.config.haUrl, devices, scenes: this.scenes().map((s) => ({ id: s.id, name: s.name, steps: s.steps.length })), updatedAt: this.cachedAt,
       limits: structuredClone(this.config.limits), aliases: structuredClone(this.config.aliases),
+      routines: (this.config.routines ?? []).map((r) => ({ ...structuredClone(r), when: describeTrigger(r.trigger) })),
     };
   }
 
@@ -143,9 +184,23 @@ export class HomeService {
       // Only claim the command if it clearly names a home device; otherwise let the assistant answer.
       return parseHomeCommand(text, this.cache, this.scenes()) ? 'Gateway rumah tidak dapat dihubungi: ' + (e instanceof Error ? e.message : '') + ' Tidak ada perangkat yang diubah.' : undefined;
     }
+    const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
+    const routine = parseRoutine(text, registry, this.scenes());
+    if (routine) {
+      if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';
+      if (routine.kind === 'unsupported') return sim + routine.reason;
+      if (routine.kind === 'clarify') return sim + routine.question + '\n' + routine.options.map((o, i) => `${i + 1}. ${o.label}`).join('\n') + '\nSebutkan nama perangkatnya.';
+      // Only the owner at the PC creates routines: they run unattended later.
+      if (who?.id !== 'owner' || remote) return sim + 'Rutinitas rumah hanya bisa dibuat oleh pemilik di PC.';
+      const preview = routine.steps.map((s) => `• ${registry.find((d) => d.id === s.deviceId)?.name ?? s.deviceId}: ${s.action}${s.params ? ' ' + JSON.stringify(s.params) : ''}`).join('\n');
+      if (!routine.steps.length) return sim + 'Rutinitas ini tidak punya langkah yang bisa dijalankan.';
+      if (!(await confirm({ title: 'Simpan rutinitas: ' + routine.summary, detail: preview + '\n\nBerjalan otomatis di PC ini saat ABUD terbuka. Tidak menjalankan aksi berisiko tinggi; jadwal yang terlewat tidak dikejar.', risk: 'routine' }))) return sim + 'Rutinitas tidak disimpan.';
+      const r: HomeRoutine = { id: randomUUID(), name: routine.summary, trigger: routine.trigger, steps: routine.steps, sceneId: routine.sceneId, enabled: true, createdAt: Date.now() };
+      this.config = { ...this.config, routines: [...(this.config.routines ?? []), r].slice(-50) }; this.save();
+      return sim + `Rutinitas disimpan: ${r.name}.\n${preview}\nKelola di tab Home.`;
+    }
     const intent = parseHomeCommand(text, registry, this.scenes());
     if (!intent) return undefined;
-    const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
     if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home. Pemilik bisa memberinya di PC (Pengaturan → Mobile → Perangkat tepercaya).';
     if (!who && intent.kind !== 'query' && intent.kind !== 'clarify' && intent.kind !== 'unsupported') return sim + 'Perangkat ini hanya boleh melihat status rumah. Tidak ada perangkat yang diubah.';
     if (intent.kind === 'unsupported') return sim + intent.reason;

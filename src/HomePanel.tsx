@@ -6,6 +6,7 @@ type Status = {
   mode: 'off' | 'home-assistant' | 'simulator'; simulated: boolean; connected: boolean; message: string; haUrl?: string;
   devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
   limits: { remoteEnabled: boolean; climate?: { min: number; max: number }; maxVolume?: number }; aliases: Record<string, string[]>;
+  routines: { id: string; name: string; when: string; enabled: boolean; steps: unknown[]; lastRunAt?: number; lastResult?: string }[];
 };
 
 function describe(d: Device): string {
@@ -105,6 +106,25 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
             <h3>Scene</h3>
             <p>Ucapkan atau ketik nama scene, misalnya “aktifin {status.scenes[0].name.toLowerCase()}”. ABUD menampilkan langkahnya dan minta konfirmasi sebelum menjalankan.</p>
             <ul>{status.scenes.map((s) => <li key={s.id}>{s.name} · {s.steps} langkah</li>)}</ul>
+          </div>
+        )}
+        {status && status.mode !== 'off' && (
+          <div className="home-room home-routines">
+            <h3>Rutinitas</h3>
+            <p className="help">Buat lewat chat atau suara, misalnya "setiap hari jam 18.00 nyalain lampu teras" atau "hari kerja jam 6 pagi aktifin mode kerja". ABUD menampilkan langkahnya dan minta konfirmasi sebelum menyimpan. Rutinitas berjalan di PC ini saat ABUD terbuka, tidak menjalankan aksi berisiko tinggi, dan jadwal yang terlewat tidak dikejar.</p>
+            {!status.routines.length && <p className="help">Belum ada rutinitas.</p>}
+            <ul className="routine-list">
+              {status.routines.map((r) => (
+                <li key={r.id} className={r.enabled ? '' : 'off'}>
+                  <div className="device-head"><strong>{r.name}</strong><small>{r.enabled ? 'Aktif' : 'Nonaktif'} · {r.steps.length} langkah</small></div>
+                  {r.lastRunAt && <small>Terakhir {new Date(r.lastRunAt).toLocaleString('id-ID')}: {r.lastResult}</small>}
+                  <div className="row">
+                    <button disabled={disabled} onClick={() => void run(() => api.call('homeRoutine', { id: r.id, op: r.enabled ? 'disable' : 'enable' }))}>{r.enabled ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                    <button disabled={disabled} onClick={() => void run(() => api.call('homeRoutine', { id: r.id, op: 'delete' }))}>Hapus</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         {status && status.mode !== 'off' && rules && (

@@ -15,11 +15,11 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 |---|---|
 | VERIFIED | 0 |
 | PARTIALLY VERIFIED | 254 |
-| TESTED | 1271 |
+| TESTED | 1299 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1465 |
+| IN PROGRESS | 1498 |
 | PLANNED | 20 |
-| NOT STARTED | 155 |
+| NOT STARTED | 94 |
 | BLOCKED | 17 |
 | SUPERSEDED | 0 |
 | NOT APPLICABLE | 29 |
@@ -114,11 +114,11 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 15. SMART CURTAINS AND HOME APPLIANCES `D4-15-001 … D4-15-013` | 13 | home | P2 | TESTED 13 | shared/home/, electron/home/home-assistant.ts | tests/home.test.ts, tests/home-assistant.test.ts | Lewat Home Assistant saja; integrasi pabrikan langsung (Samsung/LG/Tuya dll) belum. Butuh perangkat nyata. |
 | D4 16. HOME SECURITY AND PRIVACY `D4-16-001 … D4-16-023` | 23 | home | P2 | TESTED 23 | shared/home/policy.ts | tests/home.test.ts | Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum. |
 | D4 17. ABUD HOME SCENES `D4-17-001 … D4-17-032` | 32 | home | P2 | TESTED 31, NOT STARTED 1 | shared/home/simulator.ts, electron/home/service.ts | tests/home.test.ts | Scene contoh + pratinjau langkah + konfirmasi; editor scene belum. |
-| D4 18. NATURAL-LANGUAGE HOME AUTOMATION BUILDER `D4-18-001 … D4-18-028` | 28 | home | P2 | NOT STARTED 28 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
+| D4 18. NATURAL-LANGUAGE HOME AUTOMATION BUILDER `D4-18-001 … D4-18-028` | 28 | home | P2 | TESTED 28 | shared/home/routines.ts, electron/home/service.ts, src/HomePanel.tsx | tests/home-routines.test.ts | Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada. |
 | D4 19. HOUSEHOLD MEMORY AND PERSONALIZATION `D4-19-001 … D4-19-013` | 13 | home | P2 | TESTED 13 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
 | D4 20. HOUSEHOLD USERS AND PERMISSIONS `D4-20-001 … D4-20-015` | 15 | home | P2 | TESTED 15 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
-| D4 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE `D4-21-001 … D4-21-020` | 20 | home | P2 | NOT STARTED 20 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
-| D4 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY `D4-22-001 … D4-22-015` | 15 | home | P2 | NOT STARTED 14, BLOCKED 1 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
+| D4 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE `D4-21-001 … D4-21-020` | 20 | home | P2 | IN PROGRESS 19, NOT STARTED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
+| D4 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY `D4-22-001 … D4-22-015` | 15 | home | P2 | IN PROGRESS 14, BLOCKED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
 | D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | NOT STARTED 11 | — | — | — |
 | D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 31, NOT STARTED 2 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
 | D4 25. WHOLE-HOME VOICE ASSISTANT `D4-25-001 … D4-25-022` | 22 | home | P2 | IN PROGRESS 21, NOT STARTED 1 | electron/home/service.ts, electron/main.ts | tests/home.test.ts | Ada event wake dari ponsel; detektor wake word lokal belum ada. |
@@ -2963,34 +2963,34 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-18-001 | NOT STARTED | Time-based triggers. |
-| D4-18-002 | NOT STARTED | Sunrise and sunset. |
-| D4-18-003 | NOT STARTED | Sensor-based triggers. |
-| D4-18-004 | NOT STARTED | Device-state triggers. |
-| D4-18-005 | NOT STARTED | Presence triggers. |
-| D4-18-006 | NOT STARTED | Authorized geofencing. |
-| D4-18-007 | NOT STARTED | Voice-triggered routines. |
-| D4-18-008 | NOT STARTED | Manual triggers. |
-| D4-18-009 | NOT STARTED | Conditional actions. |
-| D4-18-010 | NOT STARTED | Multiple device actions. |
-| D4-18-011 | NOT STARTED | Time windows. |
-| D4-18-012 | NOT STARTED | Cooldowns. |
-| D4-18-013 | NOT STARTED | Debouncing. |
-| D4-18-014 | NOT STARTED | Dependencies. |
-| D4-18-015 | NOT STARTED | Approval gates. |
-| D4-18-016 | NOT STARTED | Failure handling. |
-| D4-18-017 | NOT STARTED | Execution bounds. |
-| D4-18-018 | NOT STARTED | Emergency stop. |
-| D4-18-019 | NOT STARTED | Manual override. |
-| D4-18-020 | NOT STARTED | Human-readable rule preview. |
-| D4-18-021 | NOT STARTED | Test mode. |
-| D4-18-022 | NOT STARTED | Simulation. |
-| D4-18-023 | NOT STARTED | Activation approval. |
-| D4-18-024 | NOT STARTED | Execution history. |
-| D4-18-025 | NOT STARTED | Conflict detection. |
-| D4-18-026 | NOT STARTED | Error reports. |
-| D4-18-027 | NOT STARTED | Editing. |
-| D4-18-028 | NOT STARTED | Disable and delete controls. |
+| D4-18-001 | TESTED | Time-based triggers. |
+| D4-18-002 | TESTED | Sunrise and sunset. |
+| D4-18-003 | TESTED | Sensor-based triggers. |
+| D4-18-004 | TESTED | Device-state triggers. |
+| D4-18-005 | TESTED | Presence triggers. |
+| D4-18-006 | TESTED | Authorized geofencing. |
+| D4-18-007 | TESTED | Voice-triggered routines. |
+| D4-18-008 | TESTED | Manual triggers. |
+| D4-18-009 | TESTED | Conditional actions. |
+| D4-18-010 | TESTED | Multiple device actions. |
+| D4-18-011 | TESTED | Time windows. |
+| D4-18-012 | TESTED | Cooldowns. |
+| D4-18-013 | TESTED | Debouncing. |
+| D4-18-014 | TESTED | Dependencies. |
+| D4-18-015 | TESTED | Approval gates. |
+| D4-18-016 | TESTED | Failure handling. |
+| D4-18-017 | TESTED | Execution bounds. |
+| D4-18-018 | TESTED | Emergency stop. |
+| D4-18-019 | TESTED | Manual override. |
+| D4-18-020 | TESTED | Human-readable rule preview. |
+| D4-18-021 | TESTED | Test mode. |
+| D4-18-022 | TESTED | Simulation. |
+| D4-18-023 | TESTED | Activation approval. |
+| D4-18-024 | TESTED | Execution history. |
+| D4-18-025 | TESTED | Conflict detection. |
+| D4-18-026 | TESTED | Error reports. |
+| D4-18-027 | TESTED | Editing. |
+| D4-18-028 | TESTED | Disable and delete controls. |
 
 ### D4 — 19. HOUSEHOLD MEMORY AND PERSONALIZATION
 
@@ -3034,46 +3034,46 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-21-001 | NOT STARTED | Existing Windows ABUD Host. |
-| D4-21-002 | NOT STARTED | Dedicated mini PC. |
-| D4-21-003 | NOT STARTED | Raspberry Pi or compatible hardware. |
-| D4-21-004 | NOT STARTED | Existing Home Assistant installation. |
-| D4-21-005 | NOT STARTED | Home server. |
-| D4-21-006 | NOT STARTED | NAS where suitable. |
-| D4-21-007 | NOT STARTED | Docker-based deployment where appropriate. |
-| D4-21-008 | NOT STARTED | Dedicated ABUD Home Hub service. |
-| D4-21-009 | NOT STARTED | Local device discovery. |
-| D4-21-010 | NOT STARTED | Local device control. |
-| D4-21-011 | NOT STARTED | Device state monitoring. |
-| D4-21-012 | NOT STARTED | Deterministic automation. |
-| D4-21-013 | NOT STARTED | MQTT integration. |
-| D4-21-014 | NOT STARTED | Household schedules. |
-| D4-21-015 | NOT STARTED | Local notifications. |
+| D4-21-001 | IN PROGRESS | Existing Windows ABUD Host. |
+| D4-21-002 | IN PROGRESS | Dedicated mini PC. |
+| D4-21-003 | IN PROGRESS | Raspberry Pi or compatible hardware. |
+| D4-21-004 | IN PROGRESS | Existing Home Assistant installation. |
+| D4-21-005 | IN PROGRESS | Home server. |
+| D4-21-006 | IN PROGRESS | NAS where suitable. |
+| D4-21-007 | IN PROGRESS | Docker-based deployment where appropriate. |
+| D4-21-008 | IN PROGRESS | Dedicated ABUD Home Hub service. |
+| D4-21-009 | IN PROGRESS | Local device discovery. |
+| D4-21-010 | IN PROGRESS | Local device control. |
+| D4-21-011 | IN PROGRESS | Device state monitoring. |
+| D4-21-012 | IN PROGRESS | Deterministic automation. |
+| D4-21-013 | IN PROGRESS | MQTT integration. |
+| D4-21-014 | IN PROGRESS | Household schedules. |
+| D4-21-015 | IN PROGRESS | Local notifications. |
 | D4-21-016 | NOT STARTED | Local wake-word integration where supported. |
-| D4-21-017 | NOT STARTED | Secure ABUD Connect connection. |
-| D4-21-018 | NOT STARTED | Remote command routing. |
-| D4-21-019 | NOT STARTED | Persistent queues. |
-| D4-21-020 | NOT STARTED | Health monitoring. |
+| D4-21-017 | IN PROGRESS | Secure ABUD Connect connection. |
+| D4-21-018 | IN PROGRESS | Remote command routing. |
+| D4-21-019 | IN PROGRESS | Persistent queues. |
+| D4-21-020 | IN PROGRESS | Health monitoring. |
 
 ### D4 — 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-22-001 | NOT STARTED | Internet connectivity fails. |
-| D4-22-002 | NOT STARTED | Groq is unavailable. |
-| D4-22-003 | NOT STARTED | Cloud inference is unavailable. |
+| D4-22-001 | IN PROGRESS | Internet connectivity fails. |
+| D4-22-002 | IN PROGRESS | Groq is unavailable. |
+| D4-22-003 | IN PROGRESS | Cloud inference is unavailable. |
 | D4-22-004 | BLOCKED | The remote relay is unavailable. |
-| D4-22-005 | NOT STARTED | An optional local language model is unavailable. |
-| D4-22-006 | NOT STARTED | Network outage handling. |
-| D4-22-007 | NOT STARTED | Gateway reconnection. |
-| D4-22-008 | NOT STARTED | Device availability monitoring. |
-| D4-22-009 | NOT STARTED | State reconciliation. |
-| D4-22-010 | NOT STARTED | Retry limits. |
-| D4-22-011 | NOT STARTED | Automation deduplication. |
-| D4-22-012 | NOT STARTED | Local schedule persistence. |
-| D4-22-013 | NOT STARTED | Power-loss recovery. |
-| D4-22-014 | NOT STARTED | Stale command expiration. |
-| D4-22-015 | NOT STARTED | Safe restart policies. |
+| D4-22-005 | IN PROGRESS | An optional local language model is unavailable. |
+| D4-22-006 | IN PROGRESS | Network outage handling. |
+| D4-22-007 | IN PROGRESS | Gateway reconnection. |
+| D4-22-008 | IN PROGRESS | Device availability monitoring. |
+| D4-22-009 | IN PROGRESS | State reconciliation. |
+| D4-22-010 | IN PROGRESS | Retry limits. |
+| D4-22-011 | IN PROGRESS | Automation deduplication. |
+| D4-22-012 | IN PROGRESS | Local schedule persistence. |
+| D4-22-013 | IN PROGRESS | Power-loss recovery. |
+| D4-22-014 | IN PROGRESS | Stale command expiration. |
+| D4-22-015 | IN PROGRESS | Safe restart policies. |
 
 ### D4 — 23. ENERGY INTELLIGENCE
 

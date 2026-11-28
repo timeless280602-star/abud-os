@@ -298,3 +298,6 @@ input[type="range"] { accent-color: var(--accent); }
 .home-rules .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
 .home-rules .row label { width: 200px; }
 .home-rules .row input { width: 100%; }
+.routine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.routine-list li { border: 1px solid var(--line, #3a1418); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; white-space: pre-line; }
+.routine-list li.off { opacity: .6; }

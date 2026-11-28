@@ -379,7 +379,7 @@ const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-conf
 const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:string})=>{
   // Physical actions from the phone cannot be confirmed on the PC by the person holding the phone.
   if(remote)return false;
-  const r=await dialog.showMessageBox(win,{type:"question",title:"ABUD Home",message:p.risk==="scene"?`Jalankan ${p.title}?`:`Konfirmasi aksi ${p.title}`,detail:(p.risk==="scene"?"Langkah yang akan dijalankan:\n":"Risiko: "+p.risk+"\n")+p.detail,buttons:["Batal","Jalankan"],defaultId:0,cancelId:0,noLink:true});
+  const r=await dialog.showMessageBox(win,{type:"question",title:"ABUD Home",message:p.risk==="scene"?`Jalankan ${p.title}?`:p.risk==="routine"?`${p.title}?`:`Konfirmasi aksi ${p.title}`,detail:(p.risk==="scene"||p.risk==="routine"?"Langkah yang akan dijalankan:\n":"Risiko: "+p.risk+"\n")+p.detail,buttons:["Batal",p.risk==="routine"?"Simpan rutinitas":"Jalankan"],defaultId:0,cancelId:0,noLink:true});
   return r.response===1;
 };
 const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
@@ -1847,6 +1847,7 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "homeLimits":{if(remote)throw Error("Hanya di PC.");homeService().setLimits(input);return homeService().status();}
     case "homeAlias":{if(remote)throw Error("Hanya di PC.");homeService().setAliases(input.deviceId,input.aliases);return homeService().status();}
+    case "homeRoutine":{if(remote)throw Error("Hanya di PC.");if(input.op==="delete")homeService().deleteRoutine(input.id);else homeService().setRoutineEnabled(input.id,input.op==="enable");return homeService().status();}
     case "homeStatus":return homeService().status();
     case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
     case "homeSimulator":homeService().setSimulator(input);return homeService().status();
@@ -2518,6 +2519,15 @@ else {
     try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{alarmPlayer.play();try{if(Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
+    // ABUD Home routines: local, time-based, never caught up after sleep, never high risk.
+    setInterval(()=>{
+      if(quitting||safety.locked||!homeSingleton?.enabled)return;
+      void homeSingleton.runDueRoutines().then(lines=>{
+        for(const line of lines){store.log("ABUD Home rutinitas",/✗|Gagal/.test(line)?"failed":"success",line.split("\n")[0].slice(0,120));
+          try{if(Notification.isSupported())new Notification({title:"ABUD Home · Rutinitas",body:line.slice(0,240),silent:true}).show();}catch{/* notification is best effort */}}
+        if(lines.length&&win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});
+      }).catch(e=>console.error("Home routines",errorText(e)));
+    },15000);
     taskQueueInterval=setInterval(()=>{if(!quitting&&!safety.locked&&!active&&!desktopTask&&!phone?.enabled&&!taskQueueError)void taskQueue.tick().catch(e=>{taskQueueError="Antrean dihentikan: "+errorText(e);console.error(taskQueueError);});},2000);
     proactiveInterval=setInterval(()=>{
       if(!proactiveAdvisor.active||quitting||headlessTest||safety.locked||active||desktopTask||phone?.enabled||!phone||!store.data.preferences.enableTools||taskQueueError||!taskQueue)return;

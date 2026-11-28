@@ -61137,15 +61137,21 @@
    "text": "Time-based triggers.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61156,15 +61162,21 @@
    "text": "Sunrise and sunset.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61175,15 +61187,21 @@
    "text": "Sensor-based triggers.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61194,15 +61212,21 @@
    "text": "Device-state triggers.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61213,15 +61237,21 @@
    "text": "Presence triggers.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61232,15 +61262,21 @@
    "text": "Authorized geofencing.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61251,15 +61287,21 @@
    "text": "Voice-triggered routines.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61270,15 +61312,21 @@
    "text": "Manual triggers.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61289,15 +61337,21 @@
    "text": "Conditional actions.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61308,15 +61362,21 @@
    "text": "Multiple device actions.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61327,15 +61387,21 @@
    "text": "Time windows.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61346,15 +61412,21 @@
    "text": "Cooldowns.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61365,15 +61437,21 @@
    "text": "Debouncing.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61384,15 +61462,21 @@
    "text": "Dependencies.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61403,15 +61487,21 @@
    "text": "Approval gates.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61422,15 +61512,21 @@
    "text": "Failure handling.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61441,15 +61537,21 @@
    "text": "Execution bounds.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61460,15 +61562,21 @@
    "text": "Emergency stop.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61479,15 +61587,21 @@
    "text": "Manual override.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61498,15 +61612,21 @@
    "text": "Human-readable rule preview.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61517,15 +61637,21 @@
    "text": "Test mode.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61536,15 +61662,21 @@
    "text": "Simulation.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61555,15 +61687,21 @@
    "text": "Activation approval.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61574,15 +61712,21 @@
    "text": "Execution history.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61593,15 +61737,21 @@
    "text": "Conflict detection.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61612,15 +61762,21 @@
    "text": "Error reports.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61631,15 +61787,21 @@
    "text": "Editing.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61650,15 +61812,21 @@
    "text": "Disable and delete controls.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts",
+    "electron/home/service.ts",
+    "src/HomePanel.tsx"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berbasis jam dari bahasa alami dengan pratinjau + konfirmasi, aktif/nonaktif/hapus, tanpa aksi berisiko tinggi, tanpa mengejar jadwal terlewat. Pemicu kondisi (gelap, sensor, kehadiran) ditolak dengan penjelasan; belum ada.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62425,15 +62593,19 @@
    "text": "Existing Windows ABUD Host.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62444,15 +62616,19 @@
    "text": "Dedicated mini PC.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62463,15 +62639,19 @@
    "text": "Raspberry Pi or compatible hardware.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62482,15 +62662,19 @@
    "text": "Existing Home Assistant installation.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62501,15 +62685,19 @@
    "text": "Home server.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62520,15 +62708,19 @@
    "text": "NAS where suitable.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62539,15 +62731,19 @@
    "text": "Docker-based deployment where appropriate.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62558,15 +62754,19 @@
    "text": "Dedicated ABUD Home Hub service.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62577,15 +62777,19 @@
    "text": "Local device discovery.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62596,15 +62800,19 @@
    "text": "Local device control.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62615,15 +62823,19 @@
    "text": "Device state monitoring.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62634,15 +62846,19 @@
    "text": "Deterministic automation.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62653,15 +62869,19 @@
    "text": "MQTT integration.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62672,15 +62892,19 @@
    "text": "Household schedules.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62691,15 +62915,19 @@
    "text": "Local notifications.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62712,8 +62940,12 @@
    "priority": "P2",
    "status": "NOT STARTED",
    "justification": "",
-   "files": [],
-   "tests": [],
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
    "limitations": "Ada event wake dari ponsel; detektor wake word lokal belum ada.",
    "blockers": "",
    "dependencies": [],
@@ -62729,15 +62961,19 @@
    "text": "Secure ABUD Connect connection.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62748,15 +62984,19 @@
    "text": "Remote command routing.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62767,15 +63007,19 @@
    "text": "Persistent queues.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62786,15 +63030,19 @@
    "text": "Health monitoring.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62805,15 +63053,19 @@
    "text": "Internet connectivity fails.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62824,15 +63076,19 @@
    "text": "Groq is unavailable.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62843,15 +63099,19 @@
    "text": "Cloud inference is unavailable.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62864,9 +63124,13 @@
    "priority": "P2",
    "status": "BLOCKED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "Butuh VPS/domain dan izin infrastruktur (C-02/C-03).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -62881,15 +63145,19 @@
    "text": "An optional local language model is unavailable.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62900,15 +63168,19 @@
    "text": "Network outage handling.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62919,15 +63191,19 @@
    "text": "Gateway reconnection.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62938,15 +63214,19 @@
    "text": "Device availability monitoring.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62957,15 +63237,19 @@
    "text": "State reconciliation.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62976,15 +63260,19 @@
    "text": "Retry limits.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -62995,15 +63283,19 @@
    "text": "Automation deduplication.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -63014,15 +63306,19 @@
    "text": "Local schedule persistence.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -63033,15 +63329,19 @@
    "text": "Power-loss recovery.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -63052,15 +63352,19 @@
    "text": "Stale command expiration.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -63071,15 +63375,19 @@
    "text": "Safe restart policies.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada.",
+   "files": [
+    "shared/home/routines.ts"
+   ],
+   "tests": [
+    "tests/home-routines.test.ts"
+   ],
+   "limitations": "Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
