@@ -102,3 +102,13 @@ export function deckCommand(raw: string): DeckCommand | undefined {
   if (!filler || /^(?:dari\s+)?(?:yang\s+)?(?:(?:jawaban|hasil|ringkasan|rangkuman|artikel|tulisan|penjelasan)\s*)?(?:yang\s+)?(?:itu|tadi|ini|di atas|barusan|sebelumnya)?[.!?]*$/i.test(filler)) return { kind: 'previous' };
   return undefined;
 }
+
+/** "simpan yang tadi jadi word/pdf/markdown": the previous answer or report saved as a document. */
+export type SaveFormat = 'docx' | 'pdf' | 'md';
+export function saveCommand(raw: string): { format: SaveFormat } | undefined {
+  const t = raw.trim().replace(/[.!?]+$/, '');
+  const m = /^(?:tolong\s+|bud,?\s+)?(?:simpan(?:kan|in)?|save|ekspor|export|jadikan|jadiin|ubah|bikin(?:in)?|buat(?:kan)?)\s+(?:(?:yang|hasil(?:nya)?|jawaban(?:nya)?|ringkasan(?:nya)?|rangkuman(?:nya)?|analisis(?:nya)?|tulisan(?:nya)?|artikel(?:nya)?|itu|ini|tadi|barusan|di atas|sebelumnya|semua)\s+){0,3}(?:(?:jadi|ke|sebagai|menjadi|dalam(?:\s+bentuk)?)\s+)?(?:file\s+|dokumen\s+|format\s+)?(word|docx|pdf|markdown|md)(?:\s+(?:dong|ya|aja|sih))*$/i.exec(t);
+  if (!m) return undefined;
+  const f = m[1].toLowerCase();
+  return { format: f === 'word' || f === 'docx' ? 'docx' : f === 'pdf' ? 'pdf' : 'md' };
+}

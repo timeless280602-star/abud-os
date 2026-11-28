@@ -24,7 +24,7 @@ import { addVersion, families as studioFamilies, history as studioHistory, sanit
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
 import { walkFolders } from "./file-index";
 import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP } from "../shared/data-analysis";
-import { deckCommand, deckPrompt, parseDeck, extractiveDeck, deckToDocument, type Deck } from "../shared/deck";
+import { deckCommand, deckPrompt, parseDeck, extractiveDeck, deckToDocument, saveCommand, type Deck } from "../shared/deck";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -484,6 +484,23 @@ async function dataAnswer(text:string,signal:AbortSignal):Promise<string|undefin
   store.log("Analisis data","success",`${basename(path)} · ${raw.rows.length} baris`);
   return report;
 }
+/** The newest long thing ABUD showed in this chat: its last local report, or a chat answer written after it. */
+function previousContent(chatId:string):string|undefined{
+  const msgs=store.chat(chatId).messages,last=lastReport.get(chatId);
+  const answer=[...msgs].reverse().find((m,i)=>m.role==="assistant"&&typeof m.content==="string"&&m.content.trim().length>=200&&msgs.length-1-i>=(last?.messages??0));
+  const text=answer?decodeLocalResult(String(answer.content))??String(answer.content):last?.text;
+  return text&&text.trim().length>=200?text:undefined;
+}
+async function saveAnswer(text:string,chatId:string,signal:AbortSignal):Promise<string|undefined>{
+  const cmd=saveCommand(text);if(!cmd)return undefined;
+  if(!toolEnabled("document_create",store.data.preferences,false))return "Menyimpan dokumen butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan → Skills.";
+  const body=previousContent(chatId);
+  if(!body)return "Belum ada hasil yang cukup panjang di percakapan ini untuk disimpan.";
+  const lines=body.split(/\n/);const first=(lines.find(l=>l.trim())??"Dokumen ABUD").replace(/^#+\s*|\*\*/g,"").trim();
+  const title=first.slice(0,120);const rest=lines.slice(lines.findIndex(l=>l.trim())+1).join("\n").trim()||body;
+  const r=await action("document_create",{format:cmd.format,title,body:rest},signal,text,undefined,true) as {output?:string};
+  return `Disimpan sebagai ${cmd.format==="docx"?"Word":cmd.format==="pdf"?"PDF":"Markdown"}: ${title}.${r?.output?`\nFile: ${r.output}`:""}\nBisa diedit lagi di Studio dokumen.`;
+}
 // Article/text → PPT. The outline comes from a local model when one is ready, otherwise from the article's own sentences.
 async function deckAnswer(text:string,chatId:string,signal:AbortSignal):Promise<string|undefined>{
   const cmd=deckCommand(text);if(!cmd)return undefined;
@@ -496,12 +513,9 @@ async function deckAnswer(text:string,chatId:string,signal:AbortSignal):Promise<
     publicSession.rememberArticle(chatId,a);
   }else if(cmd.kind==="text"){body=cmd.text;title=(cmd.text.split(/\n/)[0]||"Presentasi").replace(/^#+\s*/,"").slice(0,80);}
   else{
-    // The newest long thing ABUD showed: its last local report, or a chat answer written after it.
-    const msgs=store.chat(chatId).messages,last=lastReport.get(chatId);
-    const answer=[...msgs].reverse().find((m,i)=>m.role==="assistant"&&typeof m.content==="string"&&m.content.trim().length>=200&&msgs.length-1-i>=(last?.messages??0));
-    const prev=answer??(last&&last.text.trim().length>=200?{content:last.text}:undefined);
+    const prev=previousContent(chatId);
     if(!prev)return "Kirim link artikel atau teksnya dulu, misalnya \"bikin ppt dari https://...\" atau \"bikin ppt dari teks berikut: ...\".";
-    body=decodeLocalResult(String(prev.content))??String(prev.content);title=(body.split(/\n/).find(l=>l.trim())??"Presentasi").replace(/^#+\s*|\*\*/g,"").slice(0,80);
+    body=prev;title=(body.split(/\n/).find(l=>l.trim())??"Presentasi").replace(/^#+\s*|\*\*/g,"").slice(0,80);
   }
   if(body.trim().length<200)return "Teksnya terlalu pendek untuk dijadikan presentasi (minimal sekitar 200 karakter).";
   let deck:Deck|undefined;
@@ -1188,6 +1202,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
     if(usageCommand(text))return localResult(formatUsage(usageReport()));
     if(fileCommand(text)){if(remote||phone?.enabled)return localResult("Pencarian file hanya tersedia di ABUD desktop.");const answer=await fileAnswer(text,signal);if(answer)return localResult(answer);}
+    if(saveCommand(text)){if(remote||phone?.enabled)return localResult("Menyimpan dokumen hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await saveAnswer(text,chatId,signal);if(answer)return localResult(answer);}
     if(deckCommand(text)){if(remote||phone?.enabled)return localResult("Membuat PPT hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await deckAnswer(text,chatId,signal);if(answer)return localResult(answer);}
     if(dataCommand(text)){if(remote||phone?.enabled)return localResult("Analisis data hanya tersedia di ABUD desktop.");const answer=await dataAnswer(text,signal);if(answer)return localResult(answer);}
     const tpl=templateCommand(text);
@@ -2831,7 +2846,9 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(input.workspaceVisible!==true)contextHub.hide(input.chatId);
       // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
       const explicitGoogle=googleRoute(input.text);
-      if(store.data.preferences.enableTools&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
+      // Local document/deck/data commands about the shown result keep their own deterministic route.
+      const localDoc=!!(saveCommand(input.text)||deckCommand(input.text)||dataCommand(input.text));
+      if(store.data.preferences.enableTools&&!localDoc&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
         stopWake();
         const handled=await exclusive(signal=>followUp(input.chatId,input.text,signal));
         safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
@@ -2869,7 +2886,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       const answer=await chat(input.chatId,input.text,input.inputMode??"text",false);
       safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
       const report=decodeLocalResult(answer);
-      if(report!==undefined&&!/^Presentasi dibuat:/.test(report)){let count=0;try{count=store.chat(input.chatId).messages.length;}catch{/* chat removed meanwhile */}lastReport.set(input.chatId,{text:report,messages:count});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
+      if(report!==undefined&&!/^(?:Presentasi dibuat|Disimpan sebagai)/.test(report)){let count=0;try{count=store.chat(input.chatId).messages.length;}catch{/* chat removed meanwhile */}lastReport.set(input.chatId,{text:report,messages:count});if(lastReport.size>50)lastReport.delete(lastReport.keys().next().value!);}
       if(report!==undefined&&contextHub.latest(input.chatId)?.id===before){const pub=!googleRoute(input.text)&&!!publicSession.routingContext(input.chatId,input.text);contextHub.record({chatId:input.chatId,kind:pub?"research":"report",source:"abud.local",text:report,privacy:pub?"public":"private",request:input.text});}
       if(report!==undefined)workspaceObservation.remember(input.chatId,report,false,!googleRoute(input.text)&&publicSession.routingContext(input.chatId,input.text)?"public":"local");
       return answer;

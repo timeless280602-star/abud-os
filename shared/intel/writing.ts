@@ -31,7 +31,20 @@ export function writingGuidance(raw: string): string {
   return ` Permintaan menulis (${k}). ${BRIEF[k]} Pakai bahasa yang alami dan mudah dibaca. Jangan mengarang data, angka, kutipan, nama narasumber, atau sumber; bila butuh data yang tidak diberikan, tulis [perlu data: ...]. Bila diminta mengikuti gaya tertentu, ikuti gaya itu. Di akhir, tawarkan satu kalimat bahwa tulisan bisa disimpan sebagai dokumen atau dijadikan PPT.`;
 }
 
+/**
+ * Check-before-acting nudge (idea from anthropics/skills discernment-nudge, rewritten): for requests
+ * where the user will act on the answer with money, health, legal or career stakes, close with up to
+ * two short questions that help them verify key facts or assumptions.
+ */
+const STAKES = /\b(?:investasi|saham|reksa ?dana|kripto|crypto|pinjam(?:an)?|kredit|kpr|cicilan|utang|hutang|asuransi|pajak|beli rumah|sewa atau beli|resign|pindah kerja|terima tawaran|gaji|nego|kontrak|perjanjian|hukum|gugat|cerai|warisan|dosis|obat|gejala|diagnosis|diet|hamil|operasi|bisnis baru|buka usaha|modal usaha)\b/i;
+const ADVICE = /\b(?:sebaiknya|mending|lebih baik|harus(?:kah)?|perlu(?:kah)?|boleh(?:kah)?|gimana|bagaimana|apa(?:kah)? aman|layak|worth|rekomendasi|saran|pilih|should)\b/i;
+export function checkGuidance(raw: string): string {
+  if (!STAKES.test(raw) || !ADVICE.test(raw)) return '';
+  return ' Keputusan berisiko (uang, kesehatan, hukum, atau karier). Setelah jawaban, tambahkan paling banyak dua pertanyaan singkat berlabel "Cek dulu:" yang terkait langsung dengan isi jawabanmu: fakta mana yang perlu dipastikan dan asumsi apa yang dipakai. Sarankan ahli bila relevan. Jangan menggurui.';
+}
+
 /** All per-turn style hints (tone and writing) in one string; empty for ordinary turns. */
 export function turnGuidance(text: string, mode: 'text' | 'voice' = 'text'): string {
-  return emotionGuidance(readEmotion(text), mode) + (mode === 'voice' ? '' : writingGuidance(text));
+  const e = readEmotion(text);
+  return emotionGuidance(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text)));
 }

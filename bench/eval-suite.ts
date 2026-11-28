@@ -21,9 +21,9 @@ import { councilCommand } from '../electron/expert-council';
 import { GALLERY } from '../shared/skill-gallery';
 import { readEmotion } from '../shared/intel/emotion';
 import { dataCommand, parseNumber } from '../shared/data-analysis';
-import { deckCommand } from '../shared/deck';
+import { deckCommand, saveCommand } from '../shared/deck';
 import { articleCommand } from '../electron/article-reader';
-import { writingKind } from '../shared/intel/writing';
+import { writingKind, checkGuidance } from '../shared/intel/writing';
 
 type Case = { name: string; ok: () => boolean };
 const cats: Record<string, { title: string; cases: Case[] }> = {};
@@ -110,6 +110,9 @@ route('"Rp 3,2 jt" dibaca 3.200.000', parseNumber('Rp 3,2 jt') === 3_200_000);
 route('ubah jadi presentasi https://contoh.id/x', deckCommand('ubah jadi presentasi https://contoh.id/x')?.kind === 'url');
 route('jadiin ppt yang tadi', deckCommand('jadiin ppt yang tadi')?.kind === 'previous');
 route('rangkumin berita https://contoh.id/x', articleCommand('rangkumin berita https://contoh.id/x')?.kind === 'summarize');
+route('ekspor jawabannya ke pdf ya', saveCommand('ekspor jawabannya ke pdf ya')?.format === 'pdf');
+route('sebaiknya resign sekarang atau tunggu bonus? → cek dulu', !!checkGuidance('sebaiknya resign sekarang atau tunggu bonus?'));
+route('"resep nasi goreng" tanpa cek dulu', !checkGuidance('resep nasi goreng yang enak gimana'));
 route('tuliskan opini soal transportasi umum', writingKind('tuliskan opini soal transportasi umum') === 'opini');
 
 const t0 = performance.now();

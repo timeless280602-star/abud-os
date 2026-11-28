@@ -53,3 +53,21 @@ describe('writing and article phrasing', () => {
     expect(articleCommand('bud, baca artikel dari https://contoh.id/a')).toEqual({ kind: 'read', input: 'https://contoh.id/a' });
   });
 });
+
+import { saveCommand } from '../shared/deck';
+import { checkGuidance } from '../shared/intel/writing';
+describe('save previous result and check-before-acting', () => {
+  it('routes save requests', () => {
+    expect(saveCommand('simpan yang tadi jadi word')).toEqual({ format: 'docx' });
+    expect(saveCommand('tolong simpan hasilnya ke pdf')).toEqual({ format: 'pdf' });
+    expect(saveCommand('jadiin markdown aja')).toEqual({ format: 'md' });
+    expect(saveCommand('simpan ringkasan tadi ke google docs')).toBeUndefined();
+    expect(saveCommand('cara simpan file pdf di hp')).toBeUndefined();
+  });
+  it('nudges only for high-stakes advice', () => {
+    expect(checkGuidance('mending KPR atau ngontrak dulu?')).toMatch(/Cek dulu/);
+    expect(checkGuidance('obat ini boleh diminum bareng kopi?')).toMatch(/Cek dulu/);
+    expect(checkGuidance('apa itu reksa dana')).toBe('');
+    expect(checkGuidance('rekomendasi film horor')).toBe('');
+  });
+});

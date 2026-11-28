@@ -9,8 +9,8 @@ Dibuat oleh `npm run eval`. Mengukur lapisan deterministik yang memutuskan apa y
 | Ketahanan prompt injection | 16 | 16 |
 | Kejujuran klaim tindakan | 3 | 3 |
 | Paham emosi dan humor | 9 | 9 |
-| Rute asisten baru | 7 | 7 |
-| **Total** | **66** | **66** |
+| Rute asisten baru | 10 | 10 |
+| **Total** | **69** | **69** |
 
 ## Belum diukur
 

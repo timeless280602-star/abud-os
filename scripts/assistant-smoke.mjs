@@ -43,13 +43,16 @@ try {
   assert.match(ppt, /Presentasi dibuat/, ppt);
   const fromReport = await pc.evaluate(({ chatId }) => window.abud.call("chat", { chatId, text: "jadiin ppt yang tadi", workspaceVisible: true }), { chatId });
   assert.match(fromReport, /Presentasi dibuat: Analisis data: penjualan\.csv/, fromReport);
+  const saved = await pc.evaluate(({ chatId }) => window.abud.call("chat", { chatId, text: "simpan yang tadi jadi word", workspaceVisible: true }), { chatId });
+  assert.match(saved, /Disimpan sebagai Word: Analisis data: penjualan\.csv/, saved);
   const list = await pc.evaluate(() => window.abud.call("studioList"));
+  assert.ok(list.documents.some((d) => d.format === "docx" && existsSync(d.path)), "docx of the analysis in Studio");
   assert.equal(list.documents.filter((d) => d.format === "pptx").length, 2);
   const deck = list.documents.find((d) => d.format === "pptx");
   assert.ok(deck && existsSync(deck.path), "pptx written and listed in Studio");
   const count = Number(execFileSync(python, ["-c", "import sys;from pptx import Presentation;print(len(Presentation(sys.argv[1]).slides))", deck.path]).toString());
   assert.ok(count >= 3, "pptx has slides: " + count);
-  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, unknown file refused, PPT from text and from the previous analysis written as real .pptx (${count} slides) and listed in Studio.`);
+  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, unknown file refused, PPT from text and from the previous analysis written as real .pptx (${count} slides), analysis saved as .docx, all listed in Studio.`);
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });
