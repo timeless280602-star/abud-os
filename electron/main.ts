@@ -17,6 +17,7 @@ import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnaps
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
+import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
 import { walkFolders } from "./file-index";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
@@ -414,6 +415,20 @@ function rules():MonitorRule[]{
 }
 function saveRules(next:MonitorRule[]){const tmp=monitorFile()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(next),{mode:0o600});renameSync(tmp,monitorFile());monitorRules=next;}
 /** Folder rules only for folders the owner already approved for skills. */
+// F11: Artifact Studio keeps every created document with its source text; versions never overwrite.
+let studioCache:StudioEntry[]|undefined;
+const studioFile=()=>join(dataRoot(),"studio.json");
+const studioList=()=>studioCache??=(()=>{try{return sanitizeStudio(JSON.parse(readFileSync(studioFile(),"utf8")));}catch{return [];}})();
+function studioSaveList(next:StudioEntry[]){const tmp=studioFile()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(next),{mode:0o600});renameSync(tmp,studioFile());studioCache=next;emit({type:"changed"});}
+function recordStudio(input:unknown,result:unknown,origin:StudioEntry["origin"],parentId?:string):StudioEntry|undefined{
+  try{
+    const i=input as {format:StudioFormat;title:string;body?:string;rows?:(string|number)[][]},r=result as {output?:unknown;bytes?:unknown};
+    if(typeof r?.output!=="string")return undefined;
+    const {list,entry}=addVersion(studioList(),{id:randomUUID(),title:i.title,format:i.format,body:i.body??"",...(i.rows?{rows:i.rows}:{}),path:r.output,bytes:Number(r.bytes)||0,createdAt:Date.now(),origin,...(parentId?{parentId}:{})});
+    studioSaveList(list);return entry;
+  }catch(e){console.error("Studio",errorText(e));return undefined;}
+}
+const insideOutput=(path:string)=>{const base=join(dataRoot(),"skill-output")+sep;return path.startsWith(base)&&existsSync(path);};
 // F12: on-demand local file index over approved folders only (never built in the background).
 let fileIndexCache:FileIndex|undefined|null,fileIndexBuilding:Promise<FileIndex>|undefined;
 const fileIndexPath=()=>join(dataRoot(),"file-index.json");
@@ -815,6 +830,7 @@ async function action(
           },
           signal ?? new AbortController().signal,
         );
+        if(name==="document_create")recordStudio(validateAction(name,input),result,userRequest.trim().toLowerCase().startsWith("/template")?"template":"chat");
         break;
       case "upscale_image":
         result = await upscaleJob(
@@ -2076,6 +2092,20 @@ async function dispatch(method: Method, input: any, remote = false) {
       catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
     }
     case "usageReport":return usageReport();
+    case "studioList":return {documents:studioFamilies(studioList()),ready:toolEnabled("document_create",store.data.preferences,false)};
+    case "studioHistory":return studioHistory(studioList(),input);
+    case "studioSave":{
+      if(!toolEnabled("document_create",store.data.preferences,false))throw Error("Menyimpan dokumen butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan.");
+      const doc={format:input.format,title:input.title,body:input.body,...(input.rows?{rows:input.rows}:{})};
+      const result=await documentJob(skillConfig(),helperScripts(),dataRoot(),{...(validateAction("document_create",doc) as Record<string,unknown>),operation:"create"},new AbortController().signal);
+      const entry=recordStudio(doc,result,"studio",input.parentId);
+      if(!entry)throw Error("Dokumen tidak tersimpan.");
+      store.log("Studio","success",`${entry.title} v${entry.version} → ${entry.format}`);
+      return entry;
+    }
+    case "studioReveal":{const e=studioList().find(x=>x.id===input);if(!e||!insideOutput(e.path))throw Error("File tidak ditemukan lagi.");shell.showItemInFolder(e.path);return true;}
+    case "studioOpen":{const e=studioList().find(x=>x.id===input);if(!e||!insideOutput(e.path))throw Error("File tidak ditemukan lagi.");const err=await shell.openPath(e.path);if(err)throw Error(err);return true;}
+    case "studioForget":{const e=studioList().find(x=>x.id===input);if(!e)return false;studioSaveList(studioList().filter(x=>x.family!==e.family));return true;}
     case "fileIndexBuild":{const ix=await buildFileIndex(new AbortController().signal);return {files:ix.files.length,roots:ix.roots.length,skipped:ix.skipped,builtAt:ix.builtAt};}
     case "fileSearch":{const ix=loadFileIndex();if(!ix)return {built:false,hits:[]};return {built:true,builtAt:ix.builtAt,files:ix.files.length,hits:searchFiles(ix,parseQuery(input),20)};}
     case "missionStatus":{

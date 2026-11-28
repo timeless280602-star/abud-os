@@ -10,6 +10,7 @@ import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
 import { InboxPanel } from "./InboxPanel";
 import { MissionPanel } from "./MissionPanel";
+import { StudioPanel } from "./StudioPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
@@ -41,7 +42,7 @@ import {
   Command,
   Check,
   ArrowUpRight,
-  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb, Inbox as InboxIcon,
+  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb, Inbox as InboxIcon, PenLine,
 } from "lucide-react";
 import type {
   API,
@@ -808,6 +809,7 @@ export default function App() {
             [ActivityIcon, "activity", "Aktivitas"],
             [InboxIcon, "inbox", "Kotak masuk"],
             [FileText, "notes", "Catatan"],
+            [PenLine, "studio", "Studio dokumen"],
             [Bot, "agents", "Agent Center"],
             [Command, "secretary", "Secretary"],
             [Radio, "meeting", "Meeting Observer"],
@@ -1076,6 +1078,7 @@ export default function App() {
         {tab === "house" && api && <HomePanel api={api} busy={!!safetyStatus?.locked}/>}
         {tab === "inbox" && api && <InboxPanel api={api}/>}
         {tab === "mission" && api && <MissionPanel api={api} onOpen={setTab}/>}
+        {tab === "studio" && api && <StudioPanel api={api}/>}
         {api && <ReauthPrompt api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
