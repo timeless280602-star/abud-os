@@ -104,7 +104,7 @@ export async function completion(
   signal: AbortSignal,
   delta: (s: string) => void,
   local?: { port: number; backend?: "jan" | "ollama"; maxTokens?: number },
-  groq?: { maxTokens: number; onHeaders: (headers: Headers) => void; onUsage: (summary: string) => void },
+  groq?: { maxTokens: number; onHeaders: (headers: Headers) => void; onUsage: (summary: string) => void; effort?: "low" | "medium" | "high" },
 ) {
   const response = await request(
     local
@@ -120,7 +120,7 @@ export async function completion(
         model,
         messages,
         stream: true,
-        ...(local ? { max_tokens: local.maxTokens ?? 4096 } : { max_completion_tokens: groq?.maxTokens ?? 1536, ...(groq && model === "openai/gpt-oss-20b" ? { reasoning_effort: "low" } : {}) }),
+        ...(local ? { max_tokens: local.maxTokens ?? 4096 } : { max_completion_tokens: groq?.maxTokens ?? 1536, ...(groq && model === "openai/gpt-oss-20b" ? { reasoning_effort: groq.effort ?? "low" } : {}) }),
         ...(tools.length
           ? { tools, tool_choice: "auto", ...(local?.backend === "ollama" ? {} : { parallel_tool_calls: false }) }
           : {}),

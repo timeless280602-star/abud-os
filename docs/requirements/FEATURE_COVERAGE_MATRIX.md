@@ -2,11 +2,11 @@
 
 Penilaian manual dari kode dan tes di `d87c96c` (2026-11-28). Tidak ada fitur yang berstatus VERIFIED karena belum ada uji di perangkat/akun nyata untuk fitur-fitur ini.
 
-Ringkasan: TESTED 10, IN PROGRESS 9, NOT STARTED 5, PARTIALLY VERIFIED 2
+Ringkasan: TESTED 11, IN PROGRESS 8, NOT STARTED 5, PARTIALLY VERIFIED 2
 
 | # | Fitur | Status | Bukti (file) | Tes | Yang belum |
 |---|---|---|---|---|---|
-| F01 | Adaptive Thinking Engine | IN PROGRESS | electron/core/model-router.ts, electron/smart-router.ts, electron/groq-hybrid.ts | tests/smart-router.test.ts, tests/provider-router.test.ts | Routing berdasarkan kompleksitas ada; kontrol kedalaman berpikir eksplisit per tugas belum. |
+| F01 | Adaptive Thinking Engine | TESTED | shared/intel/thinking.ts, electron/core/model-router.ts, electron/groq-hybrid.ts, electron/smart-router.ts | tests/thinking.test.ts, tests/smart-router.test.ts, tests/provider-router.test.ts, scripts/intelligence-smoke.mjs | Kedalaman cepat/seimbang/mendalam per permintaan (isyarat eksplisit menang, lalu kompleksitas; suara maks. seimbang) mengatur reasoning effort dan anggaran token Groq, anggaran lokal, dan /think-/no_think Qwen3. Diuji dengan provider tiruan; dampak latensi/kualitas di model nyata belum diukur. |
 | F02 | Self-Correction and Reflection Engine | TESTED | shared/intel/self-check.ts, electron/main.ts (selfCorrect), electron/core/orchestrator.ts (reconcile) | tests/self-check.test.ts, scripts/intelligence-smoke.mjs | Cek otomatis tanpa biaya setelah jawaban: hitungan a×b=c, klaim tindakan tanpa tool berhasil, tautan tanpa sumber, bahasa; hasil ditambahkan sebagai catatan Koreksi ABUD (bisa dimatikan). Kritik oleh model kedua dan penulisan ulang otomatis belum; diuji dengan provider tiruan. |
 | F03 | Continuous Context Awareness | PARTIALLY VERIFIED | electron/context-awareness.ts, shared/intel/context-hub.ts | tests/context-awareness.test.ts, tests/context.test.ts | Sengaja sekali-jalan (bukan pemantauan latar) demi privasi; mode berkelanjutan dengan izin belum. |
 | F04 | Multi-Agent Expert Council | TESTED | electron/expert-council.ts, electron/agent-team.ts | tests/expert-council.test.ts, tests/agent-team.test.ts, scripts/intelligence-smoke.mjs | /council: tiga ahli menjawab terpisah lalu moderator; pilihan A/B dihitung kode dengan bobot keyakinan. Semua peran memakai satu model lokal yang sama (bukan verifikasi independen); diuji dengan model tiruan, belum dengan qwen3:4b nyata. |

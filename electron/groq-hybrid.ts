@@ -59,26 +59,26 @@ export class GroqHybrid {
   if(estimated>7400)return 'Konteks terlalu besar untuk anggaran Groq; gunakan lokal';
   return '';
  }
- async research(key:string,messages:WireMessage[],signal:AbortSignal):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string}>{
+ async research(key:string,messages:WireMessage[],signal:AbortSignal,depth?:{depth:'quick'|'balanced'|'deep';groqEffort:'low'|'medium'|'high'}):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string}>{
   signal.throwIfAborted();if(!key)return {reason:'API key Groq belum tersedia'};
   const payload=JSON.stringify(messages);if(messages.length!==2||messages[0].role!=='system'||messages[1].role!=='user'||sensitiveClipboard(payload))return {reason:'Payload artikel publik ditolak'};
-  const budget=1536,blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return {reason:blocked};
-  try{const result=await completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:budget,onHeaders:h=>this.observe(h),onUsage:()=>{}});signal.throwIfAborted();if(result.calls.length||result.truncated||!result.text.trim())return {reason:'Respons analisis Groq tidak lengkap atau meminta tool'};return {result,reason:''};}
+  const budget=depth?.depth==='deep'?2048:1536,blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return {reason:blocked};
+  try{const result=await completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:()=>{}});signal.throwIfAborted();if(result.calls.length||result.truncated||!result.text.trim())return {reason:'Respons analisis Groq tidak lengkap atau meminta tool'};return {result,reason:''};}
   catch(e){return {reason:this.failure(e,signal)};}
  }
- async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal):Promise<{text?:string;reason:string;usage?:string}>{
+ async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal,depth?:{cloudTokens:number;groqEffort:'low'|'medium'|'high'}):Promise<{text?:string;reason:string;usage?:string}>{
   signal.throwIfAborted();if(!key)return {reason:'API key Groq belum tersedia'};
   // Guard the assembled payload too: cloud history or profile text can contain a secret.
   if(sensitiveClipboard(text)||messages.some(m=>sensitiveClipboard(m.content??'')||m.tool_calls?.some(c=>sensitiveClipboard(c.function.arguments))))return {reason:'Konteks diduga mengandung kredensial; hanya pemrosesan lokal'};
   const tools=plainChat(text)?[]:[localTool];
   const estimate=Math.ceil(JSON.stringify([messages,tools]).length/3)+256;
-  const maxTokens=cloudOutputBudget(text);
+  const maxTokens=depth?.cloudTokens??cloudOutputBudget(text);
   const blocked=this.reason(estimate+maxTokens);if(blocked)return {reason:blocked};
   let usage='';
   try{
    // Buffer this single turn: if a tool is requested or the response fails,
    // the local agent starts fresh; no partial reply or external action is replayed.
-   const run=(budget:number)=>completion(key,GROQ_MODEL,messages,tools,signal,()=>{},undefined,{maxTokens:budget,onHeaders:h=>this.observe(h),onUsage:u=>{usage=u;}});
+   const run=(budget:number)=>completion(key,GROQ_MODEL,messages,tools,signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:u=>{usage=u;}});
    let result=await run(maxTokens);
    signal.throwIfAborted();
    if(result.calls.length)return {reason:'Groq meminta kemampuan lokal untuk tugas ini'};

@@ -32,6 +32,8 @@ try {
         return new Response("data: " + JSON.stringify({ choices: [{ delta: { content }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
       }
       if (!String(url).includes("api.groq.com")) return new Response("", { status: 503 });
+      const body = JSON.parse(init.body);
+      (globalThis.__groq ??= []).push({ effort: body.reasoning_effort, max: body.max_completion_tokens, system: body.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n") });
       const text = "Untuk belanja bulanan: 3 x 45.000 = 125.000 rupiah. Sudah saya simpan ke catatan kamu.";
       return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
     };
@@ -50,6 +52,14 @@ try {
   assert.match(checked, /= 135\.000, bukan 125\.000/);
   assert.match(checked, /Tidak ada tindakan yang dijalankan/);
   assert.ok(checked.startsWith("Untuk belanja bulanan: 3 x 45.000 = 125.000"), "original text is kept, not silently rewritten");
+  // F01: the depth plan reaches the provider request (effort, budget, guidance).
+  const plain = await app.evaluate(() => globalThis.__groq.at(-1));
+  assert.equal(plain.effort, "low");
+  await pc.evaluate(async () => { const id = await window.abud.call("newChat"); await window.abud.call("chat", { chatId: id, text: "pikirkan matang-matang: sebaiknya saya pindah kerja ke kota lain atau tidak?" }); });
+  const deep = await app.evaluate(() => globalThis.__groq.at(-1));
+  assert.equal(deep.effort, "medium");
+  assert.equal(deep.max, 2048);
+  assert.match(deep.system, /Kedalaman: mendalam/);
   const off = await ask(false);
   assert.doesNotMatch(off, /Koreksi ABUD/);
   // F04: expert council on the (fixture) local model, with the vote counted in code.
@@ -67,6 +77,7 @@ try {
   assert.match(council, /MODERATOR\nKesepakatan/);
   assert.equal(await app.evaluate(() => globalThis.__council), 4);
   console.log("PASS: expert council in Electron: three independent experts and a moderator on a fixture local model, vote counted in code.");
+  console.log("PASS: adaptive thinking: a deep-thinking cue raises Groq reasoning effort and budget (mocked provider).");
   console.log("PASS: self-correction in Electron: wrong arithmetic and an unbacked action claim from a (mocked) Groq answer get a visible correction note; the setting turns it off. Mocked provider, not a live model.");
 } finally {
   await app?.close();

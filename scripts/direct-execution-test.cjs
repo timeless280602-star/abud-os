@@ -21,7 +21,7 @@ function harness(opts={}){
   readBrowse:async(plan,{guard})=>{guard();calls.push(['read',plan.selected[0].url]);return {sources:[{id:1,title:'A',url:'https://example.org/a',text:'mock source evidence for OBS streaming',truncated:false}],failures:[]}},
   checkLocalBudget:()=>{throw Error('No Ollama')},runInternet:async(r,{guard})=>{guard();calls.push(['internet',r.query]);return 'Public result'},searchSocial:async(p,q,{guard})=>{guard();calls.push(['social',p,q]);return 'Social result'},
   readArticle:async(url,{guard})=>{guard();calls.push(['article',url]);return {title:'Article',url,text:'mock source evidence for OBS streaming',truncated:false}},
-  dialog:{showMessageBox:()=>{throw Error('Unexpected native modal')}},completion:()=>{throw Error('Unexpected model')},selfCorrect:()=>{}
+  dialog:{showMessageBox:()=>{throw Error('Unexpected native modal')}},completion:()=>{throw Error('Unexpected model')},selfCorrect:()=>{},...require('../shared/intel/thinking.ts'),scoreComplexity:require('../electron/core/model-router.ts').scoreComplexity
  };
  const dispatch=new Function(...Object.keys(env),compiled+';return dispatch;')(...Object.values(env));
  return {run:(t,m='voice',remote=false)=>dispatch(t,m,remote,controller.signal,'chat'),calls,controller,prefs,logs,chat};
