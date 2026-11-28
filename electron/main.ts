@@ -1971,6 +1971,7 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "homeLimits":{if(remote)throw Error("Hanya di PC.");homeService().setLimits(input);return homeService().status();}
     case "homeAlias":{if(remote)throw Error("Hanya di PC.");homeService().setAliases(input.deviceId,input.aliases);return homeService().status();}
+    case "homeSceneDelete":{if(remote)throw Error("Hanya di PC.");homeService().deleteScene(input);return homeService().status();}
     case "homeRoutine":{if(remote)throw Error("Hanya di PC.");if(input.op==="delete")homeService().deleteRoutine(input.id);else homeService().setRoutineEnabled(input.id,input.op==="enable");return homeService().status();}
     case "reauthAnswer":{if(remote)throw Error("Hanya di PC.");const done=pendingReauth.get(input.id);if(!done)throw Error("Permintaan PIN sudah kedaluwarsa.");let ok=false;try{ok=input.pin!==null&&ownerPin().verify(input.pin);}catch(e){done(false);throw e;}done(ok);store.log("ABUD Home PIN",ok?"success":"failed",ok?"terverifikasi":"ditolak");if(!ok&&input.pin!==null)throw Error("PIN salah. Aksi tidak dijalankan.");return ok;}
     case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};

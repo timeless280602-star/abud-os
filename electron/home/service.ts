@@ -11,6 +11,7 @@ import { HomeExecutor, describeOutcomes, type Confirm, type HomeAdapter, type Ho
 import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
 import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
 import { describeTrigger, dueRoutines, parseRoutine, type HomeRoutine } from '../../shared/home/routines';
+import { DemoRecorder, demoCommand } from '../../shared/home/demonstration';
 import { energySummary, formatEnergy, isEnergyQuestion, type EnergySummary } from '../../shared/home/energy';
 
 export type Vault = { available: () => boolean; encrypt: (s: string) => Buffer; decrypt: (b: Buffer) => string };
@@ -65,7 +66,10 @@ export class HomeService {
     return undefined;
   }
   get enabled() { return !!this.adapter; }
-  private scenes(): HomeScene[] { return this.config.mode === 'simulator' ? sampleScenes() : this.config.scenes; }
+  private demo = new DemoRecorder();
+  /** Built-in simulator scenes plus scenes the owner taught by demonstration. */
+  private scenes(): HomeScene[] { return this.config.mode === 'simulator' ? [...sampleScenes(), ...this.config.scenes.filter((x) => x.id.startsWith('taught:'))] : this.config.scenes; }
+  deleteScene(id: string) { if (!id.startsWith('taught:')) throw Error('Hanya scene hasil demonstrasi yang bisa dihapus di sini.'); this.config = { ...this.config, scenes: this.config.scenes.filter((x) => x.id !== id) }; this.save(); }
 
   async connectHomeAssistant(url: string, token: string, signal?: AbortSignal) {
     const origin = validateHaUrl(url);
@@ -192,6 +196,20 @@ export class HomeService {
       if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';
       return sim + formatEnergy(energySummary(registry), this.adapter.provider);
     }
+    const demo = demoCommand(text);
+    if (demo) {
+      if (who?.id !== 'owner' || remote) return sim + 'Demonstrasi hanya bisa direkam oleh pemilik di PC.';
+      if (demo.kind === 'start') { this.demo.start(); return sim + 'Mulai merekam. Beri perintah rumah satu per satu seperti biasa (misalnya "matikan lampu ruang tengah", "AC kamar 25 derajat"). Setiap langkah tetap dijalankan dan diperiksa. Setelah selesai, katakan "simpan sebagai <nama>", atau "batal rekam". Aksi berisiko tinggi seperti membuka kunci tidak ikut direkam.'; }
+      if (demo.kind === 'cancel') { const n = this.demo.count; this.demo.cancel(); return sim + (n ? `Rekaman dibatalkan (${n} langkah dibuang).` : 'Tidak ada rekaman yang berjalan.'); }
+      if (demo.kind === 'status') return sim + (this.demo.active ? `Sedang merekam: ${this.demo.count} langkah.` : 'Tidak ada rekaman yang berjalan.');
+      if (!this.demo.active) return sim + 'Belum ada rekaman. Katakan "mulai rekam" dulu.';
+      const scene = this.demo.finish(demo.name, this.scenes());
+      if (!scene) return sim + 'Rekaman masih kosong. Beri perintah rumah dulu, lalu simpan.';
+      const preview = scene.steps.map((x) => `• ${registry.find((d) => d.id === x.deviceId)?.name ?? x.deviceId}: ${x.action}${x.params ? ' ' + JSON.stringify(x.params) : ''}`).join('\n');
+      if (!(await confirm({ title: 'Simpan scene: ' + scene.name, detail: preview + '\n\nScene dijalankan dengan menyebut namanya, selalu dengan pratinjau dan konfirmasi.', risk: 'scene' }))) return sim + 'Scene tidak disimpan.';
+      this.config = { ...this.config, scenes: [...this.config.scenes, scene].slice(-30) }; this.save();
+      return sim + `Scene disimpan: ${scene.name} (${scene.steps.length} langkah).\n${preview}\nJalankan dengan "jalankan ${scene.name.toLowerCase()}".`;
+    }
     const routine = parseRoutine(text, registry, this.scenes());
     if (routine) {
       if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';
@@ -233,6 +251,13 @@ export class HomeService {
     }
     const out = await ex.run(intent.actions, registry, who!, this.config.limits, remote ? 'remote' : origin, confirm, signal);
     this.cachedAt = 0;
-    return describeOutcomes(out, registry, !this.adapter.real);
+    let note = '';
+    if (this.demo.active && who?.id === 'owner' && !remote) {
+      // Only steps that actually ran are learned; rejected or failed ones are not.
+      const ok = intent.actions.filter((a) => out.some((o) => o.deviceId === a.deviceId && o.action === a.action && (o.status === 'verified' || o.status === 'reported')));
+      const refused = this.demo.record(ok, registry);
+      note = `\n(Direkam: ${this.demo.count} langkah${refused.length ? '; tidak direkam karena berisiko tinggi: ' + refused.join(', ') : ''}.)`;
+    }
+    return describeOutcomes(out, registry, !this.adapter.real) + note;
   }
 }

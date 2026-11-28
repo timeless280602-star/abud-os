@@ -21,13 +21,14 @@
     "P4.1 koreksi diri F02",
     "P4.2 dewan ahli F04",
     "P4.3 kedalaman berpikir adaptif F01",
-    "P8 F15 kotak masuk + F18 pemantau event"
+    "P8 F15 kotak masuk + F18 pemantau event",
+    "P8 F09 belajar dari demonstrasi (scene rumah)"
   ],
   "waiting_on": "",
-  "next": "P8: F09 belajar dari demonstrasi, F14 template profesional; F23 butuh server (C-03); lalu P6 memori, P10 validasi akhir dan laporan",
+  "next": "P8 F14 template profesional; lalu P10 validasi akhir + laporan final",
   "uncommitted": [],
   "tests": {
-    "vitest": "388/388",
+    "vitest": "398/398",
     "tsc": "clean",
     "build": "ok",
     "test:connect": "PASS (sinkron + kontrol PC)",

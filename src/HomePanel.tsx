@@ -142,6 +142,21 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
             </ul>
           </div>
         )}
+        {status && status.mode !== 'off' && (
+          <div className="home-room home-routines">
+            <h3>Scene hasil demonstrasi</h3>
+            <p className="help">Ajari ABUD dengan contoh: katakan "mulai rekam", beri perintah rumah satu per satu, lalu "simpan sebagai pulang kerja". Setelah itu cukup bilang "jalankan mode pulang kerja". Setiap langkah tetap diperiksa dan scene selalu minta konfirmasi. Membuka kunci tidak pernah direkam.</p>
+            {!status.scenes.some((x) => x.id.startsWith('taught:')) && <p className="help">Belum ada scene hasil demonstrasi.</p>}
+            <ul className="routine-list">
+              {status.scenes.filter((x) => x.id.startsWith('taught:')).map((x) => (
+                <li key={x.id}>
+                  <div className="device-head"><strong>{x.name}</strong><small>{x.steps} langkah</small></div>
+                  <div className="row"><button disabled={disabled} onClick={() => void run(() => api.call('homeSceneDelete', x.id))}>Hapus</button></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {status && status.mode !== 'off' && rules && (
           <div className="home-room home-rules">
             <h3>Aturan rumah</h3>

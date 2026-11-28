@@ -214,6 +214,7 @@ export const ipcSchemas = {
   connectDevice:z.object({id:z.string().min(1).max(64),op:z.enum(["rename","suspend","resume","revoke","remove","permissions"]),name:z.string().max(60).optional(),permissions:z.array(z.enum(["chat","voice","home:read","home:low","home:moderate","home:high","computer:tasks","computer:control","files","memory"])).max(10).optional()}).strict(),
   homeLimits:z.object({remoteEnabled:z.boolean(),climate:z.object({min:z.number().int().min(16).max(32),max:z.number().int().min(16).max(32)}).strict().optional(),maxVolume:z.number().int().min(0).max(100).optional()}).strict(),
   homeAlias:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),aliases:z.array(z.string().max(40)).max(8)}).strict(),
+  homeSceneDelete:z.string().regex(/^taught:[a-z0-9]{4,20}$/),
   homeRoutine:z.object({id:z.string().uuid(),op:z.enum(["enable","disable","delete"])}).strict(),
   reauthAnswer:z.object({id:z.string().uuid(),pin:z.string().max(12).nullable()}).strict(),
   ownerPinStatus:z.undefined(),

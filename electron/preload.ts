@@ -36,6 +36,7 @@ const allowed = new Set([
   "homeLimits",
   "homeAlias",
   "homeRoutine",
+  "homeSceneDelete",
   "reauthAnswer",
   "ownerPinStatus",
   "ownerPinSet",
