@@ -35,7 +35,8 @@ import { answerWorkspace } from "./private-workspace";
 const workspaceObservation=new WorkspaceObservation();
 // Unified Context Hub: structured, provenance-tracked observations per chat (memory only).
 const contextHub=new ContextHub();
-import { validateSearch } from "./web-search";
+import { validateSearch, collectWebSearch, type SearchResult } from "./web-search";
+import { jobCommand, jobQueries, jobReport, JOB_QUERY_GAP_MS } from "./job-search";
 import { browseCommand, browseHelp, planBrowse, readBrowse, browsePrompt, checkBrowseFindings, browseReport, publicBrowsePrompt, publicBrowseRetry, inspectBrowseFindings, publicStudyDraft, type BrowseFinding, type BrowseEvidence } from "./browser-research";
 import { socialCommand, socialHelp, socialScope, searchSocial } from "./social-intelligence";
 import { articleCommand, articleHelp, browserSearchUrl, browserSiteUrl, articleUrl, readArticle, articleReport, articlePrompt, checkedSummary, type Article } from "./article-reader";
@@ -1202,7 +1203,10 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     if(switched&&!remote&&!phone?.enabled)publicSession.markDialogue(chatId);
     const contextAvailable=!switched&&!remote&&!phone?.enabled&&publicSession.routingContext(chatId,text);
     let follow=!study&&!switched&&!remote&&!phone?.enabled?publicSession.follow(chatId,text):undefined;
-    if(!follow&&!direct&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
+    // Concrete local features (PPT from article, minutes from a recording, job search) must not be
+    // swallowed by the tool-less cloud dialogue path.
+    const featureIntent=!!deckCommand(text)||meetingFileCommand(text)||!!jobCommand(text);
+    if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
       const guard=()=>{safe();if(!semanticAllowed()||publicTopic&&(!allowPublic()||!cloudDialogueAllowed()))throw Error("Izin routing Groq berubah.");};
@@ -1333,6 +1337,23 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!("platform" in social))return localResult(socialHelp);
       socialScope(social.platform,social.query);guard();
       try{const report=await searchSocial(social.platform,social.query,{guard,signal:AbortSignal.any([signal,AbortSignal.timeout(25000)])});guard();return localResult(report);}catch{guard();return localResult("Pencarian gagal, dibatasi, atau respons tidak valid. Coba /social browser secara manual. Tidak ada bypass atau fallback berbayar.");}
+    }
+    const job=jobCommand(text);
+    if(job){
+      // Public job boards through the existing DuckDuckGo search. Index results only; no login, no auto-apply.
+      const epoch=safety.token();
+      const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools||!p.webEnabled)throw Error("Cari lowongan memerlukan desktop, Tools dan Web Intelligence aktif.");};
+      guard();store.chat(chatId);
+      if(!job.role)return "Lowongan untuk posisi apa, dan di kota mana? Misalnya: cariin lowongan data analyst di Jakarta.";
+      const queries=jobQueries(job);const found:SearchResult[]=[],failures:string[]=[];
+      for(const [i,q] of queries.entries()){
+        if(i)await new Promise(r=>setTimeout(r,JOB_QUERY_GAP_MS));guard();
+        emit({type:"taskStep",chatId,count:i+1,max:queries.length,label:q.scope?"Cari di "+q.scope:"Cari lowongan",status:"running"});
+        try{found.push(...(await collectWebSearch(q.query,{guard,signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])},q.scope)).results);guard();}
+        catch{guard();failures.push(q.scope??"umum");}
+      }
+      emit({type:"taskStep",chatId,count:queries.length,max:queries.length,label:"Cari lowongan",status:"done"});
+      return localResult(jobReport(job,found,failures).text);
     }
     const deck=deckCommand(text);
     if(deck){
