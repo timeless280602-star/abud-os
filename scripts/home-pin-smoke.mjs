@@ -37,6 +37,18 @@ try {
   assert.doesNotMatch(r2.text, /✗/, r2.text);
   assert.equal(await lock(), false);
   console.log("PASS: owner PIN modal gates unlocking in the real app (no PIN → refused, wrong PIN → refused, correct PIN → unlocked). Labelled simulator, not a real lock.");
+  // D4-23-007: the owner's tariff turns simulator power readings into a labelled rupiah estimate.
+  const energy = await pc.evaluate(async () => {
+    const s = await window.abud.call("snapshot");
+    await window.abud.call("saveSettings", { preferences: { ...s.preferences, electricityTariff: 1444.7 } });
+    const st = await window.abud.call("homeStatus");
+    const id = await window.abud.call("newChat");
+    return { cost: st.energyCost, totalW: st.energy.totalW, text: await window.abud.call("chat", { chatId: id, text: "berapa pemakaian listrik rumah sekarang?" }) };
+  });
+  assert.ok(energy.cost && energy.cost.perHourNow === Math.round(energy.totalW / 1000 * 1444.7), JSON.stringify(energy.cost));
+  assert.match(energy.text, /SIMULASI/);
+  assert.match(energy.text, /tarif yang kamu isi \(Rp1\.444,7\/kWh\)/);
+  console.log("PASS: electricity tariff: simulator power readings shown as a rupiah estimate from the owner's tariff (labelled simulation).");
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

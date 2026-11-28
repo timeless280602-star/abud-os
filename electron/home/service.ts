@@ -12,7 +12,7 @@ import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
 import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
 import { describeTrigger, dueRoutines, parseRoutine, type HomeRoutine } from '../../shared/home/routines';
 import { DemoRecorder, demoCommand } from '../../shared/home/demonstration';
-import { energySummary, formatEnergy, isEnergyQuestion, type EnergySummary } from '../../shared/home/energy';
+import { energyCost, energySummary, formatEnergy, isEnergyQuestion, type EnergySummary } from '../../shared/home/energy';
 
 export type Vault = { available: () => boolean; encrypt: (s: string) => Buffer; decrypt: (b: Buffer) => string };
 export interface HomeConfig {
@@ -33,6 +33,7 @@ export interface HomeStatus {
   limits: HouseholdLimits; aliases: Record<string, string[]>;
   routines: (HomeRoutine & { when: string })[];
   energy: EnergySummary;
+  energyCost?: ReturnType<typeof energyCost>; tariff: number;
 }
 
 export class HomeService {
@@ -42,6 +43,8 @@ export class HomeService {
   private cache: Device[] = [];
   private cachedAt = 0;
   private lastError = '';
+  /** Owner-entered electricity tariff (Rp/kWh); 0 = not set. */
+  tariff = 0;
   constructor(private file: string, private vault: Vault) {
     this.config = this.load();
     this.adapter = this.makeAdapter();
@@ -160,7 +163,7 @@ export class HomeService {
       haUrl: this.config.haUrl, devices, scenes: this.scenes().map((s) => ({ id: s.id, name: s.name, steps: s.steps.length })), updatedAt: this.cachedAt,
       limits: structuredClone(this.config.limits), aliases: structuredClone(this.config.aliases),
       routines: (this.config.routines ?? []).map((r) => ({ ...structuredClone(r), when: describeTrigger(r.trigger) })),
-      energy: energySummary(devices),
+      energy: energySummary(devices), tariff: this.tariff, energyCost: energyCost(energySummary(devices), this.tariff),
     };
   }
 
@@ -194,7 +197,7 @@ export class HomeService {
     const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
     if (isEnergyQuestion(text) && registry.some((d) => d.state.powerW !== undefined || d.state.energyKwh !== undefined || d.category === 'sensor')) {
       if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home.';
-      return sim + formatEnergy(energySummary(registry), this.adapter.provider);
+      return sim + formatEnergy(energySummary(registry), this.adapter.provider, this.tariff);
     }
     const demo = demoCommand(text);
     if (demo) {

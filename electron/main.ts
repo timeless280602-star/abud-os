@@ -393,7 +393,7 @@ async function approveDevice(d:{name:string;platform:string;category:string},fin
   return r.response===1;
 }
 let homeSingleton:HomeService|undefined;
-const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
+const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});h.tariff=store.data.preferences.electricityTariff??0;return h;};
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
 const handoffs=new HandoffQueue();
@@ -527,7 +527,7 @@ const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin
 let voiceRecovery: MediaRecovery | undefined;
 const voiceMedia=()=>voiceRecovery??=new MediaRecovery(service=>join(dataRoot(),service+"-cooldown.json"));
 let hybrid:GroqHybrid|undefined;
-const groqChat=()=>hybrid??=new GroqHybrid(new GroqCooldown(join(dataRoot(),"groq-chat-cooldown.json")));
+const groqChat=()=>hybrid??=Object.assign(new GroqHybrid(new GroqCooldown(join(dataRoot(),"groq-chat-cooldown.json"))),{dailyLimit:()=>{const limit=store.data.preferences.cloudDailyLimit??0;if(!limit)return "";const since=new Date().setHours(0,0,0,0),used=usageLedger().filter(e=>e.provider==="groq"&&e.at>=since).length;return used>=limit?`Batas harian Groq (${limit} panggilan) tercapai; memakai model lokal`:"";}});
 function skillConfig() {
   const p = store.data.preferences;
   const runtime = p.skillRuntime || join(dataRoot(), "skill-runtime");

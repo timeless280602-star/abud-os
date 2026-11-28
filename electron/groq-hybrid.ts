@@ -52,7 +52,10 @@ export class GroqHybrid {
   if(tokens!==undefined)this.tokens={remaining:tokens,until:now+(resetMs(headers.get('x-ratelimit-reset-tokens'))??60000)};
   if(requests!==undefined)this.requests={remaining:requests,until:now+(resetMs(headers.get('x-ratelimit-reset-requests'))??60000)};
  }
+ /** F25/D3-16-009: owner-set daily cap on Groq calls; returns a reason when reached. */
+ dailyLimit?:()=>string;
  reason(estimated:number){
+  const capped=this.dailyLimit?.();if(capped)return capped;
   if(this.cooldown.cooling())return `Groq cooldown ${Math.ceil(this.cooldown.remaining()/1000)} detik`;
   const now=this.clock();
   if(this.requests&&this.requests.until>now&&this.requests.remaining===0)return 'Kuota request Groq habis; menunggu reset';

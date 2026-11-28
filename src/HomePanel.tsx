@@ -8,6 +8,7 @@ type Status = {
   limits: { remoteEnabled: boolean; climate?: { min: number; max: number }; maxVolume?: number }; aliases: Record<string, string[]>;
   routines: { id: string; name: string; when: string; enabled: boolean; steps: unknown[]; lastRunAt?: number; lastResult?: string }[];
   energy: { totalW: number; power: { id: string; name: string; room?: string; w: number }[]; energy: { id: string; name: string; kwh: number }[]; stale: string[] };
+  energyCost?: { perHourNow: number; energy: { id: string; name: string; rp: number }[] }; tariff?: number;
 };
 
 function describe(d: Device): string {
@@ -119,6 +120,7 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
               {status.energy.power.map((p) => <li key={p.id}>{p.name}{p.room ? ' · ' + p.room : ''}: {p.w.toLocaleString('id-ID')} W</li>)}
               {status.energy.energy.map((e) => <li key={e.id}>{e.name}: {e.kwh.toLocaleString('id-ID')} kWh</li>)}
             </ul>
+            {status.energyCost ? <p>Perkiraan biaya: sekitar <b>Rp{status.energyCost.perHourNow.toLocaleString('id-ID')}</b> per jam pada daya ini{status.energyCost.energy.length ? '; ' + status.energyCost.energy.map((e) => `${e.name} Rp${e.rp.toLocaleString('id-ID')}`).join(', ') : ''}. Tarif Rp{(status.tariff ?? 0).toLocaleString('id-ID')}/kWh dari Pengaturan, tanpa pajak dan biaya beban.</p> : <p className="help">Isi tarif listrik di Pengaturan → Personalisasi untuk melihat perkiraan biaya.</p>}
             {status.energy.stale.length > 0 && <p className="help">Tidak terhubung: {status.energy.stale.join(', ')}.</p>}
             <p className="help">Hanya perangkat yang punya sensor daya/energi yang dihitung. ABUD tidak menebak pemakaian perangkat lain.</p>
           </div>

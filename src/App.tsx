@@ -1607,6 +1607,8 @@ function SettingsPanel({
         <label>Model embedding Ollama lokal (opsional)<input value={p.memoryEmbeddingModel} placeholder="bge-m3" onChange={e=>field("memoryEmbeddingModel",e.target.value)}/></label>
         <p className="help">Jika model embedding tidak terverifikasi, gunakan pencarian kata kunci lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.computerUse} onChange={e=>field("computerUse",e.target.checked)}/> Computer Use (klik/fokus memerlukan konfirmasi)</label>
+        <label>Batas panggilan Groq per hari (0 = tanpa batas)<input type="number" min={0} max={100000} step={10} value={p.cloudDailyLimit} onChange={e=>field("cloudDailyLimit",Math.max(0,Math.min(100000,Math.round(Number(e.target.value)||0))))}/></label>
+        <p className="help">Kalau batas tercapai, percakapan hari itu memakai model lokal saja (jika ada). Tetap gratis; batas ini membantu menjaga kuota Free tier.</p>
         <UsagePanel api={api!}/>
         </div></Panel></div>
         <div className="workspace-group" hidden={category!=="voice"}><Panel title="VOICE / ORIGINAL & FREE"><div className="fields">
@@ -1879,6 +1881,12 @@ function SettingsPanel({
             <label>Mulai<input type="time" required value={p.quietStart} onChange={e=>{if(e.target.value)field("quietStart",e.target.value);}} disabled={!p.quietHours}/></label>
             <label>Selesai<input type="time" required value={p.quietEnd} onChange={e=>{if(e.target.value)field("quietEnd",e.target.value);}} disabled={!p.quietHours}/></label>
             <p className="help">Waktu lokal PC, bisa melewati tengah malam. Jam sama berarti tidak aktif. Tugas tetap bekerja dan hasil tetap tersimpan; notifikasi yang ditahan tidak diputar ulang. Alarm dan meeting yang dijadwalkan langsung tetap aktif. Klik Simpan pengaturan.</p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="personal"}><Panel title="TARIF LISTRIK">
+          <div className="fields">
+            <label>Tarif listrik (Rp per kWh)<input type="number" min={0} max={100000} step={1} value={p.electricityTariff||""} placeholder="Contoh: 1444" onChange={e=>field("electricityTariff",Math.max(0,Math.min(100000,Number(e.target.value)||0)))}/></label>
+            <p className="help">Dipakai ABUD Home untuk menghitung perkiraan biaya dari sensor daya dan energi. Lihat angka di tagihan PLN kamu; kosongkan jika tidak ingin ada perkiraan rupiah.</p>
           </div>
         </Panel></div>
         <div className="workspace-group" hidden={category!=="voice"}><Panel title="PERCAKAPAN HANDS-FREE">

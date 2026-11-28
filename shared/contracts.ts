@@ -57,6 +57,8 @@ export const preferencesSchema = z
     handsFreeOnStart: z.boolean().default(true),
     connectOverlay: z.boolean().default(false),
     selfCheck: z.boolean().default(true),
+    electricityTariff: z.number().min(0).max(100000).default(0),
+    cloudDailyLimit: z.number().int().min(0).max(100000).default(0),
     greetOnStart: z.boolean().default(true),
     quietHours: z.boolean().default(false),
     quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),
