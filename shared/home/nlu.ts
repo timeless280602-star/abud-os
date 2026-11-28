@@ -88,7 +88,8 @@ export function parseHomeCommand(raw: string, devices: Device[], scenes: Scene[]
   if (!t || t.length > 200) return undefined;
 
   // Status queries.
-  if (/\b(?:cek|check|lihat|apa aja|mana aja|which)\b.*\b(?:perangkat|device|lampu|ac|tv)\b.*\b(?:masih )?(?:nyala|hidup|on)\b/.test(t)) {
+  if (/\b(?:cek|check|lihat|apa aja|apa saja|mana aja|mana saja|which)\b.*\b(?:perangkat|device|lampu|ac|tv)\b.*\b(?:masih )?(?:nyala|menyala|hidup|on)\b/.test(t)
+    || /\b(?:perangkat|device|lampu|ac|tv)\b.*\b(?:apa aja|apa saja|mana aja|mana saja|mana yang|yang mana)\b.*\b(?:nyala|menyala|hidup|on)\b/.test(t)) {
     const room = roomOf(t, devices);
     const cat = firstCategory(t);
     return { kind: 'query', filter: 'on', room, category: cat };

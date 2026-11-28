@@ -52,6 +52,12 @@ function after(text: string, labels: string, allowPercent = false): number | und
   return undefined;
 }
 
+/** The amount right before "jadi/menjadi/ke" ("50 juta jadi 100 juta"), for phrasing without "dari". */
+function beforeTo(text: string): number | undefined {
+  const m = new RegExp(NUM + String.raw`\s+(?:menjadi|jadi|ke)\s`, 'i').exec(text);
+  return m ? parseAmount(m[1], m[2]) : undefined;
+}
+
 const nf = (n: number, max = 2) => n.toLocaleString('id-ID', { maximumFractionDigits: max });
 const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
 const pct = (n: number, max = 2) => nf(n * 100, max) + '%';
@@ -115,7 +121,7 @@ const CALCS: Calc[] = [
     cue: /\b(?:break[- ]?even|bep|titik impas|balik modal(?: berapa unit)?)\b/i,
     run(t) {
       const fixed = after(t, 'biaya tetap|fixed cost|fixed|biaya operasional tetap|overhead');
-      const price = after(t, 'harga jual|harga per unit|selling price|price|harga');
+      const price = after(t, 'harga jual|harga per unit|selling price|price|dijual|jual|harga');
       const variable = after(t, 'biaya variabel|variable cost|variabel|hpp|modal per unit|cogs');
       const lack = missing(this.id, this.title, [['biaya tetap', fixed], ['harga jual per unit', price], ['biaya variabel per unit', variable]], 'BEP biaya tetap 10 juta, harga jual 50rb, biaya variabel 30rb');
       if (lack) return lack;
@@ -133,7 +139,7 @@ const CALCS: Calc[] = [
     id: 'margin', title: 'Margin & markup', domain: 'business',
     cue: /\b(?:margin(?! (?:of )?error)|markup|mark[- ]up)\b/i,
     run(t) {
-      const price = after(t, 'harga jual|jual|selling price|price');
+      const price = after(t, 'harga jual|dijual|jual|selling price|price');
       const cost = after(t, 'modal|hpp|harga pokok|harga beli|beli|cost|cogs');
       const lack = missing(this.id, this.title, [['harga jual', price], ['modal/HPP', cost]], 'margin harga jual 75rb modal 50rb');
       if (lack) return lack;
@@ -150,7 +156,7 @@ const CALCS: Calc[] = [
     id: 'cagr', title: 'Pertumbuhan tahunan majemuk (CAGR)', domain: 'business',
     cue: /\b(?:cagr|pertumbuhan (?:tahunan )?(?:rata-rata|majemuk)|compound annual growth)\b/i,
     run(t) {
-      const start = after(t, 'dari|awal|start|begin|tahun pertama');
+      const start = after(t, 'dari|awal|start|begin|tahun pertama') ?? beforeTo(t);
       const end = after(t, 'menjadi|jadi|ke|akhir|end|sekarang');
       const y = /(\d+(?:[.,]\d+)?)\s*(?:tahun|thn|years?|yrs?)/i.exec(t);
       const n = y ? parseAmount(y[1]) : undefined;

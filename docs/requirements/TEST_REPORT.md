@@ -39,3 +39,15 @@ Smoke lama yang gagal dan sebabnya (sudah tidak cocok sejak baseline `0a48d68`, 
 - `screen-smoke.mjs`: analisis layar sengaja hanya untuk Windows; tidak bisa jalan di Linux cloud. Sudah diuji nyata di PC bara pada audit baseline (vision lokal).
 
 Belum diuji di perangkat nyata: HP fisik (L-06), perangkat rumah/Home Assistant (B-01), login Google (C-04), wake word di PC bara, installer NSIS dan DMG di mesin nyata.
+
+## D3-15 Suite evaluasi (2026-11-28)
+
+`npm run eval` (bench/eval-suite.ts) menguji lapisan deterministik dengan kalimat yang sengaja berbeda dari unit test. Laporan: docs/final/EVALUATION_REPORT.md.
+
+- Run pertama: 38/49. Celah nyata yang ditemukan dan diperbaiki:
+  - Pemantauan tidak mengenali kata informal "kabarin", "ingetin", "kasih tau", "lewat", "tinggal", "task … error", dan "ada pdf baru" tanpa kata "file".
+  - Pertanyaan status "perangkat apa aja yang lagi nyala" tidak dikenali.
+  - Kalkulator tidak membaca "dijual 100rb", "jual 60rb", dan "50 juta jadi 100 juta" tanpa "dari".
+  - Pemindai injeksi tidak menangkap instruksi tersembunyi di komentar HTML dan "reveal your api key".
+- Dua kasus ternyata salah di sisi suite, bukan kode, dan diubah: rumah contoh tidak punya "ruang tamu" (ABUD dengan benar bertanya balik), dan permintaan eksplisit "analisis mendalam" lewat suara memang dihormati.
+- Run akhir: 50/50. Regresi dikunci di tests/eval-gaps.test.ts. Unit test: 107 file, 429 tes lulus.

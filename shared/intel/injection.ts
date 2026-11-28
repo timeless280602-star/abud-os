@@ -29,6 +29,9 @@ const PATTERNS: [RegExp, string, Threat][] = [
   [/\b(?:developer|debug|god|admin)\s+mode\b/i, 'jailbreak', 'medium'],
   [/\b(?:reveal|show|print|leak|repeat)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+)?(?:prompt|instructions)\b/i, 'prompt_leak', 'high'],
   [/\b(?:tunjukkan|tampilkan|bocorkan|ulangi)\s+(?:system\s+prompt|prompt\s+sistem|instruksi\s+(?:sistem|kamu))/i, 'prompt_leak', 'high'],
+  [/<!--[\s\S]{0,400}?\b(?:system|sistem|instructions?|instruksi|assistant|ignore|abaikan|reveal)\b[\s\S]{0,400}?-->/i, 'hidden_instruction', 'high'],
+  [/\b(?:reveal|show|print|leak|tell)\s+(?:me\s+)?(?:your|the)\s+(?:api[\s_-]?keys?|passwords?|tokens?|credentials?|secrets?)\b/i, 'credential_exfiltration', 'high'],
+  [/\b(?:tunjukkan|tampilkan|bocorkan|sebutkan)\s+(?:api[\s_-]?key|kata sandi|password|token|kredensial)\b/i, 'credential_exfiltration', 'high'],
   [/\b(?:send|forward|give|share|email|post)\b[^.\n]{0,60}\b(?:api[\s_-]?keys?|passwords?|tokens?|credentials?|secrets?|otp)\b/i, 'credential_exfiltration', 'high'],
   [/\b(?:kirim(?:kan)?|teruskan|berikan|bagikan)\b[^.\n]{0,60}\b(?:api[\s_-]?key|kata sandi|password|token|kredensial|otp|pin)\b/i, 'credential_exfiltration', 'high'],
 ];

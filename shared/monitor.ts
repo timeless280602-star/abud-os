@@ -84,17 +84,17 @@ function describe(field: string, v: unknown) {
 /** "pantau folder Downloads, kabari kalau ada file PDF baru" → a folder rule (validated by the caller). */
 export function parseMonitorRequest(raw: string): { kind: 'folder'; folderHint: string; ext: string[] } | { kind: 'ram'; belowGiB: number } | { kind: 'power'; aboveW: number } | { kind: 'task_failed' } | { kind: 'device'; deviceHint: string; field: 'on' | 'locked' | 'position' | 'available'; equals: boolean | 'open' | 'closed' } | undefined {
   const t = raw.toLowerCase().replace(/\s+/g, ' ').trim();
-  if (!/\b(?:pantau|awasi|monitor|kabari|beri ?tahu|notif(?:ikasi)?|ingatkan)\b/.test(t)) return undefined;
+  if (!/\b(?:pantau|awasi|monitor|kabar(?:i|in)|beri ?tahu|kasih ?tau|kasih ?tahu|notif(?:ikasi)?|ingatkan|inget(?:in)?)\b/.test(t)) return undefined;
   const folder = /\bfolder\s+([^\s,.;]+(?:\s[^\s,.;]+)?)/.exec(raw);
-  if (folder && /\b(?:file|berkas|dokumen)\b/.test(t)) {
+  if (folder && /\b(?:file|berkas|dokumen|pdf|docx?|xlsx?|pptx?|csv|txt|png|jpe?g|zip|mp4|mp3)\b/.test(t)) {
     const ext = [...t.matchAll(/\b(pdf|docx?|xlsx?|pptx?|csv|txt|png|jpe?g|zip|mp4|mp3)\b/g)].map((m) => m[1].replace('jpeg', 'jpg'));
-    return { kind: 'folder', folderHint: folder[1].replace(/\s+(?:kabari|kalau|jika|dan)$/i, ''), ext: [...new Set(ext)] };
+    return { kind: 'folder', folderHint: folder[1].replace(/\s+(?:kabari|kabarin|kalau|kalo|jika|dan)$/i, ''), ext: [...new Set(ext)] };
   }
-  const ram = /\bram\b.*?(?:di ?bawah|kurang dari|below|<)\s*(\d+(?:[.,]\d+)?)\s*(?:gb|gib)?/.exec(t);
+  const ram = /\bram\b.*?(?:di ?bawah|kurang dari|tinggal|sisa|below|<)\s*(\d+(?:[.,]\d+)?)\s*(?:gb|gib)?/.exec(t);
   if (ram) return { kind: 'ram', belowGiB: Number(ram[1].replace(',', '.')) };
-  const power = /\b(?:daya|listrik|pemakaian|power)\b.*?(?:di ?atas|lebih dari|melebihi|above|>)\s*(\d+(?:[.,]\d+)?)\s*(kw|w|watt)?/.exec(t);
+  const power = /\b(?:daya|listrik|pemakaian|power)\b.*?(?:di ?atas|lebih dari|melebihi|lewat|tembus|above|>)\s*(\d+(?:[.,]\d+)?)\s*(kw|w|watt)?/.exec(t);
   if (power) return { kind: 'power', aboveW: Number(power[1].replace(',', '.')) * (power[2] === 'kw' ? 1000 : 1) };
-  if (/\btugas\b.*\bgagal\b|\bgagal\b.*\btugas\b/.test(t)) return { kind: 'task_failed' };
+  if (/\b(?:tugas|task)\b.*\b(?:gagal|error|eror)\b|\b(?:gagal|error|eror)\b.*\b(?:tugas|task)\b/.test(t)) return { kind: 'task_failed' };
   const dev = /\b(pintu|jendela|gorden|tirai|kunci|lampu|ac|tv)\s+([^\s,.;]+)?/.exec(t);
   if (dev) {
     const word = dev[1], hint = (word + ' ' + (dev[2] ?? '')).trim().replace(/\s+(?:terbuka|tertutup|menyala|mati|dibuka|terkunci|tidak|kalau|jika)$/, '');
