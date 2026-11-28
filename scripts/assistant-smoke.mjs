@@ -28,7 +28,8 @@ try {
   // The home screen runs its start-up voice check 500 ms after load and stops any running turn; let it pass.
   await pc.waitForTimeout(1500);
   const ask = (text) => pc.evaluate(async (text) => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text }); }, text);
-  const csv = await ask("analisis data penjualan.csv");
+  const chatId = await pc.evaluate(() => window.abud.call("newChat"));
+  const csv = await pc.evaluate(({ chatId }) => window.abud.call("chat", { chatId, text: "analisis data penjualan.csv" }), { chatId });
   assert.match(csv, /Analisis data: penjualan\.csv/, csv);
   assert.match(csv, /18 baris, 5 kolom/, csv);
   assert.match(csv, /Produk dengan Omzet terbesar: Kopi/, csv);
@@ -40,12 +41,15 @@ try {
   assert.match(missing, /tidak ditemukan di folder yang diizinkan/, missing);
   const ppt = await ask("bikin ppt dari teks berikut: " + article);
   assert.match(ppt, /Presentasi dibuat/, ppt);
+  const fromReport = await pc.evaluate(({ chatId }) => window.abud.call("chat", { chatId, text: "jadiin ppt yang tadi", workspaceVisible: true }), { chatId });
+  assert.match(fromReport, /Presentasi dibuat: Analisis data: penjualan\.csv/, fromReport);
   const list = await pc.evaluate(() => window.abud.call("studioList"));
+  assert.equal(list.documents.filter((d) => d.format === "pptx").length, 2);
   const deck = list.documents.find((d) => d.format === "pptx");
   assert.ok(deck && existsSync(deck.path), "pptx written and listed in Studio");
   const count = Number(execFileSync(python, ["-c", "import sys;from pptx import Presentation;print(len(Presentation(sys.argv[1]).slides))", deck.path]).toString());
   assert.ok(count >= 3, "pptx has slides: " + count);
-  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, unknown file refused, PPT from text written as real .pptx (${count} slides) and listed in Studio.`);
+  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, unknown file refused, PPT from text and from the previous analysis written as real .pptx (${count} slides) and listed in Studio.`);
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });
