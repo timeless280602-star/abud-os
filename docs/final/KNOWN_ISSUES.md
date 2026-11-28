@@ -1,7 +1,7 @@
 # Known Issues
 
-1. **Setup NSIS Windows tidak dibangun di sandbox** — wine crash di VM; bangun via `windows.yml`. Portable sudah dibangun.
-2. **DMG macOS belum dibangun/diuji** — tidak ada Mac. Entitlements & CI sudah siap.
+1. **Setup NSIS Windows belum diuji di PC nyata** — sudah dibangun di CI (86bb18c), pemasangan/uninstall belum diuji.
+2. **DMG macOS belum diuji di Mac nyata** — dibangun di CI dan lulus launch smoke test di runner; tanpa notarisasi, Gatekeeper memblokir saat pertama dibuka.
 3. **Tidak ada code signing** — Windows SmartScreen & macOS Gatekeeper akan memperingatkan.
 4. **Voice Indonesia macOS** — voice id_ID bawaan (Damayanti) perempuan; persona ABUD pria. Jika voice tidak terpasang, fallback ke voice default sistem.
 5. **Follow-up planner berbasis aturan** — held-out #2 = 83% benar penuh; contoh gagal: "mana yang paling mendesak". Bila planner tidak yakin, pesan diteruskan ke jalur normal (tidak ada aksi salah), tetapi follow-up mungkin tidak dikenali.
