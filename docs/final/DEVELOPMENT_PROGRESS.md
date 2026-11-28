@@ -9,6 +9,7 @@
 | macOS entitlements, voice Indonesia, nama installer, CI | Selesai (CI belum dijalankan) | da95c57 |
 | Benchmark konteks + perbaikan temuan | Selesai | 366d2e3 |
 | Font CSP, split chunk three.js, audit coverage | Selesai | (lihat git log) |
+| Suara full-duplex + barge-in (Directive Fase 2) | Implemented + Tested (otomatis); belum Verified di hardware | (lihat git log) |
 | Installer Windows Portable | Dibangun, belum diuji di Windows | — |
 | Installer Windows Setup (NSIS) | Diblokir di sandbox (wine crash) → via CI | — |
 | DMG macOS x64/arm64 | Diblokir (tidak ada Mac) → via CI | — |

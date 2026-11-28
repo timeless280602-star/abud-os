@@ -18,7 +18,9 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") console.log("Renderer:", m.text());
   });
-  await app.evaluate(({ safeStorage }, barge) => {
+  await app.evaluate(({ safeStorage, dialog }, barge) => {
+    // Free-tier consent dialogs are answered by the fixture; no real account is contacted.
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
     safeStorage.isEncryptionAvailable = () => true;
     safeStorage.getSelectedStorageBackend = () => "test-vault";
     safeStorage.encryptString = (s) => Buffer.from("TEST:" + s);
@@ -83,6 +85,13 @@ try {
         greetOnStart: true,
         autoRead: true,
         bargeIn: barge,
+        localTts: false,
+        localStt: false,
+        localFallback: false,
+        chatProvider: "groq",
+        groqFreeStt: true,
+        groqFreeChat: true,
+        fishFreeVoice: true,
       },
       groqKey: "fixture",
       fishKey: "fixture",
@@ -140,6 +149,13 @@ try {
     { timeout: 20000 },
   );
   assert.equal(await page.locator("h1").textContent(), "Command center");
+  let latency = "";
+  if (barge) {
+    // The renderer measures speech onset -> playback stop; synthetic mic, so this is software-side only.
+    latency = (await page.getByText(/Barge-in p50 \d+ ms/).first().textContent({ timeout: 5000 })) ?? "";
+    const ms = Number(/p50 (\d+)/.exec(latency)?.[1]);
+    assert.ok(Number.isFinite(ms) && ms < 500, "barge-in latency " + latency);
+  }
   const calls = await app.evaluate(() => globalThis.__calls);
   assert.equal(calls.stt, barge ? 2 : 1);
   assert.equal(calls.chat, barge ? 2 : 1);
@@ -160,6 +176,7 @@ try {
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
     (barge ? "BARGE-IN ENABLED: " : "") +
+      (latency ? latency + " (synthetic mic, software-side): " : "") +
       "PASS: startup greeting, real AudioWorklet + synthetic microphone, WAV STT, home chat + TTS, automatic re-listen, stop releases device, Settings pauses capture. No live API or hardware used.",
   );
 } finally {

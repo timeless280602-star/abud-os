@@ -14,16 +14,24 @@ export class TurnDetector {
     private sampleRate: number,
     private threshold = 0.018,
     private silenceMs = 1100,
+    /** Optional live floor (e.g. echo-aware while ABUD speaks); the effective threshold is max(threshold, dynamic()). */
+    private dynamicThreshold?: () => number,
   ) {}
   get speaking() {
     return this.active;
+  }
+  /** Voiced audio (ms) that had accumulated when the turn started: detection lags true onset by this much. */
+  get onsetLagMs() {
+    return this.voiceDuration;
   }
   push(frame: Float32Array): Float32Array | null {
     const ms = (frame.length / this.sampleRate) * 1000;
     const rms = Math.sqrt(
       frame.reduce((sum, x) => sum + x * x, 0) / frame.length,
     );
-    const voiced = rms >= this.threshold;
+    const dyn = this.dynamicThreshold?.();
+    const limit = Number.isFinite(dyn) ? Math.max(this.threshold, dyn as number) : this.threshold;
+    const voiced = rms >= limit;
     if (!this.active) {
       this.pre.push(frame);
       this.preDuration += ms;
@@ -136,7 +144,8 @@ export class HandsFreeCapture {
     threshold: number,
     silenceMs: number,
     onReady: () => void,
-    onSpeechStart?: () => void,
+    onSpeechStart?: (lagMs: number) => void,
+    dynamicThreshold?: () => number,
   ): Promise<{ bytes: Uint8Array; mime: "audio/wav" }> {
     this.stop();
     const epoch = this.epoch;
@@ -174,7 +183,7 @@ export class HandsFreeCapture {
       gain.connect(c.destination);
       return await new Promise((resolve, reject) => {
         this.reject = reject;
-        const detector = new TurnDetector(c.sampleRate, threshold, silenceMs);
+        const detector = new TurnDetector(c.sampleRate, threshold, silenceMs, dynamicThreshold);
         const fail = () => {
           if (epoch !== this.epoch) return;
           this.reject = null;
@@ -204,7 +213,7 @@ export class HandsFreeCapture {
           );
           const wasSpeaking = detector.speaking;
           const utterance = detector.push(frame);
-          if (!wasSpeaking && detector.speaking) onSpeechStart?.();
+          if (!wasSpeaking && detector.speaking) onSpeechStart?.(detector.onsetLagMs);
           if (utterance) {
             const bytes = encodeWav(utterance, c.sampleRate);
             this.reject = null;

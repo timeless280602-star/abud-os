@@ -47,6 +47,7 @@ import { defaults } from "../shared/contracts";
 import { AudioEngine, speechChunks } from "./audio";
 import { appendDictation } from "./dictation";
 import { HandsFreeCapture, isPauseCommand, PlaybackEchoGuard } from "./voice";
+import { VoiceSession, type VoiceState, SpeechMemory, VOICE_STATE_LABEL, voiceStateFor, bargeInThreshold, classifyInterruption, speechPlan } from "./voice-session";
 declare global {
   interface Window {
     abud?: API;
@@ -168,6 +169,13 @@ export default function App() {
   } | null> | null>(null);
   const interruptCapture = useRef(new HandsFreeCapture(() => {}));
   const echoGuard = useRef(new PlaybackEchoGuard());
+  const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const voiceRef = useRef<VoiceSession | null>(null);
+  if (!voiceRef.current) voiceRef.current = new VoiceSession(undefined, (v) => setVoiceState(v));
+  const voice = voiceRef as { current: VoiceSession };
+  const speechMemory = useRef(new SpeechMemory());
+  const [bargeMs, setBargeMs] = useState<ReturnType<VoiceSession["latencyStats"]>>({ count: 0 });
+  useEffect(() => { voice.current.to(voiceStateFor(state), "app"); }, [state]);
   const interruptionOnset = useRef(-Infinity);
   const phoneMode = useRef(false);
   const desktopTaskRef = useRef(false);
@@ -302,52 +310,61 @@ export default function App() {
     busy.current = false;
     setState("idle");
   };
-  const speak = async (content: string, token: number, p: Preferences, privateLocal=false) => {
-    if (p.muted) return;
-    for (const chunk of speechChunks(content)) {
-      if (token !== generation.current) return;
-      setState("speaking");
-      const bytes = await api!.call<Uint8Array>(privateLocal?"ttsLocal":"tts", chunk);
-      if (token !== generation.current) return;
-      setState("speaking");
-      let interrupted = false;
-      let captured: Promise<{
-        bytes: Uint8Array;
-        mime: "audio/wav";
-      } | null> | null = null;
-      if (wanted.current && p.bargeIn) {
-        // AEC is requested; use a headset to prevent the speaker triggering energy VAD.
-        captured = interruptCapture.current
-          .listen(
-            p.inputDevice,
-            Math.min(0.08, p.voiceThreshold * 1.7),
-            p.silenceMs,
-            () => {},
-            () => {
-              if (token !== generation.current || !wanted.current) return;
-              interrupted = true;
-              interruptionOnset.current = performance.now();
-              engine.current!.stop();
-              setState("listening");
-            },
-          )
-          .catch(() => null);
-      }
-      try {
+  const speak = (content: string, token: number, p: Preferences, privateLocal=false) =>
+    speakChunks(speechPlan(speechChunks(content)), token, p, privateLocal);
+  /** Plays chunks with TTS prefetch and one echo-aware barge-in listener for the whole turn. */
+  const speakChunks = async (chunks: string[], token: number, p: Preferences, privateLocal=false) => {
+    if (p.muted || !chunks.length) return;
+    const tts = (chunk: string) => api!.call<Uint8Array>(privateLocal?"ttsLocal":"tts", chunk);
+    let interrupted = false;
+    let captured: Promise<{ bytes: Uint8Array; mime: "audio/wav" } | null> | null = null;
+    let index = 0;
+    speechMemory.current.set([], chunks[chunks.length - 1], privateLocal);
+    setState("speaking");
+    voice.current.to("speaking", "tts");
+    if (wanted.current && p.bargeIn) {
+      // Echo-aware gate: while ABUD talks, the mic must beat a floor that rises with ABUD's own output level.
+      const base = Math.min(0.08, p.voiceThreshold * 1.7);
+      captured = interruptCapture.current
+        .listen(p.inputDevice, base, p.silenceMs, () => {}, (lagMs) => {
+          if (token !== generation.current || !wanted.current || interrupted) return;
+          interrupted = true;
+          voice.current.speechOnset(performance.now() - lagMs);
+          voice.current.to("interrupted", "barge-in");
+          engine.current!.stop();
+          const ms = voice.current.playbackStopped();
+          if (ms !== undefined) setBargeMs(voice.current.latencyStats());
+          interruptionOnset.current = performance.now() - lagMs;
+          speechMemory.current.set(chunks.slice(index), chunks[index] ?? "", privateLocal);
+          setState("listening");
+          voice.current.to("listening", "barge-in capture");
+        }, () => bargeInThreshold(base, engine.current?.outputRms() ?? 0, 0.4))
+        .catch(() => null);
+    }
+    try {
+      let next: Promise<Uint8Array> | null = tts(chunks[0]);
+      for (index = 0; index < chunks.length; index++) {
+        if (token !== generation.current || interrupted) break;
+        const bytes = await next!;
+        // Prefetch the following chunk while this one plays, so there is no gap between sentences.
+        next = index + 1 < chunks.length ? tts(chunks[index + 1]) : null;
+        next?.catch(() => {});
+        if (token !== generation.current || interrupted) break;
+        const chunk = chunks[index];
         await engine.current!.play(bytes, p.volume, p.outputDevice, () => {
           if (token === generation.current) echoGuard.current.begin(chunk, performance.now());
         });
-        if (interrupted && token === generation.current && wanted.current) {
-          interruption.current = captured;
-          return;
-        }
-      } finally {
-        if (token === generation.current) {
-          echoGuard.current.end(performance.now());
-          if (!interruption.current) interruptCapture.current.stop();
-        }
+        if (token === generation.current) echoGuard.current.end(performance.now());
       }
-      if (token !== generation.current) return;
+      if (interrupted && token === generation.current && wanted.current) {
+        interruption.current = captured;
+        return;
+      }
+    } finally {
+      if (token === generation.current) {
+        echoGuard.current.end(performance.now());
+        if (!interruption.current) interruptCapture.current.stop();
+      }
     }
   };
   const send = async (value = text, token?: number) => {
@@ -622,6 +639,34 @@ export default function App() {
             continue;
           }
           setLastHeard(transcript);
+          // Talking over ABUD: control words are handled here and never reach the model.
+          const intent = classifyInterruption(transcript);
+          if (intent === "stop" || intent === "pause") {
+            voice.current.to("listening", intent);
+            setNotice(intent === "pause" ? "Oke, gue tunggu. Bilang \"lanjut\" kalau mau diteruskan." : "Oke, berhenti. Bilang \"lanjut\" atau \"ulang\" kalau perlu.");
+            busy.current = false;
+            continue;
+          }
+          if (intent === "resume" || intent === "repeat") {
+            const again = intent === "resume" ? speechMemory.current.resume() : speechMemory.current.repeat();
+            if (again) {
+              setNotice("");
+              try { await speakChunks(again.chunks, op, config.preferences, again.privateLocal); }
+              catch { if (op === generation.current) setNotice("Pemutaran suara gagal."); }
+              if (op !== generation.current) break;
+              busy.current = false;
+              if (!interruption.current) { setState("listening"); await new Promise((resolve) => setTimeout(resolve, 650)); }
+              continue;
+            }
+          }
+          if (intent === "cancel-task" && pending) {
+            // Explicit cancel spoken over ABUD: abort the running task, keep the conversation open.
+            await api.call("stop").catch(() => {});
+            speechMemory.current.clear();
+            setNotice("Oke, tugasnya gue batalin.");
+            busy.current = false;
+            continue;
+          }
           if (isPauseCommand(transcript)) {
             setGreeting(
               "Oke, gue berhenti mendengarkan. Klik Mulai ngobrol kalau lo butuh gue lagi.",
@@ -997,7 +1042,7 @@ export default function App() {
                   {tab==="home"&&<div ref={chatEnd}/>}
                 </section>
               </Panel>
-              <Panel title="VOICE STATUS"><div className="voice-foot"><span>{labels[state]}</span><span>{handsFree?"HANDS-FREE":"PTT"}</span></div></Panel>
+              <Panel title="VOICE STATUS"><div className="voice-foot"><span>{VOICE_STATE_LABEL[voiceState]}</span><span>{handsFree?"HANDS-FREE":"PTT"}</span></div>{bargeMs.count>0&&<div className="voice-foot" title="Dari awal ucapan terdeteksi sampai suara ABUD dihentikan (sisi aplikasi, belum termasuk latensi speaker)."><span>Barge-in p50 {bargeMs.p50} ms · p95 {bargeMs.p95} ms</span><span>{bargeMs.count}×</span></div>}</Panel>
               <Panel title="QUICK ACCESS" className="quick-panel">
                 <button disabled={!api||(working&&!handsFree)||screenRec||!!safetyStatus?.locked} onClick={()=>{if(!api)return;void (async()=>{await stop();setNotice("Memeriksa AI lokal. Jika perlu instalasi atau download, ABUD akan meminta izin.");setNotice(await api.call<string>("modelSetup"));})().catch(e=>setNotice(e instanceof Error?e.message:"Setup AI gagal."));}}>Siapkan AI lokal</button>
                 <button disabled={!api||working||screenRec} onClick={()=>void captureDesktop()}>Screenshot desktop</button>

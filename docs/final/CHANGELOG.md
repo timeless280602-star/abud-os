@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (2026-11-28, Principal Directive)
+### Ditambahkan
+- Suara full-duplex: state machine suara, gate barge-in anti-gema berbasis level output, satu listener interupsi per giliran, prefetch TTS, potongan pertama pendek.
+- Maksud interupsi Indonesia/Inggris: stop, jeda, lanjut, ulang bagian terakhir, batalkan tugas, instruksi baru.
+- Latensi barge-in (p50/p95) tampil di panel VOICE STATUS.
+### Diperbaiki
+- Smoke hands-free (`test:handsfree`) yang sudah gagal sejak default privasi lokal; kini lulus termasuk mode barge-in.
+
 ## 1.0.0 (build final, 2026-11-28)
 ### Ditambahkan
 - Unified Context Intelligence: Context Hub per percakapan, resolver referensi, planner follow-up Indonesia informal ("bacain yang pertama", "ringkas dong", "simpan ke docs").

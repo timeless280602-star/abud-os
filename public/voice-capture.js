@@ -1,8 +1,10 @@
+// 512 samples ≈ 10.7 ms at 48 kHz, so barge-in onset is detected in ~100 ms instead of ~130+ ms.
+const FRAME = 512;
 // Runs locally in the audio rendering thread. No network or disk access.
 class VoiceCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.frame = new Float32Array(2048);
+    this.frame = new Float32Array(FRAME);
     this.offset = 0;
   }
   process(inputs) {
@@ -12,7 +14,7 @@ class VoiceCaptureProcessor extends AudioWorkletProcessor {
         this.frame[this.offset++] = input[i];
         if (this.offset === this.frame.length) {
           this.port.postMessage(this.frame, [this.frame.buffer]);
-          this.frame = new Float32Array(2048);
+          this.frame = new Float32Array(FRAME);
           this.offset = 0;
         }
       }

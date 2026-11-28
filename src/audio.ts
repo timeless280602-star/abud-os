@@ -35,6 +35,8 @@ export class AudioEngine {
   private playbackDone: (() => void) | null = null;
   private recordingReject: ((e: Error) => void) | null = null;
   private epoch = 0;
+  private out: AnalyserNode | null = null;
+  private outBuf: Float32Array<ArrayBuffer> | null = null;
   constructor(private level: (bins: number[]) => void) {}
   async unlock() {
     await this.ctx();
@@ -62,8 +64,20 @@ export class AudioEngine {
     };
     draw();
   }
+  /** RMS of ABUD's own playback right now (0 when silent). Used for the echo-aware barge-in gate. */
+  outputRms(): number {
+    const a = this.out;
+    if (!a || !this.source) return 0;
+    if (!this.outBuf || this.outBuf.length !== a.fftSize) this.outBuf = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(this.outBuf);
+    let sum = 0;
+    for (let i = 0; i < this.outBuf.length; i++) sum += this.outBuf[i] * this.outBuf[i];
+    const rms = Math.sqrt(sum / this.outBuf.length);
+    return Number.isFinite(rms) ? rms : 0;
+  }
   stop() {
     this.epoch++;
+    this.out = null;
     clearTimeout(this.timer);
     cancelAnimationFrame(this.frame);
     if (this.source) {
@@ -192,6 +206,10 @@ export class AudioEngine {
     source.connect(gain);
     gain.connect(c.destination);
     this.analyse(gain, c);
+    const out = c.createAnalyser();
+    out.fftSize = 1024;
+    gain.connect(out);
+    this.out = out;
     this.source = source;
     await new Promise<void>((resolve) => {
       this.playbackDone = resolve;
@@ -199,6 +217,7 @@ export class AudioEngine {
         cancelAnimationFrame(this.frame);
         this.level(Array(40).fill(0));
         this.source = null;
+        this.out = null;
         this.playbackDone = null;
         resolve();
       };
