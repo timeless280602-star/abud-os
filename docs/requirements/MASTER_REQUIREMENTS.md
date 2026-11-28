@@ -17,9 +17,9 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | PARTIALLY VERIFIED | 254 |
 | TESTED | 1243 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1477 |
-| PLANNED | 0 |
-| NOT STARTED | 191 |
+| IN PROGRESS | 1493 |
+| PLANNED | 20 |
+| NOT STARTED | 155 |
 | BLOCKED | 17 |
 | SUPERSEDED | 0 |
 | NOT APPLICABLE | 29 |
@@ -101,8 +101,8 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 2. UNIFIED ABUD INTELLIGENCE CORE `D4-02-001 … D4-02-019` | 19 | core | P4 | TESTED 18, BLOCKED 1 | electron/core/, shared/intel/, electron/conversation-core.ts | tests/intel-core.test.ts, tests/core.test.ts, tests/orchestrator.test.ts, tests/context.test.ts | Diuji dengan model tiruan (mock) dan harness; kualitas jawaban model nyata belum dibenchmark. |
 | D4 3. ABUD CROSS-DEVICE ECOSYSTEM `D4-03-001 … D4-03-012` | 12 | connect | P3 | IN PROGRESS 11, NOT STARTED 1 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
 | D4 4. LOCAL CONNECT — SAME WI-FI OR LAN `D4-04-001 … D4-04-019` | 19 | connect | P1 | IN PROGRESS 19 | electron/local-connect.ts, electron/phone.ts, src/phone.ts, electron/connect/trusted-devices.ts | tests/local-connect.test.ts, tests/phone.test.ts, scripts/phone-smoke.mjs | Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum. Uji HP nyata (L-06). |
-| D4 5. REMOTE CONNECT — PAIR ONCE, CONNECT ANYWHERE `D4-05-001 … D4-05-014` | 14 | connect | P1 | NOT STARTED 12, BLOCKED 2 | — | — | Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin. |
-| D4 6. HYBRID AUTOMATIC CONNECTION ROUTING `D4-06-001 … D4-06-004` | 4 | connect | P1 | NOT STARTED 4 | — | — | Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin. |
+| D4 5. REMOTE CONNECT — PAIR ONCE, CONNECT ANYWHERE `D4-05-001 … D4-05-014` | 14 | connect | P1 | IN PROGRESS 12, BLOCKED 2 | electron/phone.ts (accessRoute, overlay), docs/final/REMOTE_CONNECT_DESIGN.md | tests/connect-bridge.test.ts | Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum. Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara. |
+| D4 6. HYBRID AUTOMATIC CONNECTION ROUTING `D4-06-001 … D4-06-004` | 4 | connect | P1 | IN PROGRESS 4 | electron/phone.ts (accessRoute, overlay), docs/final/REMOTE_CONNECT_DESIGN.md | tests/connect-bridge.test.ts | Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum. Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara. |
 | D4 7. TRUSTED DEVICE PAIRING AND MANAGEMENT `D4-07-001 … D4-07-023` | 23 | connect | P1 | TESTED 23 | electron/connect/trusted-devices.ts, electron/connect/signed-http.ts, electron/connect/store.ts, src/connect-client.ts, src/TrustedDevicesPanel.tsx | tests/trusted-devices.test.ts, tests/connect-bridge.test.ts, scripts/connect-smoke.mjs | Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum. Uji HP nyata (L-06). |
 | D4 8. CROSS-DEVICE SYNCHRONIZATION `D4-08-001 … D4-08-032` | 32 | connect | P3 | IN PROGRESS 32 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
 | D4 9. ABUD HOME INTELLIGENCE `D4-09-001 … D4-09-034` | 34 | home | P2 | TESTED 33, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
@@ -130,7 +130,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 31. INTELLIGENT MODEL ROUTING AND CONFIGURATION `D4-31-001 … D4-31-016` | 16 | routing | P4 | TESTED 16 | electron/core/model-router.ts, electron/provider-router.ts, electron/smart-router.ts, electron/groq-hybrid.ts | tests/provider-router.test.ts, tests/smart-router.test.ts, tests/groq-hybrid.test.ts | — |
 | D4 32. SECURITY THREAT MODEL `D4-32-001 … D4-32-038` | 38 | security | P1 | IN PROGRESS 37, BLOCKED 1 | docs/final/SECURITY_AUDIT.md, electron/connect/trusted-devices.ts | — | Threat model Connect/Home belum ditulis lengkap. |
 | D4 33. PHYSICAL ACTION SAFETY ENGINE `D4-33-001 … D4-33-020` | 20 | home | P2 | TESTED 20 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
-| D4 34. INFRASTRUCTURE AND DEPLOYMENT ARCHITECTURE `D4-34-001 … D4-34-020` | 20 | connect | P1 | NOT STARTED 20 | — | — | Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin. |
+| D4 34. INFRASTRUCTURE AND DEPLOYMENT ARCHITECTURE `D4-34-001 … D4-34-020` | 20 | connect | P1 | PLANNED 20 | docs/final/REMOTE_CONNECT_DESIGN.md | — | Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin. |
 | D4 35. IMPLEMENTATION ROADMAP `D4-35-001 … D4-35-097` | 97 | governance | P0 | IN PROGRESS 97 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
 | D4 36. MANDATORY ACCEPTANCE TESTS `D4-36-001 … D4-36-057` | 57 | testing | P10 | IN PROGRESS 57 | tests/, scripts/ | vitest 314/314 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
 | D4 37. PERFORMANCE BENCHMARKS `D4-37-001 … D4-37-021` | 21 | performance | P10 | PARTIALLY VERIFIED 21 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
@@ -2568,29 +2568,29 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-05-001 | NOT STARTED | ABUD Host is running at home. |
-| D4-05-002 | NOT STARTED | The user is connected through mobile data. |
-| D4-05-003 | NOT STARTED | The user requests ABUD to control an authorized television, air conditioner, lighting system, or computer at home. |
-| D4-05-004 | NOT STARTED | ABUD routes the instruction securely to the correct execution host or home gateway. |
-| D4-05-005 | NOT STARTED | The result is verified and returned to the user. |
-| D4-05-006 | NOT STARTED | Outbound authenticated connections. |
-| D4-05-007 | NOT STARTED | Secure persistent WebSocket connections. |
-| D4-05-008 | NOT STARTED | WebRTC where appropriate. |
-| D4-05-009 | NOT STARTED | Secure signaling. |
-| D4-05-010 | NOT STARTED | NAT traversal. |
+| D4-05-001 | IN PROGRESS | ABUD Host is running at home. |
+| D4-05-002 | IN PROGRESS | The user is connected through mobile data. |
+| D4-05-003 | IN PROGRESS | The user requests ABUD to control an authorized television, air conditioner, lighting system, or computer at home. |
+| D4-05-004 | IN PROGRESS | ABUD routes the instruction securely to the correct execution host or home gateway. |
+| D4-05-005 | IN PROGRESS | The result is verified and returned to the user. |
+| D4-05-006 | IN PROGRESS | Outbound authenticated connections. |
+| D4-05-007 | IN PROGRESS | Secure persistent WebSocket connections. |
+| D4-05-008 | IN PROGRESS | WebRTC where appropriate. |
+| D4-05-009 | IN PROGRESS | Secure signaling. |
+| D4-05-010 | IN PROGRESS | NAT traversal. |
 | D4-05-011 | BLOCKED | STUN and TURN where appropriate. |
 | D4-05-012 | BLOCKED | Authenticated relay infrastructure. |
-| D4-05-013 | NOT STARTED | Direct peer-to-peer connectivity. |
-| D4-05-014 | NOT STARTED | Secure VPN-based connectivity where appropriate. |
+| D4-05-013 | IN PROGRESS | Direct peer-to-peer connectivity. |
+| D4-05-014 | IN PROGRESS | Secure VPN-based connectivity where appropriate. |
 
 ### D4 — 6. HYBRID AUTOMATIC CONNECTION ROUTING
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-06-001 | NOT STARTED | Local Only. |
-| D4-06-002 | NOT STARTED | Remote Enabled. |
-| D4-06-003 | NOT STARTED | Automatic Hybrid. |
-| D4-06-004 | NOT STARTED | Privacy Restricted. |
+| D4-06-001 | IN PROGRESS | Local Only. |
+| D4-06-002 | IN PROGRESS | Remote Enabled. |
+| D4-06-003 | IN PROGRESS | Automatic Hybrid. |
+| D4-06-004 | IN PROGRESS | Privacy Restricted. |
 
 ### D4 — 7. TRUSTED DEVICE PAIRING AND MANAGEMENT
 
@@ -3391,26 +3391,26 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-34-001 | NOT STARTED | Existing workloads. |
-| D4-34-002 | NOT STARTED | Available CPU. |
-| D4-34-003 | NOT STARTED | Available RAM. |
-| D4-34-004 | NOT STARTED | Storage. |
-| D4-34-005 | NOT STARTED | Network configuration. |
-| D4-34-006 | NOT STARTED | Security configuration. |
-| D4-34-007 | NOT STARTED | Bandwidth. |
-| D4-34-008 | NOT STARTED | Existing reverse proxies. |
-| D4-34-009 | NOT STARTED | Existing deployment architecture. |
-| D4-34-010 | NOT STARTED | Deployment architecture. |
-| D4-34-011 | NOT STARTED | Resource requirements. |
-| D4-34-012 | NOT STARTED | Cost estimates. |
-| D4-34-013 | NOT STARTED | Bandwidth estimates. |
-| D4-34-014 | NOT STARTED | Backup procedures. |
-| D4-34-015 | NOT STARTED | Recovery procedures. |
-| D4-34-016 | NOT STARTED | Health checks. |
-| D4-34-017 | NOT STARTED | Security configuration. |
-| D4-34-018 | NOT STARTED | Monitoring. |
-| D4-34-019 | NOT STARTED | Troubleshooting. |
-| D4-34-020 | NOT STARTED | Scaling strategy. |
+| D4-34-001 | PLANNED | Existing workloads. |
+| D4-34-002 | PLANNED | Available CPU. |
+| D4-34-003 | PLANNED | Available RAM. |
+| D4-34-004 | PLANNED | Storage. |
+| D4-34-005 | PLANNED | Network configuration. |
+| D4-34-006 | PLANNED | Security configuration. |
+| D4-34-007 | PLANNED | Bandwidth. |
+| D4-34-008 | PLANNED | Existing reverse proxies. |
+| D4-34-009 | PLANNED | Existing deployment architecture. |
+| D4-34-010 | PLANNED | Deployment architecture. |
+| D4-34-011 | PLANNED | Resource requirements. |
+| D4-34-012 | PLANNED | Cost estimates. |
+| D4-34-013 | PLANNED | Bandwidth estimates. |
+| D4-34-014 | PLANNED | Backup procedures. |
+| D4-34-015 | PLANNED | Recovery procedures. |
+| D4-34-016 | PLANNED | Health checks. |
+| D4-34-017 | PLANNED | Security configuration. |
+| D4-34-018 | PLANNED | Monitoring. |
+| D4-34-019 | PLANNED | Troubleshooting. |
+| D4-34-020 | PLANNED | Scaling strategy. |
 
 ### D4 — 35. IMPLEMENTATION ROADMAP
 

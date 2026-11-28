@@ -1753,6 +1753,14 @@ function SettingsPanel({
                 </p>
               </>
             )}
+            <label className="check">
+              <input type="checkbox" checked={!!p.connectOverlay} onChange={(e) => setP({ ...p, connectOverlay: e.target.checked })} />
+              Izinkan perangkat tepercaya terhubung dari luar rumah lewat VPN pribadi (Tailscale/WireGuard)
+            </label>
+            <p className="help">Mati secara bawaan. Jika aktif, PC juga menerima perangkat tepercaya dari alamat VPN pribadi 100.64.0.0/10 setelah pairing HP dinyalakan ulang. Hanya perangkat yang sudah dipasangkan di Wi-Fi yang sama; tanpa kode sesi, tanpa pairing baru, tanpa server ABUD di internet. Simpan pengaturan agar berlaku.</p>
+            {!!phone?.remoteUrls?.length && (
+              <label>Alamat jarak jauh (VPN pribadi){phone.remoteUrls.map((url) => <input key={url} readOnly value={url} />)}</label>
+            )}
             <TrustedDevicesPanel api={api!} bridgeOn={!!phone?.enabled} />
           </div>
         </Panel></div>

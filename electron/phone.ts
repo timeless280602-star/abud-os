@@ -23,6 +23,24 @@ export function privateAddress(ip = "") {
       ip === "127.0.0.1")
   );
 }
+/** Private overlay VPN range (RFC 6598 CGNAT), used by Tailscale and similar WireGuard meshes. */
+export function overlayAddress(ip = "") {
+  ip = ip.replace(/^::ffff:/, "");
+  const n = ip.split(".").map(Number);
+  return n.length === 4 && n.every((v) => Number.isInteger(v) && v >= 0 && v <= 255) && n[0] === 100 && n[1] >= 64 && n[1] <= 127;
+}
+export function overlayAddresses() {
+  return [...new Set(Object.values(networkInterfaces()).flat().filter((x) => x?.family === "IPv4" && !x.internal && overlayAddress(x.address)).map((x) => x!.address))];
+}
+/**
+ * Which network a request came through. LAN: private address to a LAN host name. Remote: overlay VPN
+ * address to the PC's own overlay address, only when the owner enabled it (remoteHosts non-empty).
+ */
+export function accessRoute(remoteAddress: string | undefined, host: string | undefined, lanHosts: Set<string>, remoteHosts: Set<string>): "lan" | "remote" | null {
+  if (remoteHosts.size && overlayAddress(remoteAddress) && remoteHosts.has(host ?? "")) return "remote";
+  if (privateAddress(remoteAddress) && lanHosts.has(host ?? "")) return "lan";
+  return null;
+}
 export function localAddresses() {
   return [
     ...new Set(
@@ -124,6 +142,7 @@ export class PhoneBridge {
   private bootstrap?: HttpServer;
   private token = "";
   private ips: string[] = [];
+  private overlayIps: string[] = [];
   private fingerprint = "";
   private running = false;
   private starting = false;
@@ -131,11 +150,13 @@ export class PhoneBridge {
   constructor(
     private root: string,
     private publicRoot: string,
-    private call: (method: string, input: unknown, device?: TrustedDevice) => Promise<unknown>,
+    private call: (method: string, input: unknown, device?: TrustedDevice, remote?: boolean) => Promise<unknown>,
     private cancel: () => Promise<void>,
     private trust?: {
       registry: TrustedDeviceRegistry;
       approve: (d: Pick<TrustedDevice, "name" | "platform" | "category">, fingerprint: string) => Promise<boolean>;
+      /** Remote Connect over a private overlay VPN; off unless the owner enables it. Read at start. */
+      overlay?: () => boolean;
     },
   ) {}
   get enabled() {
@@ -145,6 +166,7 @@ export class PhoneBridge {
     return {
       enabled: this.running,
       urls: this.ips.map((ip) => "https://" + ip + ":3210"),
+      remoteUrls: this.overlayIps.map((ip) => "https://" + ip + ":3210"),
       certificateUrls: this.ips.map(
         (ip) => "http://" + ip + ":3211/abud-ca.crt",
       ),
@@ -160,12 +182,14 @@ export class PhoneBridge {
     try {
       this.ips = localAddresses();
       if (!this.ips.length) throw Error("Sambungkan PC ke Wi-Fi/LAN privat.");
-      const tls = certificates(this.root, this.ips);
+      this.overlayIps = this.trust?.overlay?.() ? overlayAddresses() : [];
+      const tls = certificates(this.root, [...this.ips, ...this.overlayIps]);
       this.fingerprint = tls.fingerprint;
       this.token = randomBytes(24).toString("hex");
       const hosts = new Set(
         [...this.ips, "127.0.0.1"].map((ip) => ip + ":3210"),
       );
+      const remoteHosts = new Set(this.overlayIps.map((ip) => ip + ":3210"));
       this.server = httpsServer(
         { key: tls.key, cert: tls.cert, minVersion: "TLSv1.2" },
         async (req, res) => {
@@ -180,11 +204,9 @@ export class PhoneBridge {
             res.writeHead(status, { "Content-Type": "application/json" });
             res.end(JSON.stringify({ error: message }));
           };
-          if (
-            !this.running ||
-            !privateAddress(req.socket.remoteAddress) ||
-            !hosts.has(req.headers.host ?? "")
-          ) {
+          const route = accessRoute(req.socket.remoteAddress, req.headers.host, hosts, remoteHosts);
+          const viaOverlay = route === "remote";
+          if (!this.running || !route) {
             fail(403, "Akses ditolak");
             return;
           }
@@ -206,6 +228,11 @@ export class PhoneBridge {
             return;
           }
           const signed = signedHeaders(req.headers);
+          // Over the overlay only already-trusted devices may call the API: no session code, no new pairing.
+          if (viaOverlay && (req.url !== "/api" || !signed) && req.method === "POST") {
+            fail(403, "Akses jarak jauh hanya untuk perangkat tepercaya. Pasangkan dulu di Wi-Fi yang sama.");
+            return;
+          }
           if (
             req.method !== "POST" ||
             (req.url !== "/api" && req.url !== "/pair") ||
@@ -237,7 +264,7 @@ export class PhoneBridge {
             let device: TrustedDevice | undefined;
             if (signed) {
               if (!this.trust) throw Error("Perangkat tepercaya tidak aktif.");
-              device = this.trust.registry.authenticate({ ...signed, method: "POST", path: "/api" }, raw, "lan");
+              device = this.trust.registry.authenticate({ ...signed, method: "POST", path: "/api" }, raw, viaOverlay ? "remote" : "lan");
             }
             const data = JSON.parse(raw);
             if (!this.running || (!device && !validToken(req.headers.authorization, this.token))) { fail(403, "Pairing berakhir."); return; }
@@ -263,7 +290,7 @@ export class PhoneBridge {
                 mime: data.input.mime,
               };
             }
-            const value = await this.call(data.method, data.input, device);
+            const value = await this.call(data.method, data.input, device, viaOverlay);
             if (!res.destroyed) {
               res.writeHead(200, { "Content-Type": "application/json" });
               res.end(

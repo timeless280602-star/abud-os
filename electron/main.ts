@@ -2538,7 +2538,7 @@ else {
         await activeDone;
         remoteChatId = "";clearMobileDashboard();
       },
-      { registry: trustedDevices(), approve: approveDevice },
+      { registry: trustedDevices(), approve: approveDevice, overlay: () => !!store.data.preferences.connectOverlay },
     );
     Menu.setApplicationMenu(null);
     win = new BrowserWindow({

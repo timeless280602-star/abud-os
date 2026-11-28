@@ -55,6 +55,7 @@ export const preferencesSchema = z
     conversationStyle: z.enum(["casual", "formal"]).default("casual"),
     responseLength: z.enum(["short", "balanced", "detailed"]).default("short"),
     handsFreeOnStart: z.boolean().default(true),
+    connectOverlay: z.boolean().default(false),
     greetOnStart: z.boolean().default(true),
     quietHours: z.boolean().default(false),
     quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),
@@ -138,6 +139,8 @@ export interface Metrics {
 export interface PhoneStatus {
   enabled: boolean;
   urls: string[];
+  /** Remote Connect over a private overlay VPN (only when enabled by the owner). */
+  remoteUrls?: string[];
   certificateUrls: string[];
   token: string;
   fingerprint: string;

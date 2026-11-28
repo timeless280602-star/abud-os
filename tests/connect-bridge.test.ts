@@ -77,3 +77,25 @@ describe('ABUD Connect over the phone bridge (real HTTPS, loopback)', () => {
     expect(calls.length).toBe(n);
   });
 });
+
+describe('Remote Connect routing (overlay VPN)', async () => {
+  const { accessRoute, overlayAddress } = await import('../electron/phone');
+  const lan = new Set(['192.168.77.10:3210', '127.0.0.1:3210']);
+  it('recognises only the RFC 6598 range as overlay', () => {
+    expect(overlayAddress('100.64.0.1')).toBe(true);
+    expect(overlayAddress('100.127.255.254')).toBe(true);
+    expect(overlayAddress('::ffff:100.100.1.2')).toBe(true);
+    expect(overlayAddress('100.63.0.1')).toBe(false);
+    expect(overlayAddress('100.128.0.1')).toBe(false);
+    expect(overlayAddress('8.8.8.8')).toBe(false);
+  });
+  it('remote route exists only when enabled and only to the PC overlay address', () => {
+    expect(accessRoute('100.100.1.2', '100.90.0.5:3210', lan, new Set())).toBeNull();
+    const remote = new Set(['100.90.0.5:3210']);
+    expect(accessRoute('100.100.1.2', '100.90.0.5:3210', lan, remote)).toBe('remote');
+    expect(accessRoute('100.100.1.2', '192.168.77.10:3210', lan, remote)).toBeNull();
+    expect(accessRoute('203.0.113.9', '100.90.0.5:3210', lan, remote)).toBeNull();
+    expect(accessRoute('192.168.77.20', '192.168.77.10:3210', lan, remote)).toBe('lan');
+    expect(accessRoute('192.168.77.20', 'evil.example:3210', lan, remote)).toBeNull();
+  });
+});

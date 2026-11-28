@@ -52691,15 +52691,20 @@
    "text": "ABUD Host is running at home.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52710,15 +52715,20 @@
    "text": "The user is connected through mobile data.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52729,15 +52739,20 @@
    "text": "The user requests ABUD to control an authorized television, air conditioner, lighting system, or computer at home.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52748,15 +52763,20 @@
    "text": "ABUD routes the instruction securely to the correct execution host or home gateway.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52767,15 +52787,20 @@
    "text": "The result is verified and returned to the user.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52786,15 +52811,20 @@
    "text": "Outbound authenticated connections.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52805,15 +52835,20 @@
    "text": "Secure persistent WebSocket connections.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52824,15 +52859,20 @@
    "text": "WebRTC where appropriate.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52843,15 +52883,20 @@
    "text": "Secure signaling.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52862,15 +52907,20 @@
    "text": "NAT traversal.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52883,9 +52933,14 @@
    "priority": "P1",
    "status": "BLOCKED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
    "blockers": "Butuh VPS/domain dan izin infrastruktur (C-02/C-03).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52902,9 +52957,14 @@
    "priority": "P1",
    "status": "BLOCKED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
    "blockers": "Butuh VPS/domain dan izin infrastruktur (C-02/C-03).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52919,15 +52979,20 @@
    "text": "Direct peer-to-peer connectivity.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52938,15 +53003,20 @@
    "text": "Secure VPN-based connectivity where appropriate.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52957,15 +53027,20 @@
    "text": "Local Only.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52976,15 +53051,20 @@
    "text": "Remote Enabled.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -52995,15 +53075,20 @@
    "text": "Automatic Hybrid.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -53014,15 +53099,20 @@
    "text": "Privacy Restricted.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "IN PROGRESS",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "files": [
+    "electron/phone.ts (accessRoute, overlay)",
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
+   "tests": [
+    "tests/connect-bridge.test.ts"
+   ],
+   "limitations": "Opsi VPN pribadi (Tailscale/WireGuard) diimplementasikan dan diuji sebagai fungsi; belum diuji dengan VPN nyata. Relay VPS belum.",
+   "blockers": "Relay VPS butuh C-03; uji nyata butuh Tailscale/HP bara.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi implementasi dan tes.",
    "assessment": "section"
   },
   {
@@ -68984,15 +69074,17 @@
    "text": "Existing workloads.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69003,15 +69095,17 @@
    "text": "Available CPU.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69022,15 +69116,17 @@
    "text": "Available RAM.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69041,15 +69137,17 @@
    "text": "Storage.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69060,15 +69158,17 @@
    "text": "Network configuration.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69079,15 +69179,17 @@
    "text": "Security configuration.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69098,15 +69200,17 @@
    "text": "Bandwidth.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69117,15 +69221,17 @@
    "text": "Existing reverse proxies.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69136,15 +69242,17 @@
    "text": "Existing deployment architecture.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69155,15 +69263,17 @@
    "text": "Deployment architecture.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69174,15 +69284,17 @@
    "text": "Resource requirements.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69193,15 +69305,17 @@
    "text": "Cost estimates.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69212,15 +69326,17 @@
    "text": "Bandwidth estimates.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69231,15 +69347,17 @@
    "text": "Backup procedures.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69250,15 +69368,17 @@
    "text": "Recovery procedures.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69269,15 +69389,17 @@
    "text": "Health checks.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69288,15 +69410,17 @@
    "text": "Security configuration.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69307,15 +69431,17 @@
    "text": "Monitoring.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69326,15 +69452,17 @@
    "text": "Troubleshooting.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {
@@ -69345,15 +69473,17 @@
    "text": "Scaling strategy.",
    "category": "connect",
    "priority": "P1",
-   "status": "NOT STARTED",
+   "status": "PLANNED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/REMOTE_CONNECT_DESIGN.md"
+   ],
    "tests": [],
    "limitations": "",
-   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin.",
+   "blockers": "Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin.",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "",
    "assessment": "section"
   },
   {

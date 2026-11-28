@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Remote Connect opsi A: perangkat tepercaya lewat VPN pribadi (Tailscale/WireGuard), mati secara bawaan, hanya request bertanda tangan. Desain dan opsi relay di `docs/final/REMOTE_CONNECT_DESIGN.md`.
 - ABUD Connect: perangkat tepercaya dengan pairing QR, kunci WebCrypto P-256 non-extractable di HP, request bertanda tangan (anti-replay), izin per perangkat, tangguhkan/cabut/hapus di PC. Lihat `docs/final/CONNECT.md`.
 - Perbaikan `test:phone` (label tombol dan fixture model lokal) dan `test:connect` baru.
 - Master Requirements Registry (3.475 butir dari lima direktif), matriks keterlacakan, matriks 26 fitur, registri otorisasi, roadmap, blocker, laporan tes baseline di `docs/requirements/`.

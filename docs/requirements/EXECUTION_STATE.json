@@ -1,7 +1,7 @@
 {
   "updated": "2026-11-28",
   "baseline_commit": "d87c96c",
-  "phase": "P1 ABUD Connect",
+  "phase": "P2 ABUD Home",
   "completed": [
     "P0 audit",
     "P0 registri kebutuhan",
@@ -10,13 +10,14 @@
     "Otorisasi gabungan disetujui",
     "P1.1 trusted devices",
     "P1.2 signed requests",
-    "P1.3 device management UI"
+    "P1.3 device management UI",
+    "P1.4 Remote Connect opsi A (VPN pribadi), relay VPS ditunda"
   ],
   "waiting_on": "",
-  "next": "P1.4 desain + uji lokal relay Remote Connect, lalu P2.1 household",
+  "next": "P2.1 household: anggota rumah, peran, alias; petakan izin perangkat tepercaya (home:*) ke principal rumah; LAN HP = lokal, VPN = remote",
   "uncommitted": [],
   "tests": {
-    "vitest": "330/330",
+    "vitest": "332/332",
     "tsc": "clean",
     "build": "ok",
     "test:connect": "PASS",
