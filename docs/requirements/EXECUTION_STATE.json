@@ -11,10 +11,11 @@
     "P1.1 trusted devices",
     "P1.2 signed requests",
     "P1.3 device management UI",
-    "P1.4 Remote Connect opsi A (VPN pribadi), relay VPS ditunda"
+    "P1.4 Remote Connect opsi A (VPN pribadi), relay VPS ditunda",
+    "P2.1 household access + rules + aliases"
   ],
   "waiting_on": "",
-  "next": "P2.1 household: anggota rumah, peran, alias; petakan izin perangkat tepercaya (home:*) ke principal rumah; LAN HP = lokal, VPN = remote",
+  "next": "P2.2 editor scene + compiler rutinitas lokal (perintah bersyarat) dengan pratinjau; P2.3 re-autentikasi kuat",
   "uncommitted": [],
   "tests": {
     "vitest": "332/332",

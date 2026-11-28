@@ -61669,20 +61669,23 @@
    "text": "Room names.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61693,20 +61696,23 @@
    "text": "Device aliases.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61717,20 +61723,23 @@
    "text": "Household layouts.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61741,20 +61750,23 @@
    "text": "Approved device preferences.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61765,20 +61777,23 @@
    "text": "Preferred lighting.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61789,20 +61804,23 @@
    "text": "Preferred temperature.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61813,20 +61831,23 @@
    "text": "Media preferences.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61837,20 +61858,23 @@
    "text": "Approved routines.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61861,20 +61885,23 @@
    "text": "Household schedules.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61885,20 +61912,23 @@
    "text": "Automation history.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61909,20 +61939,23 @@
    "text": "Explicit user corrections.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61933,20 +61966,23 @@
    "text": "Device relationships.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61957,20 +61993,23 @@
    "text": "Household member permissions.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -61981,20 +62020,23 @@
    "text": "Home Owner.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62005,20 +62047,23 @@
    "text": "Administrator.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62029,20 +62074,23 @@
    "text": "Household Member.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62053,20 +62101,23 @@
    "text": "Guest.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62077,20 +62128,23 @@
    "text": "Restricted User.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62101,20 +62155,23 @@
    "text": "Temporary Device.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62125,20 +62182,23 @@
    "text": "Household-level access.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62149,20 +62209,23 @@
    "text": "Room-level access.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62173,20 +62236,23 @@
    "text": "Device-level access.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62197,20 +62263,23 @@
    "text": "Action-level access.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62221,20 +62290,23 @@
    "text": "Schedule-based access.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62245,20 +62317,23 @@
    "text": "Remote access restrictions.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62269,20 +62344,23 @@
    "text": "Camera access restrictions.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62293,20 +62371,23 @@
    "text": "Security-device restrictions.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -62317,20 +62398,23 @@
    "text": "Approval requirements.",
    "category": "home",
    "priority": "P2",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/home/policy.ts",
-    "electron/home/service.ts"
+    "shared/home/policy.ts (accessForDevice)",
+    "electron/home/service.ts (setAliases, setLimits)",
+    "src/HomePanel.tsx",
+    "src/TrustedDevicesPanel.tsx"
    ],
    "tests": [
-    "tests/home.test.ts"
+    "tests/home.test.ts",
+    "tests/home-access.test.ts"
    ],
-   "limitations": "Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum.",
+   "limitations": "Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {

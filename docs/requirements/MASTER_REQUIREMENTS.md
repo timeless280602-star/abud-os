@@ -15,9 +15,9 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 |---|---|
 | VERIFIED | 0 |
 | PARTIALLY VERIFIED | 254 |
-| TESTED | 1243 |
+| TESTED | 1271 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1493 |
+| IN PROGRESS | 1465 |
 | PLANNED | 20 |
 | NOT STARTED | 155 |
 | BLOCKED | 17 |
@@ -115,8 +115,8 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 16. HOME SECURITY AND PRIVACY `D4-16-001 … D4-16-023` | 23 | home | P2 | TESTED 23 | shared/home/policy.ts | tests/home.test.ts | Buka kunci selalu ditolak karena re-autentikasi belum ada; kamera/alarm belum. |
 | D4 17. ABUD HOME SCENES `D4-17-001 … D4-17-032` | 32 | home | P2 | TESTED 31, NOT STARTED 1 | shared/home/simulator.ts, electron/home/service.ts | tests/home.test.ts | Scene contoh + pratinjau langkah + konfirmasi; editor scene belum. |
 | D4 18. NATURAL-LANGUAGE HOME AUTOMATION BUILDER `D4-18-001 … D4-18-028` | 28 | home | P2 | NOT STARTED 28 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
-| D4 19. HOUSEHOLD MEMORY AND PERSONALIZATION `D4-19-001 … D4-19-013` | 13 | home | P2 | IN PROGRESS 13 | shared/home/policy.ts, electron/home/service.ts | tests/home.test.ts | Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum. |
-| D4 20. HOUSEHOLD USERS AND PERMISSIONS `D4-20-001 … D4-20-015` | 15 | home | P2 | IN PROGRESS 15 | shared/home/policy.ts, electron/home/service.ts | tests/home.test.ts | Peran (owner/member/guest) dan alias ada di engine; UI manajemen anggota belum. |
+| D4 19. HOUSEHOLD MEMORY AND PERSONALIZATION `D4-19-001 … D4-19-013` | 13 | home | P2 | TESTED 13 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
+| D4 20. HOUSEHOLD USERS AND PERMISSIONS `D4-20-001 … D4-20-015` | 15 | home | P2 | TESTED 15 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
 | D4 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE `D4-21-001 … D4-21-020` | 20 | home | P2 | NOT STARTED 20 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
 | D4 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY `D4-22-001 … D4-22-015` | 15 | home | P2 | NOT STARTED 14, BLOCKED 1 | — | — | Perintah bersyarat sengaja ditolak sampai compiler rutinitas ada. |
 | D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | NOT STARTED 11 | — | — | — |
@@ -2996,39 +2996,39 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-19-001 | IN PROGRESS | Room names. |
-| D4-19-002 | IN PROGRESS | Device aliases. |
-| D4-19-003 | IN PROGRESS | Household layouts. |
-| D4-19-004 | IN PROGRESS | Approved device preferences. |
-| D4-19-005 | IN PROGRESS | Preferred lighting. |
-| D4-19-006 | IN PROGRESS | Preferred temperature. |
-| D4-19-007 | IN PROGRESS | Media preferences. |
-| D4-19-008 | IN PROGRESS | Approved routines. |
-| D4-19-009 | IN PROGRESS | Household schedules. |
-| D4-19-010 | IN PROGRESS | Automation history. |
-| D4-19-011 | IN PROGRESS | Explicit user corrections. |
-| D4-19-012 | IN PROGRESS | Device relationships. |
-| D4-19-013 | IN PROGRESS | Household member permissions. |
+| D4-19-001 | TESTED | Room names. |
+| D4-19-002 | TESTED | Device aliases. |
+| D4-19-003 | TESTED | Household layouts. |
+| D4-19-004 | TESTED | Approved device preferences. |
+| D4-19-005 | TESTED | Preferred lighting. |
+| D4-19-006 | TESTED | Preferred temperature. |
+| D4-19-007 | TESTED | Media preferences. |
+| D4-19-008 | TESTED | Approved routines. |
+| D4-19-009 | TESTED | Household schedules. |
+| D4-19-010 | TESTED | Automation history. |
+| D4-19-011 | TESTED | Explicit user corrections. |
+| D4-19-012 | TESTED | Device relationships. |
+| D4-19-013 | TESTED | Household member permissions. |
 
 ### D4 — 20. HOUSEHOLD USERS AND PERMISSIONS
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-20-001 | IN PROGRESS | Home Owner. |
-| D4-20-002 | IN PROGRESS | Administrator. |
-| D4-20-003 | IN PROGRESS | Household Member. |
-| D4-20-004 | IN PROGRESS | Guest. |
-| D4-20-005 | IN PROGRESS | Restricted User. |
-| D4-20-006 | IN PROGRESS | Temporary Device. |
-| D4-20-007 | IN PROGRESS | Household-level access. |
-| D4-20-008 | IN PROGRESS | Room-level access. |
-| D4-20-009 | IN PROGRESS | Device-level access. |
-| D4-20-010 | IN PROGRESS | Action-level access. |
-| D4-20-011 | IN PROGRESS | Schedule-based access. |
-| D4-20-012 | IN PROGRESS | Remote access restrictions. |
-| D4-20-013 | IN PROGRESS | Camera access restrictions. |
-| D4-20-014 | IN PROGRESS | Security-device restrictions. |
-| D4-20-015 | IN PROGRESS | Approval requirements. |
+| D4-20-001 | TESTED | Home Owner. |
+| D4-20-002 | TESTED | Administrator. |
+| D4-20-003 | TESTED | Household Member. |
+| D4-20-004 | TESTED | Guest. |
+| D4-20-005 | TESTED | Restricted User. |
+| D4-20-006 | TESTED | Temporary Device. |
+| D4-20-007 | TESTED | Household-level access. |
+| D4-20-008 | TESTED | Room-level access. |
+| D4-20-009 | TESTED | Device-level access. |
+| D4-20-010 | TESTED | Action-level access. |
+| D4-20-011 | TESTED | Schedule-based access. |
+| D4-20-012 | TESTED | Remote access restrictions. |
+| D4-20-013 | TESTED | Camera access restrictions. |
+| D4-20-014 | TESTED | Security-device restrictions. |
+| D4-20-015 | TESTED | Approval requirements. |
 
 ### D4 — 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE
 

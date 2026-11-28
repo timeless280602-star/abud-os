@@ -5,6 +5,7 @@ import { CATEGORY_LABEL, type ActionName, type Device } from '../shared/home/mod
 type Status = {
   mode: 'off' | 'home-assistant' | 'simulator'; simulated: boolean; connected: boolean; message: string; haUrl?: string;
   devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
+  limits: { remoteEnabled: boolean; climate?: { min: number; max: number }; maxVolume?: number }; aliases: Record<string, string[]>;
 };
 
 function describe(d: Device): string {
@@ -28,6 +29,8 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [rules, setRules] = useState<{ remoteEnabled: boolean; min: number; max: number; vol: string } | null>(null);
+  useEffect(() => { if (status && !rules) setRules({ remoteEnabled: status.limits.remoteEnabled, min: status.limits.climate?.min ?? 18, max: status.limits.climate?.max ?? 28, vol: status.limits.maxVolume === undefined ? '' : String(status.limits.maxVolume) }); }, [status]);
   const load = async () => { try { setStatus(await api.call<Status>('homeStatus')); } catch (e) { setError(String(e instanceof Error ? e.message : e)); } };
   useEffect(() => { void load(); const t = setInterval(() => void load(), 15000); return () => clearInterval(t); }, []);
   const run = async (fn: () => Promise<unknown>) => {
@@ -84,6 +87,13 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
                         onKeyUp={(e) => { if (e.key === 'Enter') void act(d, 'set_brightness', { brightness: Number((e.target as HTMLInputElement).value) }); }} />
                     </label>
                   )}
+                  <details className="device-alias">
+                    <summary>Nama lain{status?.aliases[d.id]?.length ? ': ' + status.aliases[d.id].join(', ') : ''}</summary>
+                    <form onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get('a') ?? ''); void run(() => api.call('homeAlias', { deviceId: d.id, aliases: v.split(',').map((x) => x.trim()).filter(Boolean) })); }}>
+                      <label>Pisahkan dengan koma, misalnya "lampu dekat sofa"<input name="a" defaultValue={(status?.aliases[d.id] ?? []).join(', ')} maxLength={340} /></label>
+                      <button disabled={disabled}>Simpan nama lain</button>
+                    </form>
+                  </details>
                   <small className="device-meta">{d.provider === 'simulator' ? 'Simulasi' : 'Home Assistant'} · {d.evidence === 'reported' ? 'dilaporkan perangkat' : d.evidence}</small>
                 </article>
               ))}
@@ -95,6 +105,19 @@ export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
             <h3>Scene</h3>
             <p>Ucapkan atau ketik nama scene, misalnya “aktifin {status.scenes[0].name.toLowerCase()}”. ABUD menampilkan langkahnya dan minta konfirmasi sebelum menjalankan.</p>
             <ul>{status.scenes.map((s) => <li key={s.id}>{s.name} · {s.steps} langkah</li>)}</ul>
+          </div>
+        )}
+        {status && status.mode !== 'off' && rules && (
+          <div className="home-room home-rules">
+            <h3>Aturan rumah</h3>
+            <label className="check"><input type="checkbox" checked={rules.remoteEnabled} onChange={(e) => setRules({ ...rules, remoteEnabled: e.target.checked })} />Izinkan kontrol dari luar rumah (perangkat tepercaya lewat VPN pribadi)</label>
+            <p className="help">Mati = Local Only: perintah dari luar jaringan rumah selalu ditolak. Aksi berisiko tinggi seperti membuka kunci tetap butuh konfirmasi di PC.</p>
+            <div className="row">
+              <label>Suhu AC minimum (°C)<input type="number" min={16} max={32} value={rules.min} onChange={(e) => setRules({ ...rules, min: Number(e.target.value) })} /></label>
+              <label>Suhu AC maksimum (°C)<input type="number" min={16} max={32} value={rules.max} onChange={(e) => setRules({ ...rules, max: Number(e.target.value) })} /></label>
+              <label>Volume maks. (kosong = bebas)<input type="number" min={0} max={100} value={rules.vol} onChange={(e) => setRules({ ...rules, vol: e.target.value })} /></label>
+            </div>
+            <button disabled={disabled} onClick={() => void run(async () => { await api.call('homeLimits', { remoteEnabled: rules.remoteEnabled, climate: { min: rules.min, max: rules.max }, ...(rules.vol.trim() === '' ? {} : { maxVolume: Number(rules.vol) }) }); setNote('Aturan rumah disimpan.'); })}>Simpan aturan rumah</button>
           </div>
         )}
         {status && status.mode !== 'off' && (

@@ -32,6 +32,8 @@ const allowed = new Set([
   "connectPairStart",
   "connectPairCancel",
   "connectDevice",
+  "homeLimits",
+  "homeAlias",
   "homeStatus",
   "homeConnect",
   "homeSimulator",

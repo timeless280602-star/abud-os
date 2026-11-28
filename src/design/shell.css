@@ -290,4 +290,11 @@ input[type="range"] { accent-color: var(--accent); }
 .device-list li.revoked { opacity: .6; }
 .device-list fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .device-list legend { font-size: .85em; opacity: .8; }
-.device-list .check { display: inline-flex; align-items: center; gap: 6px; }
+.device-list .check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+.device-alias summary { cursor: pointer; font-size: .85em; opacity: .85; }
+.device-alias form { display: grid; gap: 6px; margin-top: 6px; }
+.home-rules .row label { display: grid; gap: 4px; }
+.home-rules .check, .settings .fields label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.home-rules .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.home-rules .row label { width: 200px; }
+.home-rules .row input { width: 100%; }

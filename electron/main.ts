@@ -6,7 +6,9 @@ import {dialogueEligible,semanticEligible,semanticPrompt,decodeSemantic,definiti
 import { directIntent, unresolvedReference, UAT_BUILD } from "./uat-routing";
 import { proCalc, formatCalc } from "../shared/pro/calc";
 import { HomeService } from "./home/service";
-import { TrustedDeviceRegistry, type Permission } from "./connect/trusted-devices";
+import { TrustedDeviceRegistry, type Permission, type TrustedDevice } from "./connect/trusted-devices";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { accessForDevice, type HomeAccess } from "../shared/home/policy";
 import { loadTrusted, saveTrusted } from "./connect/store";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -353,6 +355,15 @@ const dataRoot = () => app.getPath("userData");
 const learningFeedback=new LearningFeedback();
 const osVault={available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:(s:string)=>safeStorage.encryptString(s),decrypt:(b:Buffer)=>safeStorage.decryptString(b)};
 let trustSingleton:TrustedDeviceRegistry|undefined;
+/** Who is calling through the phone bridge, for household permissions. Undefined on the desktop. */
+const phoneCaller=new AsyncLocalStorage<{device?:TrustedDevice;viaOverlay:boolean}>();
+function homeAccess(remote:boolean):HomeAccess{
+  if(!remote)return HomeService.OWNER;
+  const c=phoneCaller.getStore();
+  if(c?.device)return accessForDevice(c.device,c.viaOverlay);
+  // Session-code phone on the home LAN (no device identity): low-risk local control only.
+  return {read:true,principal:{id:"session-phone",role:"restricted",remote:!!c?.viaOverlay}};
+}
 const trustedDevices=()=>trustSingleton??=new TrustedDeviceRegistry(loadTrusted(join(dataRoot(),"trusted-devices.bin"),osVault),d=>saveTrusted(join(dataRoot(),"trusted-devices.bin"),osVault,d));
 let pairChallenge:{code:string;expiresAt:number;url:string;qr:string}|null=null;
 /** The owner approves every new device on the PC, comparing the fingerprint shown on the phone. */
@@ -945,7 +956,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
     // ABUD Home fast path: deterministic, registry-grounded, policy-checked. No model call.
     if(homeService().enabled&&!safety.view().locked){
-      const home=await homeService().handle(text,inputMode==="voice"?"voice":"chat",remote,homeConfirm(remote),signal);
+      const home=await homeService().handle(text,inputMode==="voice"?"voice":"chat",homeAccess(remote),homeConfirm(remote),signal);
       if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
     }
     let direct=directIntent(text);let followUrl:string|undefined;
@@ -1834,6 +1845,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       store.log("ABUD Connect","success",input.op);
       return null;
     }
+    case "homeLimits":{if(remote)throw Error("Hanya di PC.");homeService().setLimits(input);return homeService().status();}
+    case "homeAlias":{if(remote)throw Error("Hanya di PC.");homeService().setAliases(input.deviceId,input.aliases);return homeService().status();}
     case "homeStatus":return homeService().status();
     case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
     case "homeSimulator":homeService().setSimulator(input);return homeService().status();
@@ -2519,7 +2532,7 @@ else {
     phone = new PhoneBridge(
       app.getPath("userData"),
       join(__dirname, "../dist"),
-      async (method, input) => {
+      async (method, input, device, viaOverlay) => phoneCaller.run({ device, viaOverlay: !!viaOverlay }, async () => {
         const m = method as Method;
         const parsed = ipcSchemas[m].parse(input);
         if (
@@ -2532,7 +2545,7 @@ else {
           return remoteChatId;
         }
         return dispatch(m, parsed, true);
-      },
+      }),
       async () => {
         active?.abort();
         await activeDone;

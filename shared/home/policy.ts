@@ -116,3 +116,17 @@ export class SafetyEngine {
     if (device.category === 'climate' && (req.action === 'power_on' || req.action === 'power_off' || req.action === 'toggle')) this.lastPower.set(device.id, t);
   }
 }
+
+/** What a caller may do with ABUD Home: read status and/or act as a principal. */
+export interface HomeAccess { read: boolean; principal?: Principal }
+
+/**
+ * Trusted-device permissions to a household principal. home:high → admin (high risk still needs
+ * confirmation on the PC, which a phone cannot give), home:moderate → member, home:low → restricted.
+ * A device on the home LAN is local; one coming through the overlay VPN is remote.
+ */
+export function accessForDevice(d: { id: string; permissions: readonly string[] }, remote: boolean): HomeAccess {
+  const p = new Set(d.permissions);
+  const role: Role | undefined = p.has('home:high') ? 'admin' : p.has('home:moderate') ? 'member' : p.has('home:low') ? 'restricted' : undefined;
+  return { read: p.has('home:read') || !!role, principal: role && { id: 'device:' + d.id, role, remote } };
+}

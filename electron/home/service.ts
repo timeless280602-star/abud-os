@@ -6,7 +6,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { randomUUID } from 'node:crypto';
 import type { Device } from '../../shared/home/model';
 import { parseHomeCommand } from '../../shared/home/nlu';
-import { SafetyEngine, type HouseholdLimits, type Principal } from '../../shared/home/policy';
+import { SafetyEngine, type HomeAccess, type HouseholdLimits, type Principal } from '../../shared/home/policy';
 import { HomeExecutor, describeOutcomes, type Confirm, type HomeAdapter, type HomeScene } from '../../shared/home/executor';
 import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
 import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
@@ -26,6 +26,7 @@ const DEFAULT: HomeConfig = { version: 1, mode: 'off', limits: { remoteEnabled: 
 export interface HomeStatus {
   mode: HomeConfig['mode']; simulated: boolean; connected: boolean; message: string;
   haUrl?: string; devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
+  limits: HouseholdLimits; aliases: Record<string, string[]>;
 }
 
 export class HomeService {
@@ -80,7 +81,18 @@ export class HomeService {
     this.config = { ...structuredClone(DEFAULT), limits: this.config.limits };
     this.save(); this.adapter = undefined; this.cache = []; this.cachedAt = 0;
   }
-  setLimits(limits: HouseholdLimits) { this.config = { ...this.config, limits }; this.save(); }
+  setLimits(limits: HouseholdLimits) {
+    if (limits.climate && !(limits.climate.min >= 16 && limits.climate.max <= 32 && limits.climate.min < limits.climate.max)) throw Error('Rentang suhu harus di antara 16–32 °C dan minimum lebih kecil dari maksimum.');
+    if (limits.maxVolume !== undefined && !(limits.maxVolume >= 0 && limits.maxVolume <= 100)) throw Error('Volume maksimum 0–100.');
+    this.config = { ...this.config, limits: { ...limits, excluded: limits.excluded ?? this.config.limits.excluded } }; this.save();
+  }
+  /** Household memory: extra names people use for a device ("lampu dekat TV"). Applied on the next refresh. */
+  setAliases(deviceId: string, aliases: string[]) {
+    const clean = [...new Set(aliases.map((a) => a.trim().toLowerCase().replace(/\s+/g, ' ')).filter((a) => a.length >= 2 && a.length <= 40 && /^[\p{L}\p{N} ]+$/u.test(a)))].slice(0, 8);
+    const next = { ...this.config.aliases };
+    if (clean.length) next[deviceId] = clean; else delete next[deviceId];
+    this.config = { ...this.config, aliases: next }; this.save(); this.cachedAt = 0;
+  }
 
   async devices(signal?: AbortSignal, maxAgeMs = 15_000): Promise<Device[]> {
     if (!this.adapter) return [];
@@ -100,10 +112,13 @@ export class HomeService {
       mode: this.config.mode, simulated: this.config.mode === 'simulator', connected: !!this.adapter && !this.lastError,
       message: !this.adapter ? 'Belum terhubung ke gateway rumah.' : this.lastError || (this.config.mode === 'simulator' ? 'Mode simulasi: perangkat contoh, bukan perangkat nyata.' : `${devices.length} entitas dari Home Assistant.`),
       haUrl: this.config.haUrl, devices, scenes: this.scenes().map((s) => ({ id: s.id, name: s.name, steps: s.steps.length })), updatedAt: this.cachedAt,
+      limits: structuredClone(this.config.limits), aliases: structuredClone(this.config.aliases),
     };
   }
 
   private principal(remote: boolean): Principal { return { id: 'owner', role: 'owner', remote }; }
+  /** The owner at the desktop. */
+  static readonly OWNER: HomeAccess = { read: true, principal: { id: 'owner', role: 'owner', remote: false } };
 
   /** Dashboard control: one explicit action by the owner on the desktop. */
   async act(deviceId: string, action: Device['actions'][number]['name'], params: Record<string, number | string | boolean> | undefined, confirm: Confirm, signal?: AbortSignal) {
@@ -119,8 +134,9 @@ export class HomeService {
    * Chat/voice fast path. Returns undefined when the text is not a household command, so the
    * normal assistant handles it. Never calls a model.
    */
-  async handle(text: string, origin: 'chat' | 'voice', remote: boolean, confirm: Confirm, signal?: AbortSignal): Promise<string | undefined> {
+  async handle(text: string, origin: 'chat' | 'voice', access: HomeAccess, confirm: Confirm, signal?: AbortSignal): Promise<string | undefined> {
     if (!this.adapter) return undefined;
+    const who = access.principal, remote = !!who?.remote;
     let registry: Device[];
     try { registry = await this.devices(signal); }
     catch (e) {
@@ -130,6 +146,8 @@ export class HomeService {
     const intent = parseHomeCommand(text, registry, this.scenes());
     if (!intent) return undefined;
     const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
+    if (!access.read) return sim + 'Perangkat ini tidak punya izin ABUD Home. Pemilik bisa memberinya di PC (Pengaturan → Mobile → Perangkat tepercaya).';
+    if (!who && intent.kind !== 'query' && intent.kind !== 'clarify' && intent.kind !== 'unsupported') return sim + 'Perangkat ini hanya boleh melihat status rumah. Tidak ada perangkat yang diubah.';
     if (intent.kind === 'unsupported') return sim + intent.reason;
     if (intent.kind === 'clarify') return sim + intent.question + '\n' + intent.options.map((o, i) => `${i + 1}. ${o.label}`).join('\n') + '\nSebutkan nama perangkatnya.';
     if (intent.kind === 'query') {
@@ -147,11 +165,11 @@ export class HomeService {
       // Scenes always show their exact steps and need one confirmation before running.
       const preview = scene.steps.map((s) => `• ${registry.find((d) => d.id === s.deviceId)?.name ?? s.deviceId}: ${s.action}${s.params ? ' ' + JSON.stringify(s.params) : ''}`).join('\n');
       if (!(await confirm({ title: scene.name, detail: preview, risk: 'scene' }))) return sim + `${scene.name} dibatalkan. Tidak ada perangkat yang diubah.`;
-      const out = await ex.run(scene.steps, registry, this.principal(remote), this.config.limits, 'scene', confirm, signal);
+      const out = await ex.run(scene.steps, registry, who!, this.config.limits, 'scene', confirm, signal);
       this.cachedAt = 0;
       return `${scene.name}:\n` + describeOutcomes(out, registry, !this.adapter.real);
     }
-    const out = await ex.run(intent.actions, registry, this.principal(remote), this.config.limits, remote ? 'remote' : origin, confirm, signal);
+    const out = await ex.run(intent.actions, registry, who!, this.config.limits, remote ? 'remote' : origin, confirm, signal);
     this.cachedAt = 0;
     return describeOutcomes(out, registry, !this.adapter.real);
   }
