@@ -4,6 +4,7 @@ import {publicSession} from "./public-session";
 import {conversationWire,dialogueProposal,pendingReadOffer,topicSwitch,type ReadOffer} from "./conversation-core";
 import {dialogueEligible,semanticEligible,semanticPrompt,decodeSemantic,definitionQuestion,publicStudyRequest} from "./semantic-intent";
 import { directIntent, unresolvedReference, UAT_BUILD } from "./uat-routing";
+import { proCalc, formatCalc } from "../shared/pro/calc";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
 import { handleFollowUp, type EngineResult } from "./core/context-intel";
@@ -799,6 +800,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
   stopWake();
   const prefsNow = store.data.preferences;
   return exclusive(async (signal) => {
+    // Deterministic professional calculators: numbers come from fixed formulas, never from a model.
+    const calc=proCalc(text);
+    if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
     let direct=directIntent(text);let followUrl:string|undefined;
     const google=googleRoute(text);
     if(google){

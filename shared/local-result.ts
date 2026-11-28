@@ -6,6 +6,8 @@ export function decodeLocalResult(text:string):string|undefined { return text.st
 // Bounded locally measured summaries and cached public findings are eligible for Windows TTS.
 // Never speak full retrieved web pages or local report text over a cloud provider.
 export function localSpeech(report:string):string|undefined {
+ // Deterministic calculator output: speak the title and the result lines only (no private data involved).
+ if(/^[^\n]{1,80} · dihitung lokal dengan rumus tetap\n/.test(report)){const lines=report.split('\n');const at=lines.indexOf('Hasil:');const res=at<0?[]:lines.slice(at+1).filter(l=>l.startsWith('• ')).map(l=>l.slice(2));if(res.length)return (lines[0].split(' · ')[0]+'. '+res.join('. ')+'.').slice(0,600);}
  if(report.startsWith('Inti ringkasan publik sebelumnya:\n')){
   const body=report.split('\n');const points=body.slice(1,-1);if(points.length>=1&&points.length<=3&&points.every((p,i)=>p.startsWith(`${i+1}. `)&&p.length<=454)&&body.at(-1)?.startsWith('Catatan: '))return 'Intinya, '+points.map(p=>p.slice(3)).join(' ').slice(0,1350)+' '+body.at(-1)!.slice(0,160);
  }
