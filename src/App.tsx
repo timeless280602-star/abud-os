@@ -7,6 +7,7 @@ import { screenCommand } from "./screen-command";
 import { GoogleWorkspacePanel } from "./GoogleWorkspacePanel";
 import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
+import { HomePanel } from "./HomePanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { Core3D } from "./core3d/Core3D";
 import { AgentCenter } from "./AgentCenter";
@@ -33,7 +34,7 @@ import {
   Command,
   Check,
   ArrowUpRight,
-  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette,
+  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb,
 } from "lucide-react";
 import type {
   API,
@@ -801,6 +802,7 @@ export default function App() {
             [Bot, "agents", "Agent Center"],
             [Command, "secretary", "Secretary"],
             [Radio, "meeting", "Meeting Observer"],
+            [Lightbulb, "house", "ABUD Home"],
             [Settings, "settings", "Pengaturan"],
           ].map(([Icon, id, label]) => {
             const I = Icon as typeof Home;
@@ -1061,6 +1063,7 @@ export default function App() {
         )}
         {tab === "agents" && <AgentCenter api={api} steps={stepLog} chatId={chatId} activity={snapshot?.activity ?? []} state={state} provider={activeProvider} />}
         {tab === "secretary" && api && <SecretaryPanel api={api}/>}
+        {tab === "house" && api && <HomePanel api={api} busy={!!safetyStatus?.locked}/>}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
           <div className="chat-layout">

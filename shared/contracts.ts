@@ -186,6 +186,9 @@ const voiceInputSchema = z
     })
     .strict();
 export const ipcSchemas = {
+  homeStatus:z.undefined(), homeDisconnect:z.undefined(), homeSimulator:z.boolean(),
+  homeConnect:z.object({url:z.string().trim().min(8).max(300),token:z.string().trim().min(20).max(1000)}).strict(),
+  homeAct:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),action:z.enum(["power_on","power_off","toggle","set_brightness","set_temperature","set_hvac_mode","set_volume","volume_step","mute","select_source","play","pause","stop","open","close","set_position","lock","unlock","start","return_home"]),params:z.record(z.string().max(30),z.union([z.number().finite(),z.string().max(60),z.boolean()])).optional()}).strict(),
   emergencyStop:z.undefined(), emergencyResume:z.undefined(), emergencyStatus:z.undefined(), diagnostics:z.undefined(),
   googleWorkspaceStatus: z.undefined(),
   googleWorkspaceConnect: z.array(z.enum(["gmail","calendar","drive","docs","sheets","slides","meet","tasks","contacts","youtube"])).max(10),

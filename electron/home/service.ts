@@ -1,0 +1,158 @@
+/**
+ * ABUD Home service: owns the encrypted home configuration, the active adapter (Home Assistant
+ * or the labelled simulator), the device cache, and the chat fast path for household commands.
+ */
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import type { Device } from '../../shared/home/model';
+import { parseHomeCommand } from '../../shared/home/nlu';
+import { SafetyEngine, type HouseholdLimits, type Principal } from '../../shared/home/policy';
+import { HomeExecutor, describeOutcomes, type Confirm, type HomeAdapter, type HomeScene } from '../../shared/home/executor';
+import { SimulatorAdapter, sampleScenes } from '../../shared/home/simulator';
+import { HomeAssistantAdapter, validateHaUrl } from './home-assistant';
+
+export type Vault = { available: () => boolean; encrypt: (s: string) => Buffer; decrypt: (b: Buffer) => string };
+export interface HomeConfig {
+  version: 1;
+  mode: 'off' | 'home-assistant' | 'simulator';
+  haUrl?: string;
+  haToken?: string;
+  limits: HouseholdLimits;
+  scenes: HomeScene[];
+  aliases: Record<string, string[]>; // deviceId → extra names
+}
+const DEFAULT: HomeConfig = { version: 1, mode: 'off', limits: { remoteEnabled: false, climate: { min: 18, max: 28 } }, scenes: [], aliases: {} };
+
+export interface HomeStatus {
+  mode: HomeConfig['mode']; simulated: boolean; connected: boolean; message: string;
+  haUrl?: string; devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
+}
+
+export class HomeService {
+  private config: HomeConfig;
+  private adapter?: HomeAdapter;
+  private safety = new SafetyEngine();
+  private cache: Device[] = [];
+  private cachedAt = 0;
+  private lastError = '';
+  constructor(private file: string, private vault: Vault) {
+    this.config = this.load();
+    this.adapter = this.makeAdapter();
+  }
+
+  private load(): HomeConfig {
+    if (!existsSync(this.file) || !this.vault.available()) return structuredClone(DEFAULT);
+    try {
+      const raw = JSON.parse(this.vault.decrypt(readFileSync(this.file))) as HomeConfig;
+      if (raw?.version !== 1) throw Error();
+      return { ...structuredClone(DEFAULT), ...raw };
+    } catch { return structuredClone(DEFAULT); }
+  }
+  private save() {
+    if (!this.vault.available()) throw Error('Enkripsi OS tidak tersedia; konfigurasi rumah tidak disimpan.');
+    const tmp = this.file + '.' + randomUUID() + '.tmp';
+    try { writeFileSync(tmp, this.vault.encrypt(JSON.stringify(this.config)), { mode: 0o600, flag: 'wx' }); renameSync(tmp, this.file); } finally { rmSync(tmp, { force: true }); }
+  }
+  private makeAdapter(): HomeAdapter | undefined {
+    if (this.config.mode === 'simulator') return new SimulatorAdapter();
+    if (this.config.mode === 'home-assistant' && this.config.haUrl && this.config.haToken) return new HomeAssistantAdapter(this.config.haUrl, this.config.haToken);
+    return undefined;
+  }
+  get enabled() { return !!this.adapter; }
+  private scenes(): HomeScene[] { return this.config.mode === 'simulator' ? sampleScenes() : this.config.scenes; }
+
+  async connectHomeAssistant(url: string, token: string, signal?: AbortSignal) {
+    const origin = validateHaUrl(url);
+    if (!/^[A-Za-z0-9._-]{20,1000}$/.test(token.trim())) throw Error('Token tidak valid. Salin long-lived access token dari profil Home Assistant.');
+    const probe = new HomeAssistantAdapter(origin, token.trim());
+    await probe.ping(signal);
+    const devices = await probe.list(signal);
+    this.config = { ...this.config, mode: 'home-assistant', haUrl: origin, haToken: token.trim() };
+    this.save();
+    this.adapter = probe; this.cache = devices; this.cachedAt = Date.now(); this.lastError = '';
+    return this.status();
+  }
+  setSimulator(on: boolean) {
+    this.config = { ...this.config, mode: on ? 'simulator' : this.config.haToken ? 'home-assistant' : 'off' };
+    this.save(); this.adapter = this.makeAdapter(); this.cache = []; this.cachedAt = 0;
+  }
+  disconnect() {
+    this.config = { ...structuredClone(DEFAULT), limits: this.config.limits };
+    this.save(); this.adapter = undefined; this.cache = []; this.cachedAt = 0;
+  }
+  setLimits(limits: HouseholdLimits) { this.config = { ...this.config, limits }; this.save(); }
+
+  async devices(signal?: AbortSignal, maxAgeMs = 15_000): Promise<Device[]> {
+    if (!this.adapter) return [];
+    if (Date.now() - this.cachedAt < maxAgeMs && this.cache.length) return this.cache;
+    try {
+      const list = await this.adapter.list(signal);
+      this.cache = list.map((d) => ({ ...d, aliases: [...d.aliases, ...(this.config.aliases[d.id] ?? [])] }));
+      this.cachedAt = Date.now(); this.lastError = '';
+    } catch (e) { this.lastError = e instanceof Error ? e.message : 'Gateway rumah tidak dapat dihubungi.'; throw e; }
+    return this.cache;
+  }
+
+  async status(signal?: AbortSignal): Promise<HomeStatus> {
+    let devices: Device[] = [];
+    if (this.adapter) { try { devices = await this.devices(signal); } catch { /* reported via lastError */ } }
+    return {
+      mode: this.config.mode, simulated: this.config.mode === 'simulator', connected: !!this.adapter && !this.lastError,
+      message: !this.adapter ? 'Belum terhubung ke gateway rumah.' : this.lastError || (this.config.mode === 'simulator' ? 'Mode simulasi: perangkat contoh, bukan perangkat nyata.' : `${devices.length} entitas dari Home Assistant.`),
+      haUrl: this.config.haUrl, devices, scenes: this.scenes().map((s) => ({ id: s.id, name: s.name, steps: s.steps.length })), updatedAt: this.cachedAt,
+    };
+  }
+
+  private principal(remote: boolean): Principal { return { id: 'owner', role: 'owner', remote }; }
+
+  /** Dashboard control: one explicit action by the owner on the desktop. */
+  async act(deviceId: string, action: Device['actions'][number]['name'], params: Record<string, number | string | boolean> | undefined, confirm: Confirm, signal?: AbortSignal) {
+    if (!this.adapter) throw Error('Hubungkan gateway rumah dahulu.');
+    const registry = await this.devices(signal, 0);
+    const ex = new HomeExecutor(this.adapter, this.safety);
+    const out = await ex.run([{ deviceId, action, params }], registry, this.principal(false), this.config.limits, 'dashboard', confirm, signal);
+    this.cachedAt = 0;
+    return { outcomes: out, text: describeOutcomes(out, registry, !this.adapter.real) };
+  }
+
+  /**
+   * Chat/voice fast path. Returns undefined when the text is not a household command, so the
+   * normal assistant handles it. Never calls a model.
+   */
+  async handle(text: string, origin: 'chat' | 'voice', remote: boolean, confirm: Confirm, signal?: AbortSignal): Promise<string | undefined> {
+    if (!this.adapter) return undefined;
+    let registry: Device[];
+    try { registry = await this.devices(signal); }
+    catch (e) {
+      // Only claim the command if it clearly names a home device; otherwise let the assistant answer.
+      return parseHomeCommand(text, this.cache, this.scenes()) ? 'Gateway rumah tidak dapat dihubungi: ' + (e instanceof Error ? e.message : '') + ' Tidak ada perangkat yang diubah.' : undefined;
+    }
+    const intent = parseHomeCommand(text, registry, this.scenes());
+    if (!intent) return undefined;
+    const sim = !this.adapter.real ? '[SIMULASI · bukan perangkat nyata]\n' : '';
+    if (intent.kind === 'unsupported') return sim + intent.reason;
+    if (intent.kind === 'clarify') return sim + intent.question + '\n' + intent.options.map((o, i) => `${i + 1}. ${o.label}`).join('\n') + '\nSebutkan nama perangkatnya.';
+    if (intent.kind === 'query') {
+      let list = registry.filter((d) => d.category !== 'sensor');
+      if (intent.room) list = list.filter((d) => d.room === intent.room);
+      if (intent.category) list = list.filter((d) => d.category === intent.category);
+      if (intent.filter === 'unavailable') list = registry.filter((d) => !d.available);
+      else list = list.filter((d) => d.available && d.state.on === true);
+      const age = Math.round((Date.now() - this.cachedAt) / 1000);
+      return sim + (list.length ? (intent.filter === 'unavailable' ? 'Perangkat tidak terhubung:\n' : 'Masih menyala:\n') + list.map((d) => `• ${d.name}${d.room ? ' (' + d.room + ')' : ''}`).join('\n') : intent.filter === 'unavailable' ? 'Semua perangkat terhubung.' : 'Tidak ada perangkat yang menyala.') + `\nData status ${age} detik lalu dari ${this.adapter.provider}.`;
+    }
+    const ex = new HomeExecutor(this.adapter, this.safety);
+    if (intent.kind === 'scene') {
+      const scene = this.scenes().find((s) => s.id === intent.sceneId)!;
+      // Scenes always show their exact steps and need one confirmation before running.
+      const preview = scene.steps.map((s) => `• ${registry.find((d) => d.id === s.deviceId)?.name ?? s.deviceId}: ${s.action}${s.params ? ' ' + JSON.stringify(s.params) : ''}`).join('\n');
+      if (!(await confirm({ title: scene.name, detail: preview, risk: 'scene' }))) return sim + `${scene.name} dibatalkan. Tidak ada perangkat yang diubah.`;
+      const out = await ex.run(scene.steps, registry, this.principal(remote), this.config.limits, 'scene', confirm, signal);
+      this.cachedAt = 0;
+      return `${scene.name}:\n` + describeOutcomes(out, registry, !this.adapter.real);
+    }
+    const out = await ex.run(intent.actions, registry, this.principal(remote), this.config.limits, remote ? 'remote' : origin, confirm, signal);
+    this.cachedAt = 0;
+    return describeOutcomes(out, registry, !this.adapter.real);
+  }
+}

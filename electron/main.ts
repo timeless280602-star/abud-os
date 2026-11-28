@@ -5,6 +5,7 @@ import {conversationWire,dialogueProposal,pendingReadOffer,topicSwitch,type Read
 import {dialogueEligible,semanticEligible,semanticPrompt,decodeSemantic,definitionQuestion,publicStudyRequest} from "./semantic-intent";
 import { directIntent, unresolvedReference, UAT_BUILD } from "./uat-routing";
 import { proCalc, formatCalc } from "../shared/pro/calc";
+import { HomeService } from "./home/service";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
 import { handleFollowUp, type EngineResult } from "./core/context-intel";
@@ -231,6 +232,14 @@ let hub: SkillHub | undefined;
 let wakeChild: ReturnType<typeof spawn> | undefined;
 const dataRoot = () => app.getPath("userData");
 const learningFeedback=new LearningFeedback();
+let homeSingleton:HomeService|undefined;
+const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
+const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:string})=>{
+  // Physical actions from the phone cannot be confirmed on the PC by the person holding the phone.
+  if(remote)return false;
+  const r=await dialog.showMessageBox(win,{type:"question",title:"ABUD Home",message:p.risk==="scene"?`Jalankan ${p.title}?`:`Konfirmasi aksi ${p.title}`,detail:(p.risk==="scene"?"Langkah yang akan dijalankan:\n":"Risiko: "+p.risk+"\n")+p.detail,buttons:["Batal","Jalankan"],defaultId:0,cancelId:0,noLink:true});
+  return r.response===1;
+};
 const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 
 let voiceRecovery: MediaRecovery | undefined;
@@ -803,6 +812,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     // Deterministic professional calculators: numbers come from fixed formulas, never from a model.
     const calc=proCalc(text);
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
+    // ABUD Home fast path: deterministic, registry-grounded, policy-checked. No model call.
+    if(homeService().enabled&&!safety.view().locked){
+      const home=await homeService().handle(text,inputMode==="voice"?"voice":"chat",remote,homeConfirm(remote),signal);
+      if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
+    }
     let direct=directIntent(text);let followUrl:string|undefined;
     const google=googleRoute(text);
     if(google){
@@ -1664,6 +1678,11 @@ async function dispatch(method: Method, input: any, remote = false) {
   switch (method) {
     case "emergencyStop":return emergencyStop();
     case "emergencyStatus":return safety.view();
+    case "homeStatus":return homeService().status();
+    case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
+    case "homeSimulator":homeService().setSimulator(input);return homeService().status();
+    case "homeDisconnect":homeService().disconnect();return homeService().status();
+    case "homeAct":{if(safety.view().locked)throw Error("ABUD terkunci (Emergency Stop).");const r=await homeService().act(input.deviceId,input.action,input.params,homeConfirm(false));store.log("ABUD Home",r.outcomes.every(o=>o.status==="verified"||o.status==="reported")?"success":"failed","dashboard · "+input.action);return r;}
     case "emergencyResume": {
       if(emergencyStopping||active||desktopTask||scheduledActive)throw Error("Penghentian belum selesai.");
       const answer=await dialog.showMessageBox(win,{type:"warning",title:"ABUD Resume",message:"Buka kunci ABUD?",detail:"Antrean tetap dijeda. Pairing HP, meeting dan capture tidak dimulai ulang otomatis.",buttons:["Batal","Resume"],defaultId:0,cancelId:0});

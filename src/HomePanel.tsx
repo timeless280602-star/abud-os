@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+import type { API } from '../shared/contracts';
+import { CATEGORY_LABEL, type ActionName, type Device } from '../shared/home/model';
+
+type Status = {
+  mode: 'off' | 'home-assistant' | 'simulator'; simulated: boolean; connected: boolean; message: string; haUrl?: string;
+  devices: Device[]; scenes: { id: string; name: string; steps: number }[]; updatedAt: number;
+};
+
+function describe(d: Device): string {
+  const s = d.state, parts: string[] = [];
+  if (!d.available) return 'Tidak terhubung';
+  if (s.on !== undefined) parts.push(s.on ? 'Menyala' : 'Mati');
+  if (d.category === 'light' && s.on && s.brightness !== undefined) parts.push(s.brightness + '%');
+  if (s.temperature !== undefined) parts.push('target ' + s.temperature + '°C');
+  if (s.currentTemperature !== undefined) parts.push('ruang ' + s.currentTemperature + '°C');
+  if (s.volume !== undefined) parts.push('volume ' + s.volume + (s.muted ? ' (bisu)' : ''));
+  if (s.locked !== undefined) parts.push(s.locked ? 'Terkunci' : 'Tidak terkunci');
+  if (s.position !== undefined) parts.push('posisi ' + s.position + '%');
+  if (d.category === 'sensor' && s.value !== undefined) parts.push(String(s.value) + (s.unit ? ' ' + s.unit : ''));
+  return parts.join(' · ') || 'Status tidak diketahui';
+}
+
+export function HomePanel({ api, busy }: { api: API; busy: boolean }) {
+  const [status, setStatus] = useState<Status | null>(null);
+  const [url, setUrl] = useState('http://homeassistant.local:8123');
+  const [token, setToken] = useState('');
+  const [working, setWorking] = useState(false);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const load = async () => { try { setStatus(await api.call<Status>('homeStatus')); } catch (e) { setError(String(e instanceof Error ? e.message : e)); } };
+  useEffect(() => { void load(); const t = setInterval(() => void load(), 15000); return () => clearInterval(t); }, []);
+  const run = async (fn: () => Promise<unknown>) => {
+    setWorking(true); setError(''); setNote('');
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setWorking(false); await load(); }
+  };
+  const act = (d: Device, action: ActionName, params?: Record<string, number | string | boolean>) =>
+    run(async () => { const r = await api.call<{ text: string }>('homeAct', { deviceId: d.id, action, params }); setNote(r.text); });
+  const has = (d: Device, a: ActionName) => d.actions.some((x) => x.name === a);
+  const devices = (status?.devices ?? []).filter((d) => d.category !== 'sensor' || d.state.powerW !== undefined || typeof d.state.value === 'number');
+  const rooms = [...new Set(devices.map((d) => d.room ?? 'Tanpa ruangan'))].sort();
+  const disabled = busy || working;
+
+  return (
+    <section className="panel home-panel">
+      <header><h2>ABUD HOME</h2><span>{status?.simulated ? 'SIMULASI' : status?.connected ? 'TERHUBUNG' : 'BELUM TERHUBUNG'}</span></header>
+      <div className="fields">
+        <p className={status?.simulated ? 'home-sim' : undefined}>{status?.message ?? 'Memuat…'}</p>
+        {status && status.mode === 'off' && (
+          <div className="home-connect">
+            <p>Hubungkan Home Assistant di jaringan rumah. Buat <b>long-lived access token</b> di profil Home Assistant, lalu tempel di sini. Token disimpan terenkripsi di PC ini.</p>
+            <label>Alamat Home Assistant<input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://homeassistant.local:8123" /></label>
+            <label>Access token<input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" /></label>
+            <div className="row">
+              <button disabled={disabled || !token.trim()} onClick={() => void run(() => api.call('homeConnect', { url, token }))}>Hubungkan</button>
+              <button disabled={disabled} onClick={() => void run(() => api.call('homeSimulator', true))}>Coba mode simulasi</button>
+            </div>
+          </div>
+        )}
+        {error && <p className="error" role="alert">{error}</p>}
+        {note && <pre className="home-result">{note}</pre>}
+        {rooms.map((room) => (
+          <div key={room} className="home-room">
+            <h3>{room}</h3>
+            <div className="home-grid">
+              {devices.filter((d) => (d.room ?? 'Tanpa ruangan') === room).map((d) => (
+                <article key={d.id} className={'device-card' + (d.available ? '' : ' offline')}>
+                  <div className="device-head"><strong>{d.name}</strong><small>{CATEGORY_LABEL[d.category]}</small></div>
+                  <p>{describe(d)}</p>
+                  <div className="row">
+                    {has(d, 'power_on') && <button disabled={disabled || !d.available || d.state.on === true} onClick={() => void act(d, 'power_on')}>Nyalakan</button>}
+                    {has(d, 'power_off') && <button disabled={disabled || !d.available || d.state.on === false} onClick={() => void act(d, 'power_off')}>Matikan</button>}
+                    {has(d, 'set_temperature') && d.state.temperature !== undefined && <>
+                      <button aria-label={'Turunkan suhu ' + d.name} disabled={disabled || !d.available} onClick={() => void act(d, 'set_temperature', { temperature: d.state.temperature! - 1 })}>−1°</button>
+                      <button aria-label={'Naikkan suhu ' + d.name} disabled={disabled || !d.available} onClick={() => void act(d, 'set_temperature', { temperature: d.state.temperature! + 1 })}>+1°</button></>}
+                    {(has(d, 'set_volume') || has(d, 'volume_step')) && <>
+                      <button aria-label={'Kecilkan volume ' + d.name} disabled={disabled || !d.available} onClick={() => void act(d, has(d, 'volume_step') ? 'volume_step' : 'set_volume', has(d, 'volume_step') ? { delta: -10 } : { volume: Math.max(0, (d.state.volume ?? 0) - 10) })}>Vol −</button>
+                      <button aria-label={'Besarkan volume ' + d.name} disabled={disabled || !d.available} onClick={() => void act(d, has(d, 'volume_step') ? 'volume_step' : 'set_volume', has(d, 'volume_step') ? { delta: 10 } : { volume: Math.min(100, (d.state.volume ?? 0) + 10) })}>Vol +</button></>}
+                  </div>
+                  {has(d, 'set_brightness') && d.available && (
+                    <label className="device-slider">Kecerahan
+                      <input type="range" min={1} max={100} defaultValue={d.state.brightness || 50} disabled={disabled}
+                        onPointerUp={(e) => void act(d, 'set_brightness', { brightness: Number((e.target as HTMLInputElement).value) })}
+                        onKeyUp={(e) => { if (e.key === 'Enter') void act(d, 'set_brightness', { brightness: Number((e.target as HTMLInputElement).value) }); }} />
+                    </label>
+                  )}
+                  <small className="device-meta">{d.provider === 'simulator' ? 'Simulasi' : 'Home Assistant'} · {d.evidence === 'reported' ? 'dilaporkan perangkat' : d.evidence}</small>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+        {!!status?.scenes.length && (
+          <div className="home-room">
+            <h3>Scene</h3>
+            <p>Ucapkan atau ketik nama scene, misalnya “aktifin {status.scenes[0].name.toLowerCase()}”. ABUD menampilkan langkahnya dan minta konfirmasi sebelum menjalankan.</p>
+            <ul>{status.scenes.map((s) => <li key={s.id}>{s.name} · {s.steps} langkah</li>)}</ul>
+          </div>
+        )}
+        {status && status.mode !== 'off' && (
+          <div className="row">
+            <button disabled={disabled} onClick={() => void run(() => status.simulated ? api.call('homeSimulator', false) : api.call('homeDisconnect'))}>{status.simulated ? 'Keluar dari simulasi' : 'Putuskan Home Assistant'}</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

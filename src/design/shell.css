@@ -225,3 +225,17 @@ input[type="range"] { accent-color: var(--accent); }
 .app-footer i { display: none; }
 /* gauges */
 .gauge { filter: none; }
+
+/* ABUD Home */
+.home-panel .home-sim { color: var(--accent, #e0303c); font-weight: 600; }
+.home-connect { display: grid; gap: var(--sp-3, 12px); max-width: 560px; }
+.home-connect label { display: grid; gap: 4px; }
+.home-room h3 { margin: var(--sp-4, 16px) 0 var(--sp-2, 8px); font-size: 0.95rem; letter-spacing: 0.02em; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-3, 12px); }
+.device-card { border: 1px solid rgba(224, 48, 60, 0.28); border-radius: 10px; padding: 12px; background: rgba(20, 4, 6, 0.55); display: grid; gap: 8px; }
+.device-card.offline { opacity: 0.55; border-style: dashed; }
+.device-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.device-head small, .device-meta { opacity: 0.7; font-size: 0.75rem; }
+.device-card .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.device-slider { display: grid; gap: 4px; font-size: 0.8rem; }
+.home-result { white-space: pre-wrap; font-family: inherit; background: rgba(224, 48, 60, 0.08); padding: 10px; border-radius: 8px; }
