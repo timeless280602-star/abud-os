@@ -1,4 +1,5 @@
 import {conciseVoiceAnswer} from "./conversation-style";
+import { turnGuidance } from "../shared/intel/writing";
 import {localRoutine} from "./local-routine";
 import {publicSession} from "./public-session";
 import {conversationWire,dialogueProposal,pendingReadOffer,topicSwitch,type ReadOffer} from "./conversation-core";
@@ -22,6 +23,8 @@ import { GALLERY, parsePack, makePack } from "../shared/skill-gallery";
 import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
 import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
 import { walkFolders } from "./file-index";
+import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP } from "../shared/data-analysis";
+import { deckCommand, deckPrompt, parseDeck, extractiveDeck, deckToDocument, type Deck } from "../shared/deck";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -104,7 +107,7 @@ import {
   desktopCapturer,
   screen,
 } from "electron";
-import { join, dirname, basename, sep } from "node:path";
+import { join, dirname, basename, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cpus, totalmem, freemem, platform, hostname, uptime } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -455,6 +458,58 @@ async function fileAnswer(text:string,signal:AbortSignal):Promise<string|undefin
   if(cmd.kind==="status")return ix?`Indeks berisi ${ix.files.length.toLocaleString("id-ID")} file, dibuat ${new Date(ix.builtAt).toLocaleString("id-ID")}.`:"Indeks file belum dibuat. Ketik \"indeks file saya\" untuk membuatnya dari folder yang diizinkan.";
   const fresh=ix??await buildFileIndex(signal);const q=parseQuery(cmd.query);
   return formatHits(searchFiles(fresh,q),q,fresh);
+}
+// Deterministic table analysis ("analisis data penjualan.xlsx"): numbers come from code, never the model.
+const DATA_EXT=new Set(["csv","tsv","xlsx"]);
+async function dataAnswer(text:string,signal:AbortSignal):Promise<string|undefined>{
+  const cmd=dataCommand(text);if(!cmd)return undefined;
+  if(cmd.kind==="help")return DATA_HELP;
+  const c=skillConfig();if(!c.documents||!c.files)return "Analisis data butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan → Skills.";
+  let path:string;
+  if(/[\\/]|^[a-z]:/i.test(cmd.target)){try{path=permittedFile(cmd.target,c.folders);}catch(e){return e instanceof Error?e.message:String(e);}}
+  else{
+    const ix=loadFileIndex()??await buildFileIndex(signal);const want=cmd.target.toLowerCase();
+    const pool=ix.files.filter(f=>DATA_EXT.has(f.ext));
+    const exact=pool.find(f=>f.name.toLowerCase()===want);
+    const hit=exact??searchFiles({...ix,files:pool},parseQuery(cmd.target),1)[0];
+    if(!hit)return `File data "${cmd.target}" tidak ditemukan di folder yang diizinkan. ${pool.length?`Ada ${pool.length} file CSV/Excel di indeks; coba sebut namanya persis.`:"Belum ada file CSV/Excel di indeks; tambahkan foldernya di Pengaturan → Skills lalu ketik \"indeks file saya\"."}`;
+    path=permittedFile(hit.path,c.folders);
+  }
+  if(!DATA_EXT.has(extname(path).slice(1).toLowerCase()))return "Format yang didukung: CSV, TSV, dan XLSX.";
+  const raw=JSON.parse(await runProgram(c.python,[join(helperScripts(),"dataset.py")],{path,sheet:cmd.sheet,mode:"rows"},signal,120000)) as {header:string[];rows:string[][];truncated:boolean;sheet?:string};
+  if(!raw.rows.length)return `${basename(path)} tidak berisi baris data.`;
+  const report=formatAnalysis(analyzeTable(raw.header,raw.rows,raw.truncated),basename(path)+(raw.sheet?` · sheet ${raw.sheet}`:""));
+  store.log("Analisis data","success",`${basename(path)} · ${raw.rows.length} baris`);
+  return report;
+}
+// Article/text → PPT. The outline comes from a local model when one is ready, otherwise from the article's own sentences.
+async function deckAnswer(text:string,chatId:string,signal:AbortSignal):Promise<string|undefined>{
+  const cmd=deckCommand(text);if(!cmd)return undefined;
+  const p=store.data.preferences;
+  if(!toolEnabled("document_create",p,false))return "Membuat PPT butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan → Skills.";
+  let title="Presentasi",body="",source:string|undefined;
+  if(cmd.kind==="url"){
+    if(!p.enableTools||!p.webEnabled)return "Membaca artikel butuh Tools dan Web Intelligence aktif di Pengaturan.";
+    const a=await readArticle(cmd.url,{guard:()=>signal.throwIfAborted(),signal});title=a.title||title;body=a.text;source=a.url;
+    publicSession.rememberArticle(chatId,a);
+  }else if(cmd.kind==="text"){body=cmd.text;title=(cmd.text.split(/\n/)[0]||"Presentasi").replace(/^#+\s*/,"").slice(0,80);}
+  else{
+    const prev=[...store.chat(chatId).messages].reverse().find(m=>m.role==="assistant"&&typeof m.content==="string"&&m.content.trim().length>=200);
+    if(!prev)return "Kirim link artikel atau teksnya dulu, misalnya \"bikin ppt dari https://...\" atau \"bikin ppt dari teks berikut: ...\".";
+    body=String(prev.content);title=(body.split(/\n/).find(l=>l.trim())??"Presentasi").replace(/^#+\s*|\*\*/g,"").slice(0,80);
+  }
+  if(body.trim().length<200)return "Teksnya terlalu pendek untuk dijadikan presentasi (minimal sekitar 200 karakter).";
+  let deck:Deck|undefined;
+  try{
+    const aiSignal=AbortSignal.any([signal,AbortSignal.timeout(90000)]);
+    const model=p.localBackend==="ollama"&&localBudget(freemem()).allowed?selectInstalled(await listInstalled(aiSignal),p.ollamaModel,body,freemem()):undefined;
+    if(model){emit({type:"state",state:"thinking"});emit({type:"provider",provider:"ollama"});const r=await completion("",model.name,deckPrompt(title,body),[],aiSignal,()=>{},{port:11434,backend:"ollama",maxTokens:1500});deck=parseDeck(r.text,title,source);}
+  }catch(e){signal.throwIfAborted();store.log("PPT dari artikel","failed","kerangka AI lokal gagal: "+errorText(e)+"; memakai poin dari teks");}
+  deck??=extractiveDeck(title,body,source);
+  const doc=deckToDocument(deck);
+  const r=await action("document_create",{format:"pptx",title:doc.title,body:doc.body,slides:doc.slides},signal,text,undefined,true) as {output?:string};
+  store.log("PPT dari artikel","success",`${deck.slides.length} slide · ${deck.method}`);
+  return `Presentasi dibuat: ${doc.title} (${deck.slides.length+1} slide, ${deck.method==="model"?"kerangka disusun AI lokal dari isi teks":"poin diambil langsung dari teks"}).${r?.output?`\nFile: ${r.output}`:""}\nBisa diedit dan disimpan ulang di Studio dokumen.`;
 }
 function approvedFolder(hint:string){
   const folders=store.data.preferences.skillFolders;const h=hint.toLowerCase();
@@ -1128,6 +1183,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
     if(usageCommand(text))return localResult(formatUsage(usageReport()));
     if(fileCommand(text)){if(remote||phone?.enabled)return localResult("Pencarian file hanya tersedia di ABUD desktop.");const answer=await fileAnswer(text,signal);if(answer)return localResult(answer);}
+    if(deckCommand(text)){if(remote||phone?.enabled)return localResult("Membuat PPT hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await deckAnswer(text,chatId,signal);if(answer)return localResult(answer);}
+    if(dataCommand(text)){if(remote||phone?.enabled)return localResult("Analisis data hanya tersedia di ABUD desktop.");const answer=await dataAnswer(text,signal);if(answer)return localResult(answer);}
     const tpl=templateCommand(text);
     if(tpl){
       if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
@@ -1228,6 +1285,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           const wire=conversationWire(text,freshTopic?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds);
           const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
           if(depthGuidance(depth))wire[0]={...wire[0],content:wire[0].content+depthGuidance(depth)};
+          {const tone=turnGuidance(text,inputMode);if(tone)wire[0]={...wire[0],content:wire[0].content+tone};}
           store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}`);
           emit({type:"state",state:"thinking"});
           const result=await groqChat().research(key,wire,AbortSignal.any([signal,AbortSignal.timeout(depth.depth==="deep"?45000:30000)]),depth);assertDialogue();
@@ -1804,6 +1862,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
         // Appended after the history (not to the system prompt) so Groq's cached prefix stays stable.
         if(depthGuidance(depth))cloudWire.push({role:"system",content:depthGuidance(depth).trim()});
+        {const tone=turnGuidance(text,inputMode);if(tone)cloudWire.push({role:"system",content:tone.trim()});}
         store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}, maks ${depth.cloudTokens} token`);
         const result=await groqChat().attempt(key,cloudWire,text,signal,depth);
         if(result.text){
@@ -1827,7 +1886,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!plan)throw Error(modelSelectionError(installed,prefsNow.ollamaModel,freemem()));
       const chosen=plan.model;
       const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
-      if(!profile&&!imported&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+depthGuidance(depth)+thinkingDirective(chosen.name,depth)};
+      if(!profile&&!imported&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+depthGuidance(depth)+turnGuidance(text,inputMode)+thinkingDirective(chosen.name,depth)};
       store.log("gpu_route","success",`${chosen.name} · ${plan.mode} · max output ${plan.maxTokens} tokens (estimasi)${routed.learned?" · learned trace":""}`);
       store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · ${chosen.name}${thinkingDirective(chosen.name,depth)||""}`);
       const provider="ollama" as const;

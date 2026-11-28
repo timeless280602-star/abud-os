@@ -12,7 +12,7 @@ export function articleCommand(raw:string):ArticleRequest|undefined{
  const s=/^\/browser\s+search\s+([^\r\n]+)$/i.exec(t)??/^(?:bud|abud)[,\s]+(?:buka chrome dan cari|cari (?:di|lewat) chrome|cari di google)\s+([^\r\n]+)$/i.exec(t);
  if(s)return {kind:'search',input:s[1].trim()};
  const a=/^\/article\s+(read|summarize)\s+([^\r\n]+)$/i.exec(t);if(a)return {kind:a[1].toLowerCase() as 'read'|'summarize',input:a[2].trim()};
- const b=/^(?:bud|abud)[,\s]+(baca|rangkum|ringkas)\s+artikel(?:\s+dari)?\s+(https:\/\/[^\r\n]+)$/i.exec(t);if(b)return {kind:b[1].toLowerCase()==='baca'?'read':'summarize',input:b[2].trim()};
+ const b=/^(?:(?:bud|abud)[,\s]+|tolong\s+)?(baca(?:kan|in)?|rangkum(?:kan|in)?|ringkas(?:kan|in)?|summarize|intisari(?:kan)?)\s+(?:(?:isi\s+)?(?:artikel|berita|tulisan|link|halaman)\s+)?(?:(?:dari|ini|di)\s+)?(https:\/\/\S+)\s*$/i.exec(t);if(b)return {kind:/^baca/i.test(b[1])?'read':'summarize',input:b[2].trim()};
  return /^\/(?:browser|article)(?:\s|$)/i.test(t)?{kind:'invalid'}:undefined;
 }
 export function browserSiteUrl(site:string){if(site!=='youtube')throw Error('Website tidak terdaftar.');return 'https://www.youtube.com/';}

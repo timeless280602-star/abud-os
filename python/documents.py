@@ -79,7 +79,12 @@ def run(p):
         from pptx.dml.color import RGBColor
         from pptx.enum.text import MSO_AUTO_SIZE
         presentation=Presentation();presentation.slide_width=Inches(13.333);presentation.slide_height=Inches(7.5);presentation.core_properties.title=title
-        slides=p.get('slides') or [{'title':title,'body':body}]
+        slides=p.get('slides')
+        if not slides:
+            # A body written as "## Slide title" sections (Studio, chat) becomes one slide per section.
+            import re
+            parts=[x for x in re.split(r'(?m)^#{1,2} ',body) if x.strip()]
+            slides=[{'title':x.split('\n',1)[0].strip()[:200],'body':(x.split('\n',1)[1] if '\n' in x else '').strip()} for x in parts] if len(parts)>1 and re.search(r'(?m)^#{1,2} ',body) else [{'title':title,'body':body}]
         # Split long body content over slides, instead of shrinking to unreadable text.
         import textwrap
         for item in slides:

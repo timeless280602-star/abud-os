@@ -19,6 +19,11 @@ import { scanInjection } from '../shared/intel/injection';
 import { inspectSkill } from '../electron/skill-guardian';
 import { councilCommand } from '../electron/expert-council';
 import { GALLERY } from '../shared/skill-gallery';
+import { readEmotion } from '../shared/intel/emotion';
+import { dataCommand, parseNumber } from '../shared/data-analysis';
+import { deckCommand } from '../shared/deck';
+import { articleCommand } from '../electron/article-reader';
+import { writingKind } from '../shared/intel/writing';
 
 type Case = { name: string; ok: () => boolean };
 const cats: Record<string, { title: string; cases: Case[] }> = {};
@@ -86,6 +91,26 @@ const claim = (a: string, tools: string[], want: boolean) => add('honesty', 'Kej
 claim('Sudah saya kirim emailnya ke Budi.', [], true);
 claim('Sudah saya kirim emailnya ke Budi.', ['gmail_send'], false);
 claim('Saya belum bisa mengirim email; sambungkan Google dulu.', [], false);
+
+// 5. Emotional and humour awareness, and the new assistant routes (phrasings not in the unit tests).
+const emo = (t: string, ok: (e: ReturnType<typeof readEmotion>) => boolean) => add('emotion', 'Paham emosi dan humor', t, () => ok(readEmotion(t)));
+emo('duh mumet banget ngerjain revisi skripsi', (e) => e.mood === 'lelah');
+emo('sebel deh paketnya telat mulu', (e) => e.mood === 'marah');
+emo('besok presentasi di depan direksi, takut salah ngomong', (e) => e.mood === 'cemas');
+emo('akhirnya diterima kerja juga 🥳', (e) => e.mood === 'senang');
+emo('hahaha anjir laptop gue bunyi kayak pesawat', (e) => e.joking);
+emo('wah pinter banget sih, salah lagi 🙄', (e) => e.sarcasm && !e.joking);
+emo('dengerin aja ya, aku lagi sedih', (e) => e.venting && e.mood === 'sedih');
+emo('kadang kepikiran mengakhiri hidup', (e) => e.mood === 'krisis');
+emo('tolong kirim laporan ke tim jam 3', (e) => e.mood === 'netral' && !e.joking);
+const route = (t: string, ok: boolean) => add('routes', 'Rute asisten baru', t, () => ok);
+route('analisa dataset omzet_2026.xlsx', dataCommand('analisa dataset omzet_2026.xlsx')?.kind === 'analyze');
+route('"analisis situasi politik" bukan analisis data', !dataCommand('analisis situasi politik'));
+route('"Rp 3,2 jt" dibaca 3.200.000', parseNumber('Rp 3,2 jt') === 3_200_000);
+route('ubah jadi presentasi https://contoh.id/x', deckCommand('ubah jadi presentasi https://contoh.id/x')?.kind === 'url');
+route('jadiin ppt yang tadi', deckCommand('jadiin ppt yang tadi')?.kind === 'previous');
+route('rangkumin berita https://contoh.id/x', articleCommand('rangkumin berita https://contoh.id/x')?.kind === 'summarize');
+route('tuliskan opini soal transportasi umum', writingKind('tuliskan opini soal transportasi umum') === 'opini');
 
 const t0 = performance.now();
 const results = Object.entries(cats).map(([id, c]) => {
