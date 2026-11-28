@@ -1,0 +1,67 @@
+/* ABUD OS Design System — tokens.
+ * Obsidian/graphite surfaces, crimson as a controlled accent, restrained glow.
+ * See docs/DESIGN_SYSTEM.md. Every colour in the app resolves to one of these tokens.
+ */
+:root {
+  color-scheme: dark;
+  /* surfaces (obsidian → charcoal) */
+  --bg-0: #050506;
+  --bg-1: #08080a;
+  --surface-1: #0e0e11;
+  --surface-2: #141418;
+  --surface-3: #1c1c21;
+  --surface-glass: color-mix(in srgb, #16161b 72%, transparent);
+  --line: #24242a;
+  --line-strong: #34343c;
+  --line-accent: #4a1820;
+  /* text */
+  --text-1: #f2f0f1;
+  --text-2: #bdb8bb;
+  --text-3: #85808a;
+  --text-4: #5c5862;
+  /* crimson accent */
+  --accent: #e0263f;
+  --accent-strong: #ff3b52;
+  --accent-soft: #ff8c99;
+  --accent-deep: #3a0d14;
+  --accent-ink: #1b0609;
+  --accent-glow: color-mix(in srgb, #e0263f 38%, transparent);
+  /* metal */
+  --metal: linear-gradient(180deg, #2a2a30 0%, #16161a 55%, #1d1d22 100%);
+  /* semantic */
+  --ok: #3fbf86;
+  --warn: #e7a14a;
+  --info: #6aa3e8;
+  --danger: #ff4d5e;
+  /* typography */
+  --font-sans: "Inter Variable", "Inter", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", "SF Pro Display", "Segoe UI Variable Display", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "SF Mono", "Cascadia Code", Consolas, monospace;
+  --fs-xs: 11px; --fs-sm: 12.5px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 26px; --fs-3xl: 34px;
+  --tracking-caps: 0.14em;
+  /* spacing (4px grid) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  /* radius */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px; --r-pill: 999px;
+  /* elevation */
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 48px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px color-mix(in srgb, var(--accent) 70%, white 10%);
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 120ms; --dur-2: 220ms; --dur-3: 420ms;
+  /* layout */
+  --rail-w: 76px;
+  --top-h: 60px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  color: var(--text-1);
+  background: var(--bg-0);
+  font-synthesis: none;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}

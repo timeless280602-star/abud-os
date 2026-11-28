@@ -28,6 +28,8 @@ const allowed = new Set([
   "phoneStop",
   "phoneStatus",
   "snapshot",
+  "contextList",
+  "contextClear",
   "metrics",
   "saveSettings",
   "clearKeys",

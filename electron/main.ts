@@ -2044,6 +2044,17 @@ async function dispatch(method: Method, input: any, remote = false) {
       pendingReadOffer.clear();clearMobileDashboard();
       await phone.stop();
       return phone.status();
+    case "contextList": {
+      // Metadata only: no private text leaves the main process through this call.
+      if(remote)throw Error("Konteks hanya tersedia di desktop.");
+      const chatId=typeof input==="string"&&input.length<=256?input:"";
+      return chatId?contextHub.list(chatId).map(e=>({id:e.id,kind:e.kind,source:e.source,privacy:e.privacy,visible:e.visible,items:e.items.length,createdAt:e.createdAt,request:e.request?.slice(0,120)})):[];
+    }
+    case "contextClear": {
+      if(remote)throw Error("Konteks hanya tersedia di desktop.");
+      if(typeof input==="string"&&input.length<=256)contextHub.clear(input);else contextHub.clear();
+      workspaceObservation.clear();return true;
+    }
     case "snapshot":
       return store.snapshot(hotkeyError);
     case "metrics":

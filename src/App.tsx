@@ -8,6 +8,8 @@ import { GoogleWorkspacePanel } from "./GoogleWorkspacePanel";
 import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
 import { SkillsPanel } from "./SkillsPanel";
+import { Core3D } from "./core3d/Core3D";
+import { AgentCenter } from "./AgentCenter";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Home,
@@ -31,7 +33,7 @@ import {
   Command,
   Check,
   ArrowUpRight,
-  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock,
+  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette,
 } from "lucide-react";
 import type {
   API,
@@ -145,6 +147,8 @@ export default function App() {
   const [state, setState] = useState<State>("idle");
   const [activeProvider,setActiveProvider]=useState<string>("");
   const [taskStep,setTaskStep]=useState<{chatId:string;count:number;max:number;label:string;status:string}|null>(null);
+  const [stepLog,setStepLog]=useState<{at:number;chatId:string;label:string;status:string}[]>([]);
+  const [lastFinished,setLastFinished]=useState<{label:string;status:string}|null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [chatId, setChatId] = useState("");
   const [text, setText] = useState("");
@@ -220,7 +224,7 @@ export default function App() {
       if(e.type==="meetingReady"&&wanted.current){meetingDue.current=true;if(recording.current)handsCapture.current?.stop();}
       if (e.type === "desktopTask") desktopTaskRef.current = e.active;
       if(e.type==="provider")setActiveProvider(e.provider.toUpperCase());
-      if(e.type==="taskStep")setTaskStep(e.status==="done"?null:e);
+      if(e.type==="taskStep"){setTaskStep(e.status==="done"?null:e);setStepLog(l=>[...l.slice(-59),{at:Date.now(),chatId:e.chatId,label:e.label,status:e.status}]);if(e.status!=="running"){setLastFinished({label:e.label,status:e.status});window.setTimeout(()=>setLastFinished(x=>x&&x.label===e.label?null:x),1600);}}
       if (e.type === "changed") void run(refresh);
       if (e.type === "state" && (e.state !== "idle" || phoneMode.current))
         setState(e.state);
@@ -749,6 +753,7 @@ export default function App() {
             [MessageSquare, "chat", "Percakapan"],
             [ActivityIcon, "activity", "Aktivitas"],
             [FileText, "notes", "Catatan"],
+            [Bot, "agents", "Agent Center"],
             [Command, "secretary", "Secretary"],
             [Radio, "meeting", "Meeting Observer"],
             [Settings, "settings", "Pengaturan"],
@@ -757,7 +762,7 @@ export default function App() {
             return (
               <button
                 key={id as string}
-                title={label as string}
+                data-tip={label as string}
                 aria-label={label as string}
                 aria-current={tab === id ? "page" : undefined}
                 className={tab === id ? "active" : ""}
@@ -790,7 +795,7 @@ export default function App() {
                     ? "Aktivitas sistem"
                     : tab === "notes"
                       ? "Catatan pribadi"
-                      : tab === "secretary" ? "Personal Secretary" : tab === "meeting" ? "Meeting Observer" : "Interactive Workspace"}
+                      : tab === "agents" ? "Agent Center" : tab === "secretary" ? "Personal Secretary" : tab === "meeting" ? "Meeting Observer" : "Interactive Workspace"}
             </h1>
           </div>
           <span className="status-badge">
@@ -948,7 +953,13 @@ export default function App() {
               </div>
             </div>
             <div className="center-column">
-              <Core state={state} reduced={p.reducedMotion} bins={bins} />
+              <div className="stage">
+                <span className="stage-meta">{p.visualMode==="avatar"?"Holographic avatar":"Intelligence core"}{activeProvider?" · "+activeProvider:""}</span>
+                <div className="stage-controls" role="group" aria-label="Mode visual">
+                  {(["core","avatar"] as const).map(m=><button key={m} type="button" aria-pressed={p.visualMode===m} disabled={!api||working} onClick={()=>void run(async()=>{if(!snapshot)return;await api!.call("saveSettings",{preferences:{...snapshot.preferences,visualMode:m}});await refresh();})}>{m==="core"?"Core":"Avatar"}</button>)}
+                </div>
+                <Core3D state={state} bins={bins} mode={p.visualMode} quality={p.visualQuality} intensity={p.animationIntensity} reducedMotion={p.reducedMotion} step={taskStep&&taskStep.chatId===chatId?taskStep:lastFinished} fallback={<Core state={state} reduced={p.reducedMotion} bins={bins} />} />
+              </div>
               <div className="greeting">
                 <span className="eyebrow">{labels[state].toUpperCase()}</span>
                 <h2>Ada yang bisa gue bantu?</h2>
@@ -1003,6 +1014,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {tab === "agents" && <AgentCenter api={api} steps={stepLog} chatId={chatId} activity={snapshot?.activity ?? []} state={state} provider={activeProvider} />}
         {tab === "secretary" && api && <SecretaryPanel api={api}/>}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
@@ -1432,6 +1444,7 @@ function SettingsPanel({
     {id:"integrations",label:"Integrations",icon:Globe,description:"OAuth Google Workspace dan layanan Google yang diizinkan."},
     {id:"mobile",label:"Mobile",icon:Wifi,description:"Pairing perangkat dan transfer file lokal."},
     {id:"personal",label:"Personalisasi",icon:SlidersHorizontal,description:"Preferensi percakapan dan quiet hours."},
+    {id:"appearance",label:"Tampilan",icon:Palette,description:"Mode visual 3D, kualitas grafis, intensitas animasi, dan reduced motion."},
     {id:"data",label:"Data Lokal",icon:Lock,description:"Pengelolaan riwayat, API key, dan reset pengaturan."},
   ];
   const activeCategory = categories.find(c=>c.id===category) ?? categories[0];
@@ -1749,6 +1762,24 @@ function SettingsPanel({
               sebagai konteks ke Ollama lokal. Tidak mengambil fakta pribadi dari chat
               secara otomatis.
             </p>
+          </div>
+        </Panel></div>
+        <div className="workspace-group" hidden={category!=="appearance"}><Panel title="VISUAL ABUD" tag="3D">
+          <div className="fields">
+            <div className="appearance-preview" role="group" aria-label="Mode visual">
+              {([["core","Intelligence Core","Inti 3D abstrak dengan partikel dan jalur energi."],["avatar","Avatar holografik","Sosok ABUD laki-laki berbasis point-cloud, rahang mengikuti suara."]] as const).map(([id,label,desc])=><button type="button" key={id} aria-pressed={p.visualMode===id} onClick={()=>field("visualMode",id)}><strong>{label}</strong><small>{desc}</small></button>)}
+            </div>
+            <label>Kualitas grafis
+              <select value={p.visualQuality} onChange={e=>field("visualQuality",e.target.value as typeof p.visualQuality)}>
+                <option value="auto">Otomatis (deteksi perangkat)</option><option value="high">Tinggi</option><option value="balanced">Seimbang</option><option value="low">Hemat daya</option><option value="static">Statis 2D (tanpa WebGL)</option>
+              </select>
+            </label>
+            <label className="range-row">Intensitas animasi <span>{Math.round(p.animationIntensity*100)}%</span>
+              <input type="range" min={0} max={1} step={0.05} value={p.animationIntensity} onChange={e=>field("animationIntensity",Number(e.target.value))}/>
+            </label>
+            <label className="checkbox"><input type="checkbox" checked={p.reducedMotion} onChange={e=>field("reducedMotion",e.target.checked)}/>Reduced motion (render statis, tanpa animasi berkelanjutan)</label>
+            <label className="checkbox"><input type="checkbox" checked={p.diagnosticMode} onChange={e=>field("diagnosticMode",e.target.checked)}/>Mode diagnostik (tampilkan data mentah tool di workspace)</label>
+            <p className="help">Render 3D berhenti otomatis saat jendela tidak terlihat, menurunkan resolusi saat FPS turun, dan kembali ke tampilan 2D bila WebGL tidak tersedia.</p>
           </div>
         </Panel></div>
         <div className="workspace-group" hidden={category!=="personal"}><Panel title="QUIET HOURS · LOCAL">

@@ -246,6 +246,8 @@ export const ipcSchemas = {
   phoneStop: z.undefined(),
   phoneStatus: z.undefined(),
   snapshot: z.undefined(),
+  contextList: z.string().min(1).max(256),
+  contextClear: z.string().min(1).max(256).optional(),
   metrics: z.undefined(),
   saveSettings: z
     .object({
