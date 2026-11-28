@@ -101,3 +101,13 @@ describe('procedural avatar geometry', () => {
     expect(w.jaw.length).toBe(w.count);
   });
 });
+
+import { pickMacVoice } from '../electron/local-voice';
+describe('macOS Indonesian voice selection', () => {
+  const listing = ['Alex                en_US    # Most people recognize me by my voice.', 'Damayanti           id_ID    # Halo, nama saya Damayanti.', 'Daniel              en_GB    # Hello, my name is Daniel.', 'Thomas              fr_FR    # Bonjour'].join('\n');
+  it('picks an id_ID voice for Indonesian instead of the English default', () => {
+    expect(pickMacVoice(listing, 'id')).toBe('Damayanti');
+    expect(pickMacVoice(listing, 'en')).toBe('Alex');
+    expect(pickMacVoice('Thomas fr_FR # Bonjour', 'id')).toBeUndefined();
+  });
+});

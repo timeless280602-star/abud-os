@@ -20,7 +20,10 @@
     "test:screen": "node scripts/screen-smoke.mjs",
     "test:skills": "node scripts/skills-smoke.mjs",
     "dist:mac": "npm run build && electron-builder --mac dmg --x64 --arm64 --publish never",
-    "test:workspace-context": "node scripts/private-workspace-test.cjs"
+    "test:workspace-context": "node scripts/private-workspace-test.cjs",
+    "dist:mac:x64": "npm run build && electron-builder --mac dmg --x64 --publish never",
+    "dist:mac:arm64": "npm run build && electron-builder --mac dmg --arm64 --publish never",
+    "rename:installers": "node scripts/rename-installers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.5",
@@ -78,25 +81,36 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "ABUD-OS-${version}-Setup-${arch}.${ext}"
+      "artifactName": "ABUD-OS-Setup-${arch}.${ext}"
     },
     "linux": {
       "icon": "public/abud-brand.png",
       "target": "dir"
     },
     "portable": {
-      "artifactName": "ABUD-OS-${version}-Portable-${arch}.${ext}"
+      "artifactName": "ABUD-OS-Portable-${arch}.${ext}"
     },
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
         "dmg"
       ],
-      "artifactName": "ABUD-OS-${version}-macOS-${arch}.${ext}",
+      "artifactName": "ABUD-OS-macOS-${arch}.${ext}",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "ABUD uses your microphone when you start a voice conversation."
+        "NSMicrophoneUsageDescription": "ABUD memakai mikrofon saat kamu memulai percakapan suara. / ABUD uses your microphone when you start a voice conversation.",
+        "NSAppleEventsUsageDescription": "ABUD meminta izin sebelum mengontrol aplikasi lain atas perintahmu. / ABUD asks before controlling other apps on your behalf.",
+        "NSCameraUsageDescription": "ABUD hanya memakai kamera bila kamu mengaktifkan fitur yang membutuhkannya.",
+        "NSScreenCaptureUsageDescription": "ABUD membaca layar hanya saat kamu memintanya (screenshot / analisis layar)."
       },
-      "icon": "public/abud-brand.png"
+      "icon": "public/abud-brand.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.inherit.plist",
+      "minimumSystemVersion": "11.0"
+    },
+    "dmg": {
+      "artifactName": "ABUD-OS-macOS-${arch}.${ext}"
     }
   }
 }

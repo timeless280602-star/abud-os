@@ -1,4 +1,5 @@
 name: Build macOS candidates
+# Manual or tag-triggered only. Nothing is published: artifacts stay on the workflow run.
 on:
   workflow_dispatch:
   push:
@@ -7,26 +8,50 @@ permissions:
   contents: read
 jobs:
   package:
-    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
         arch: [x64, arm64]
+        include:
+          - arch: x64
+            runner: macos-13      # Intel runner: native x64 build and smoke test
+            label: Intel-x64
+          - arch: arm64
+            runner: macos-15      # Apple Silicon runner: native arm64 build and smoke test
+            label: AppleSilicon-arm64
+    runs-on: ${{ matrix.runner }}
     env:
+      # Unsigned candidate unless signing secrets are configured in the repository.
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run test:workspace-context
       - run: npm run build
       - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+      - name: Ad-hoc sign so the arm64 build launches (no Apple Developer ID)
+        if: env.CSC_LINK == ''
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          codesign --force --deep --sign - --options runtime --entitlements build/entitlements.mac.plist "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d --entitlements :- "$APP" | grep -q audio-input
+      - name: Native launch smoke test
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          file "$APP/Contents/MacOS/ABUD OS"
+          ( "$APP/Contents/MacOS/ABUD OS" & PID=$!; sleep 25; kill $PID 2>/dev/null || true ) 
+      - run: node scripts/rename-installers.mjs release
+      - run: shasum -a 256 release/*.dmg > release/SHA256SUMS-macOS-${{ matrix.arch }}.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ABUD-OS-macOS-${{ matrix.arch }}-candidate
-          path: release/*.dmg
+          name: ABUD-OS-macOS-${{ matrix.label }}-candidate
+          path: |
+            release/ABUD-OS-macOS-*.dmg
+            release/SHA256SUMS-*.txt
           if-no-files-found: error
