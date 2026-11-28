@@ -108,9 +108,11 @@ describe('follow-up planner', () => {
     expect(planFollowUp('bacain yang pertama', false).steps).toHaveLength(0);
     expect(planFollowUp('ganti topik, cuaca hari ini gimana', true).steps).toHaveLength(0);
   });
-  it('does not hijack a long unrelated question', () => {
-    expect(planFollowUp('menurut lu strategi terbaik buat belajar bahasa jepang dalam enam bulan itu kayak gimana sih', true).contextual).toBe(true);
-    // long but contains "itu" → contextual; the caller still requires a context entry
+  it('does not hijack general questions that only share a cue word', () => {
+    expect(planFollowUp('jelaskan mengapa langit biru', true).steps).toHaveLength(0);
+    expect(planFollowUp('ringkas sejarah majapahit', true).steps).toHaveLength(0);
+    expect(planFollowUp('ringkas dong', true).steps[0].intent).toBe('summarize');
+    expect(planFollowUp('jelasin email itu', true).steps[0].intent).toBe('explain');
   });
 });
 

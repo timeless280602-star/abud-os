@@ -1,4 +1,4 @@
-import {decodeLocalResult,localSpeech} from "../shared/local-result";
+import {decodeLocalResult,decodeContextAnswer,localSpeech} from "../shared/local-result";
 import {workspaceIntent} from "../shared/workspace-context";
 import {inQuietHours} from "../shared/routine";
 import { meetingIntent, meetingReply } from "../shared/meeting-voice";
@@ -153,6 +153,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [localReport,setLocalReport]=useState("");
   const [localReportChatId,setLocalReportChatId]=useState("");
+  const [contextReply,setContextReply]=useState<{chatId:string;text:string}|null>(null);
   const visibleReport=useRef("");
   const [handsFree, setHandsFree] = useState(false);
   const [greeting, setGreeting] = useState("");
@@ -422,10 +423,15 @@ export default function App() {
       // Direct local actions return status without storing private dialog contents in chat.
       const last = updated?.conversations.find(c=>c.id===id)?.messages.at(-1);
       const local=decodeLocalResult(answer);
-      if(op===generation.current&&local!==undefined){visibleReport.current=id;setLocalReport(local);setLocalReportChatId(id);setNotice("");}
-      else if(op===generation.current){visibleReport.current="";setLocalReport("");if(answer&&(last?.role!=="assistant"||last.content!==answer))setNotice(answer);}
-      if (op === generation.current && snapshot?.preferences.autoRead) {
-        const short=local===undefined?undefined:privateIntent?local:localSpeech(local);
+      const ctx=decodeContextAnswer(answer);
+      if(op===generation.current&&local!==undefined){visibleReport.current=id;setLocalReport(local);setLocalReportChatId(id);setContextReply(null);setNotice("");}
+      else if(op===generation.current&&ctx){setContextReply({chatId:id,text:ctx.text});setNotice("");}
+      else if(op===generation.current){visibleReport.current="";setLocalReport("");setContextReply(null);if(answer&&(last?.role!=="assistant"||last.content!==answer))setNotice(answer);}
+      if (op === generation.current && ctx && snapshot?.preferences.autoRead) {
+        // Context answers can contain private data: always on-device TTS.
+        try{await speak(ctx.spoken,op,snapshot.preferences,true);}catch{if(op===generation.current)setNotice("Jawaban tersedia; pemutaran suara gagal.");}
+      } else if (op === generation.current && snapshot?.preferences.autoRead) {
+        const short=local===undefined?undefined:privateIntent?local.slice(0,1500):localSpeech(local);
         try{await speak(short??(local===undefined?answer:"Hasil sudah tampil di workspace."),op,snapshot.preferences,short!==undefined);}
         catch{if(op===generation.current)setNotice("Hasil perintah sudah tersedia; pemutaran suara gagal.");}
       }
@@ -843,7 +849,8 @@ export default function App() {
             </button>
           </div>
         )}
-        {localReport && localReportChatId===chatId && <section className="local-report" aria-label="Hasil perintah lokal"><header><strong>Hasil perintah · Lokal</strong><button type="button" onClick={()=>{visibleReport.current="";setLocalReport("");}} aria-label="Tutup hasil lokal">×</button></header><pre>{localReport}</pre></section>}
+        {localReport && localReportChatId===chatId && <section className="local-report" aria-label="Hasil perintah lokal"><header><strong>Hasil perintah · Lokal</strong><button type="button" onClick={()=>{visibleReport.current="";setLocalReport("");setContextReply(null);}} aria-label="Tutup hasil lokal">×</button></header><pre>{localReport}</pre>{contextReply&&contextReply.chatId===chatId&&<div className="context-reply" role="status"><span>ABUD · tentang hasil ini</span><p>{contextReply.text}</p></div>}</section>}
+        {!localReport&&contextReply&&contextReply.chatId===chatId&&<section className="local-report context-only" aria-label="Jawaban konteks"><header><strong>ABUD · Konteks</strong><button type="button" onClick={()=>setContextReply(null)} aria-label="Tutup jawaban">×</button></header><p className="context-text">{contextReply.text}</p></section>}
         {tab === "home" && (
           <div className="dashboard">
             <div className="left-column">

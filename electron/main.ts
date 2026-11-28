@@ -4,10 +4,16 @@ import {publicSession} from "./public-session";
 import {conversationWire,dialogueProposal,pendingReadOffer,topicSwitch,type ReadOffer} from "./conversation-core";
 import {dialogueEligible,semanticEligible,semanticPrompt,decodeSemantic,definitionQuestion,publicStudyRequest} from "./semantic-intent";
 import { directIntent, unresolvedReference, UAT_BUILD } from "./uat-routing";
-import { localResult, decodeLocalResult } from "../shared/local-result";
+import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
+import { ContextHub } from "../shared/intel/context-hub";
+import { handleFollowUp, type EngineResult } from "./core/context-intel";
+import { formatGoogle } from "./core/google-format";
+import { routeModel, inferCapabilities, type ModelCandidate } from "./core/model-router";
 import { WorkspaceObservation, workspaceIntent } from "../shared/workspace-context";
 import { answerWorkspace } from "./private-workspace";
 const workspaceObservation=new WorkspaceObservation();
+// Unified Context Hub: structured, provenance-tracked observations per chat (memory only).
+const contextHub=new ContextHub();
 import { validateSearch } from "./web-search";
 import { browseCommand, browseHelp, planBrowse, readBrowse, browsePrompt, checkBrowseFindings, browseReport, publicBrowsePrompt, publicBrowseRetry, inspectBrowseFindings, publicStudyDraft, type BrowseFinding, type BrowseEvidence } from "./browser-research";
 import { socialCommand, socialHelp, socialScope, searchSocial } from "./social-intelligence";
@@ -54,7 +60,7 @@ import { TaskQueue, type ScheduledTask, type TaskOutput } from "./task-queue";
 import { parseNvidia, resourceAdvice, residentModels, gpuModelPlan, type GpuInfo, type GpuSnapshot } from "./resource";
 import { actionOutcome, AgentLoopError, TaskGuard, DesktopSession, type WindowTarget, type ControlTarget } from "./agent";
 import { semanticRecall, recallPayload } from "./semantic-memory";
-import {planWorkspace,workspaceConfirmation,formatWorkspaceConversation,type WorkspaceInput} from "./google-workspace";
+import {planWorkspace,workspaceConfirmation,type WorkspaceInput} from "./google-workspace";
 import {googleRoute,googleExport} from "./google-routing";
 import { GoogleCalendar, makeEvent, type CalendarInput } from "./calendar";
 import { AlarmPlayer } from "./alarm-player";
@@ -422,7 +428,7 @@ async function emergencyStop(){
  try{
   try{safety.lock("Emergency Stop diaktifkan pengguna.");}catch(e){console.error("Safety state persistence failed",errorText(e));}
   emit({type:"emergency",locked:true,reason:safety.view().reason});
-  publicSession.clear();workspaceObservation.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();localRuntime.stop();
+  publicSession.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();localRuntime.stop();
   try{taskQueue?.setPaused(true);}catch(e){taskQueueError="Antrean gagal dijeda: "+errorText(e);}
   taskQueue?.shutdown();
   try{await phone?.stop();}catch(e){console.error("Phone shutdown",errorText(e));}
@@ -802,7 +808,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!input)return localResult("Belum ada hasil riset atau ringkasan publik yang dapat disimpan dari sesi ini. Tidak ada file dibuat.");
       const plan=planWorkspace(input);if(!calendar.workspaceStatus().services.includes(plan.service))return localResult("Hubungkan layanan "+plan.service+" di Settings → Integrations terlebih dahulu. Tidak ada tindakan dijalankan.");
       if(plan.write){const consent=await confirmGoogleWorkspace(input);guard();if(!consent)return localResult("Perubahan Google dibatalkan. Tidak ada tindakan dijalankan.");}
-      const result=await calendar.workspace(input,signal);guard();const formatted=formatWorkspaceConversation(input,result);if(formatted!==undefined)return localResult(formatted);return localResult("Google "+plan.service+" — "+input.operation+"\n"+JSON.stringify(result,null,2));
+      const result=await calendar.workspace(input,signal);guard();const formatted=formatGoogle(input,result,store.data.preferences.diagnosticMode);contextHub.record({chatId,kind:formatted.kind,source:formatted.source,text:formatted.text,items:formatted.items,privacy:"private",account:"google",request:text});return localResult(formatted.text);
     }
 
     const study=publicStudyRequest(text);
@@ -1539,6 +1545,39 @@ async function confirm(message: string) {
     ).response === 1
   );
 }
+// Follow-up over the Context Hub. Read-only Google reads reuse the connected account;
+// Docs writes go through the native confirmation dialog. Private data only reaches a local model.
+async function followUp(chatId:string,text:string,signal:AbortSignal){
+  const epoch=safety.token();
+  const guard=()=>{signal.throwIfAborted();safety.assert(epoch);if(phone?.enabled||!store.data.preferences.enableTools)throw Error("Konteks workspace memerlukan Tools aktif dan desktop tanpa pairing HP.");};
+  const services=calendar.workspaceStatus().services;let step=0;
+  const label:Record<string,string>={context_list:"Memeriksa konteks",context_read:"Membaca workspace",context_item:"Membaca item"};
+  return handleFollowUp(chatId,text,{hub:contextHub,signal,guard,
+    gmailRead:services.includes("gmail")?async(id,s)=>{guard();emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka email",status:"running"});try{return await calendar.workspace({operation:"gmailRead",id},s);}finally{emit({type:"taskStep",chatId,count:1,max:1,label:"Email dibuka",status:"done"});}}:undefined,
+    saveDoc:services.includes("docs")?async(title,body,s)=>{const req:WorkspaceInput={operation:"docsCreate",title,body};guard();if(!await confirmGoogleWorkspace(req))return {cancelled:true};guard();const v=await calendar.workspace(req,s);guard();return {url:formatGoogle(req,v).items[0]?.url};}:undefined,
+    localEngine:()=>followEngine(text,signal,guard),
+    onStep:e=>{step++;emit({type:"taskStep",chatId,count:step,max:Math.max(step,3),label:label[e.tool]??e.tool,status:e.status==="success"?"success":e.status==="failed"||e.status==="cancelled"?"failed":e.status==="unverified"?"unverified":"running"});},
+  });
+}
+// Specific, honest reasons instead of one generic "Ollama belum siap".
+async function followEngine(text:string,signal:AbortSignal,guard:()=>void):Promise<EngineResult>{
+  const p=store.data.preferences;
+  if(p.localBackend!=="ollama")return {reason:"AI lokal belum diaktifkan (Settings → AI Model → Ollama)"};
+  try{checkLocalBudget();}catch(e){return {reason:e instanceof Error?e.message:"RAM bebas tidak cukup"};}
+  let installed;try{installed=await listInstalled(signal);}catch{signal.throwIfAborted();return {reason:"Ollama tidak berjalan di komputer ini (127.0.0.1:11434)"};}
+  guard();if(!installed.length)return {reason:"belum ada model Ollama terpasang; buka Settings lalu Siapkan AI lokal"};
+  const candidates:ModelCandidate[]=installed.map(m=>{const c=inferCapabilities(m.name);return {name:m.name,provider:"ollama",params:m.parameters??c.params,sizeBytes:m.size,toolCalling:c.toolCalling,vision:c.vision,available:true};});
+  const d=routeModel({text,privacy:"private",cloudAllowed:false,needsTools:true,pinned:p.ollamaModel||undefined},candidates,{freeRamBytes:freemem(),totalRamBytes:totalmem()});
+  if(!d.model)return {reason:"tidak ada model lokal yang cocok: "+d.reason};
+  const model=d.model.name;store.log("Model routing","success",model+" — "+d.reason+" ("+d.complexity.tier+")");
+  return {model,engine:{kind:"local",generate:async(messages,tools,s)=>{
+    guard();s.throwIfAborted();checkLocalBudget();emit({type:"provider",provider:"ollama"});emit({type:"state",state:"thinking"});
+    const wire:WireMessage[]=messages.map(m=>({role:m.role,content:m.content,...(m.tool_calls?{tool_calls:m.tool_calls.map(c=>({id:c.id,type:"function" as const,function:{name:c.name,arguments:c.arguments}}))}:{}),...(m.tool_call_id?{tool_call_id:m.tool_call_id}:{})}));
+    const definitions=tools.map(t=>({type:"function",function:{name:t.name,description:t.description,parameters:t.parameters}}));
+    const r=await completion("",model,wire,definitions,s,()=>{},{port:11434,backend:"ollama",maxTokens:Math.min(d.maxTokens,2048)});guard();if(r.truncated)throw Error("Respons terpotong.");
+    return {content:r.text,tool_calls:r.calls.map(c=>({id:c.id,name:c.function.name,arguments:c.function.arguments}))};
+  }}};
+}
 async function confirmGoogleWorkspace(input:WorkspaceInput){
   const preview=workspaceConfirmation(input);return (await dialog.showMessageBox(win,{type:"question",title:"Google Workspace",...preview,buttons:["Batal",input.operation==="gmailSend"?"Kirim email":"Lanjutkan"],defaultId:0,cancelId:0})).response===1;
 }
@@ -1734,7 +1773,7 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "googleWorkspaceStatus":return calendar.workspaceStatus();
     case "googleWorkspaceConnect": {
-      workspaceObservation.clear();
+      workspaceObservation.clear();contextHub.clear();
       if(active||desktopTask||scheduledActive)throw Error("Proses lain masih berjalan.");
       const file=await dialog.showOpenDialog(win,{properties:["openFile"],filters:[{name:"Google OAuth Desktop JSON",extensions:["json"]}]});
       if(file.canceled)return calendar.workspaceStatus();safety.assert(safetyEpoch);
@@ -1751,12 +1790,12 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "calendarStatus":return calendar.status();
     case "calendarConnect": {
-      workspaceObservation.clear();
+      workspaceObservation.clear();contextHub.clear();
       if(calendar.workspaceStatus().services.some(s=>s!=="calendar"))throw Error("Kelola koneksi akun melalui Google Workspace Hub agar izin layanan lain tidak hilang.");
       const file=await dialog.showOpenDialog(win,{properties:["openFile"],filters:[{name:"Google OAuth desktop JSON",extensions:["json"]}]});
       if(file.canceled)return calendar.status();safety.assert(safetyEpoch);const raw=readFileSync(file.filePaths[0]);if(raw.length>65536)throw Error("File OAuth terlalu besar.");return exclusive(signal=>calendar.connect(raw.toString("utf8"),signal));
     }
-    case "calendarDisconnect":if(active||desktopTask||scheduledActive||phone?.enabled)throw Error("Hentikan proses dan pairing sebelum memutus koneksi Google.");workspaceObservation.clear();clearMeetingVoice();meetingLauncher.cancel();mobileDashboardCache=undefined;return calendar.disconnect();
+    case "calendarDisconnect":if(active||desktopTask||scheduledActive||phone?.enabled)throw Error("Hentikan proses dan pairing sebelum memutus koneksi Google.");workspaceObservation.clear();contextHub.clear();clearMeetingVoice();meetingLauncher.cancel();mobileDashboardCache=undefined;return calendar.disconnect();
     case "calendarUpcoming":return calendar.upcoming();
     case "calendarAvailability": {
       if(phone?.enabled)throw Error("Matikan pairing HP untuk pemeriksaan jadwal pribadi.");
@@ -1995,7 +2034,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(phone.enabled)return phone.status();
       const choice=await dialog.showMessageBox(win,{type:"question",title:"Pairing HP",message:"Izinkan akses mobile?",detail:"Mode dashboard juga menampilkan judul agenda Google Calendar dan status/judul tugas kepada perangkat yang memiliki kode pairing. File hanya bisa diakses jika lu memilihnya secara terpisah di PC. Tidak mengirim token Google, link meeting atau hasil analisis otomatis.",buttons:["Batal","Chat saja","Chat + Dashboard"],defaultId:0,cancelId:0});
       if(choice.response===0)return phone.status();safety.assert(safetyEpoch);
-      workspaceObservation.clear();pendingReadOffer.clear();learningFeedback.clear();clipboardRecovery.clear();undoHistory.clear();clearMobileDashboard();mobileDashboardAllowed=choice.response===2;clearMeetingVoice();meetingLauncher.cancel();
+      workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();clipboardRecovery.clear();undoHistory.clear();clearMobileDashboard();mobileDashboardAllowed=choice.response===2;clearMeetingVoice();meetingLauncher.cancel();
       stopWake();
       active?.abort();
       await activeDone;
@@ -2073,21 +2112,21 @@ async function dispatch(method: Method, input: any, remote = false) {
         hub = undefined;
         safety.assert(safetyEpoch);
         if(active)throw Error("Proses belum berhenti. Hentikan sebelum reset Settings.");
-        publicSession.clear();workspaceObservation.clear();pendingReadOffer.clear();
+        publicSession.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
         store.data.preferences = freePreferences(defaults);
         store.clearKeys();
         settingsEffects();
       }
       return store.snapshot(hotkeyError);
     case "newChat":
-      workspaceObservation.clear();pendingReadOffer.clear();
+      workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
       return store.newChat();
     case "deleteChat":
       if (active) throw Error("Hentikan proses terlebih dahulu");
       if (await confirm("Hapus percakapan ini?")) {
         safety.assert(safetyEpoch);
         if(active)throw Error("Proses baru dimulai. Hentikan sebelum menghapus percakapan.");
-        publicSession.clear(input);workspaceObservation.clear();pendingReadOffer.clear();
+        publicSession.clear(input);workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
         store.data.conversations = store.data.conversations.filter(
           (c) => c.id !== input,
         );
@@ -2103,7 +2142,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       ) {
         safety.assert(safetyEpoch);
         if(active)throw Error("Proses baru dimulai. Hentikan sebelum menghapus riwayat.");
-        publicSession.clear();workspaceObservation.clear();pendingReadOffer.clear();
+        publicSession.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();
         store.data.conversations = [];
         store.data.activity = [];
         store.save();
@@ -2135,11 +2174,22 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "chat": {
       if(remote){if(input.workspaceVisible)throw Error("Workspace privat hanya tersedia di desktop.");return chat(input.chatId,input.text,input.inputMode??"text",remote);}
       if(active||phone?.enabled)throw Error("ABUD sedang sibuk atau pairing HP aktif.");
+      if(input.workspaceVisible!==true)contextHub.hide(input.chatId);
+      // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
+      const explicitGoogle=googleRoute(input.text);
+      if(store.data.preferences.enableTools&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
+        stopWake();
+        const handled=await exclusive(signal=>followUp(input.chatId,input.text,signal));
+        safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
+        if(handled?.kind==="panel")return localResult(handled.note?handled.text+"\n\n— "+handled.note:handled.text);
+        if(handled?.kind==="answer")return contextAnswer(handled.text,handled.spoken);
+        if(handled?.kind==="rerun")input.text=handled.request;
+      }
       const visible=input.workspaceVisible===true;
       const candidate=workspaceIntent(input.text,visible);
       // Public article follow-ups retain their established evidence-aware route.
       const intent=candidate==="question"&&workspaceObservation.get(input.chatId)?.scope==="public"?undefined:candidate;
-      if(!visible||!intent)workspaceObservation.clear();
+      if(!visible||!intent)workspaceObservation.clear();contextHub.clear();
       if(intent){
         stopWake();
         return exclusive(async signal=>{
@@ -2161,9 +2211,12 @@ async function dispatch(method: Method, input: any, remote = false) {
           return answer;
         });
       }
+      const before=contextHub.latest(input.chatId)?.id;
       const answer=await chat(input.chatId,input.text,input.inputMode??"text",false);
       safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
-      const report=decodeLocalResult(answer);if(report!==undefined)workspaceObservation.remember(input.chatId,report,false,!googleRoute(input.text)&&publicSession.routingContext(input.chatId,input.text)?"public":"local");
+      const report=decodeLocalResult(answer);
+      if(report!==undefined&&contextHub.latest(input.chatId)?.id===before){const pub=!googleRoute(input.text)&&!!publicSession.routingContext(input.chatId,input.text);contextHub.record({chatId:input.chatId,kind:pub?"research":"report",source:"abud.local",text:report,privacy:pub?"public":"private",request:input.text});}
+      if(report!==undefined)workspaceObservation.remember(input.chatId,report,false,!googleRoute(input.text)&&publicSession.routingContext(input.chatId,input.text)?"public":"local");
       return answer;
     }
     case "dictate": {

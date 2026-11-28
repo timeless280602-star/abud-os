@@ -14,3 +14,12 @@ export function localSpeech(report:string):string|undefined {
  const used=/^RAM terpakai: ([\d.]+) \/ ([\d.]+) GiB \((\d+)%\)$/m.exec(report),free=/^RAM bebas: ([\d.]+) \/ ([\d.]+) GiB$/m.exec(report);
  if(report.startsWith('Waktu snapshot:')&&used&&free&&!report.includes('Aplikasi foreground:'))return `RAM tersisa ${free[1]} gigabita, penggunaan ${used[3]} persen.`;
 }
+
+// Answer about the current workspace content. The panel stays visible; the answer is
+// shown beside it and never persisted to chat history (it may contain private data).
+const CONTEXT_PREFIX = "ABUD_CONTEXT_ANSWER_V1\n";
+export function contextAnswer(text:string,spoken?:string):string { return CONTEXT_PREFIX+JSON.stringify({text:text.slice(0,8000),spoken:(spoken??text).slice(0,1200)}); }
+export function decodeContextAnswer(value:string):{text:string;spoken:string}|undefined {
+ if(!value.startsWith(CONTEXT_PREFIX))return;
+ try{const v=JSON.parse(value.slice(CONTEXT_PREFIX.length));return typeof v?.text==="string"&&typeof v?.spoken==="string"?{text:v.text,spoken:v.spoken}:undefined;}catch{return;}
+}

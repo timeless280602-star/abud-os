@@ -96,7 +96,7 @@ export function planFollowUp(raw: string, hasContext: boolean): FollowPlan {
     if (step.reference) lastRef = step.reference;
     steps.push(step);
   }
-  const contextual = hasContext && steps.length > 0 && (CONTEXT_NOUN.test(t) || !!parseReference(normalized) || t.split(' ').length <= 7);
+  const contextual = hasContext && steps.length > 0 && (CONTEXT_NOUN.test(t) || !!parseReference(normalized) || (t.split(' ').length <= 6 && !foreignContent(t)));
   return { steps: contextual && !negated ? steps : [], normalized, contextual, negated };
 }
 
@@ -123,4 +123,15 @@ function classify(part: string, hasContext: boolean): FollowStep | undefined {
     step.language = m ? m[1] : 'inggris';
   }
   return step.confidence >= 0.45 ? step : undefined;
+}
+
+// Words that carry no topic of their own: cue verbs, function words, pronouns, languages.
+const FUNCTION_WORDS = new Set(('saya kamu dia kita kami mereka yang dan atau tapi terus lalu dong deh sih aja saja ya tolong coba bisa boleh mau ingin harus perlu sudah belum tidak bukan ' +
+  'apa siapa kapan mana dimana berapa bagaimana kenapa mengapa yang mana ada lebih paling sangat banget sekali lagi semua semuanya satu dua tiga ' +
+  'bacakan baca read open buka bukakan lihat tampilkan isi isinya ringkas ringkasan rangkum rangkuman summary summarize intinya inti jelaskan explain maksud maksudnya arti artinya ' +
+  'penting urgent prioritas important terjemahkan translate ke dalam bahasa inggris english indonesia jepang arab mandarin jawa sunda korea ' +
+  'simpan save export jadikan jadi buat dokumen document docs file catatan balas reply draft balasan lanjutkan lanjut continue seperti sebelumnya tadi ' +
+  'tutup sembunyikan close hide kerjakan bereskan ulangi teruskan resume please the a an it this that one me my is are of to what which first second third last singkat singkatnya detail lengkap lengkapnya untuk buat gw').split(' '));
+function foreignContent(t: string): boolean {
+  return t.split(' ').some((w) => w.length >= 4 && !FUNCTION_WORDS.has(w) && !/^\d+$/.test(w) && !/^(?:pertama|kedua|ketiga|keempat|kelima|terakhir|nomor)$/.test(w));
 }
