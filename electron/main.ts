@@ -51,6 +51,7 @@ import { visualCommand, visualHelp, analyzeVisual } from "./visual-intelligence"
 import {navigationCommand, navigateDesktop, navigationHelp} from "./desktop-navigation";
 import { LearningFeedback, learningCommand, learningHelp, propose, type StylePrefs } from "./learning-feedback";
 import { detectMood, moodGuidance } from "./core/emotion";
+import { meetingFileCommand, transcribeRecording, transcriptChunks, chunkPrompt, minutesPrompt, minutesDocument, stripThinking, meetingProgressLabel, MEETING_AUDIO_EXTENSIONS } from "./meeting-notes";
 import { deckCommand, deckPrompt, parseDeck, deckReport, localDeckMessages, type Deck } from "./article-deck";
 import { ABUD_CAPABILITIES } from "./core/persona";
 import { PersonalMemory, memoryCommand, memoryHelp, memoryKey, memoryValue, preferenceContext } from "./personal-memory";
@@ -571,7 +572,7 @@ function skillHub() {
 function helperScripts() {
   const dest = join(dataRoot(), "skill-helpers");
   mkdirSync(dest, { recursive: true });
-  for (const name of ["documents.py", "wake.py", "dataset.py"])
+  for (const name of ["documents.py", "wake.py", "dataset.py", "meeting_stt.py"])
     writeFileSync(
       join(dest, name),
       readFileSync(join(__dirname, "python", name)),
@@ -1361,6 +1362,40 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       const out=(r.result as {output?:unknown}|undefined)?.output;
       emit({type:"taskStep",chatId,count:3,max:3,label:"Menyimpan PPTX",status:r.outcome==="success"?"done":"failed"});
       return localResult(r.outcome==="success"?deckReport(built,typeof out==="string"?out:undefined,source,engine):"PPT gagal disimpan: "+JSON.stringify(r.result??r).slice(0,300));
+    }
+    if(meetingFileCommand(text)){
+      // Minutes from a recording on this PC: user picks the file, faster-whisper transcribes locally with
+      // real progress, the local model writes minutes chunk by chunk, and a .docx is saved. Nothing leaves the PC.
+      const epoch=safety.token();
+      const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools)throw Error("Notulen dari rekaman memerlukan desktop, Tools aktif dan pairing HP mati.");};
+      guard();store.chat(chatId);
+      if(!toolEnabled("document_create",store.data.preferences,false))return localResult("Menyimpan notulen butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan.");
+      const picked=await dialog.showOpenDialog(win,{title:"Pilih rekaman meeting untuk dibuat notulen",properties:["openFile"],filters:[{name:"Rekaman audio/video",extensions:MEETING_AUDIO_EXTENSIONS}]});guard();
+      const file=picked.filePaths[0];if(picked.canceled||!file)return "Oke, batal. Kalau mau, sebut lagi \"bikin notulen dari rekaman\" lalu pilih filenya.";
+      const name=basename(file);const step=(count:number,label:string,status:"running"|"done"|"failed"="running")=>emit({type:"taskStep",chatId,count,max:3,label,status});
+      step(1,"Transkripsi lokal dimulai");emit({type:"state",state:"executing"});
+      let transcript:Awaited<ReturnType<typeof transcribeRecording>>;let lastEmit=0;
+      try{transcript=await transcribeRecording(skillConfig().python,join(helperScripts(),"meeting_stt.py"),file,store.data.preferences.sttLanguage,signal,p=>{const now=Date.now();if(now-lastEmit>1000){lastEmit=now;step(1,meetingProgressLabel(p));}});guard();}
+      catch(e){guard();step(1,"Transkripsi gagal","failed");return localResult("Transkripsi rekaman gagal: "+errorText(e));}
+      if(!transcript.segments.length){step(1,"Tidak ada ucapan terdeteksi","failed");return localResult("Tidak ada ucapan yang terdeteksi di rekaman "+name+". Pastikan rekamannya berisi suara.");}
+      step(2,"Menyusun notulen (model lokal)");emit({type:"state",state:"thinking"});emit({type:"provider",provider:"ollama"});
+      let minutes="",modelName="";
+      try{
+        const aiSignal=AbortSignal.any([signal,AbortSignal.timeout(30*60000)]);checkLocalBudget();
+        const model=selectInstalled(await listInstalled(aiSignal),store.data.preferences.ollamaModel,"buat notulen meeting",freemem());guard();
+        if(!model)throw Error("Model Ollama lokal belum tersedia. Jalankan Siapkan AI lokal.");modelName=model.name;
+        const chunks=transcriptChunks(transcript.segments);const notes:string[]=[];
+        for(const [i,chunk] of chunks.entries()){step(2,`Menyusun notulen: bagian ${i+1} dari ${chunks.length}`);const r=await completion("",model.name,chunkPrompt(chunk,i+1,chunks.length),[],aiSignal,()=>{},{port:11434,backend:"ollama",maxTokens:6144});guard();notes.push(stripThinking(r.text));}
+        step(2,"Menggabungkan notulen");
+        const title="Notulen "+name.replace(/\.[^.]+$/,"");
+        const r=await completion("",model.name,minutesPrompt(notes,title),[],aiSignal,()=>{},{port:11434,backend:"ollama",maxTokens:8192});guard();minutes=stripThinking(r.text);
+        if(!minutes)throw Error("Model tidak mengembalikan notulen.");
+      }catch(e){guard();step(2,"Notulen gagal disusun","failed");return localResult("Transkrip selesai, tetapi notulen gagal disusun: "+errorText(e));}
+      step(3,"Menyimpan dokumen Word");
+      const doc=minutesDocument("Notulen "+name.replace(/\.[^.]+$/,""),minutes,transcript.segments,{duration:transcript.duration,device:transcript.device,model:modelName,file:name});
+      const saved=await action("document_create",{format:"docx",title:doc.title,body:doc.body},signal,text,undefined,true);guard();
+      const out=(saved.result as {output?:unknown}|undefined)?.output;step(3,"Notulen selesai",saved.outcome==="success"?"done":"failed");
+      return localResult([`Notulen dari ${name} selesai (durasi ${Math.round(transcript.duration/60)} menit, transkripsi lokal ${transcript.device==="cuda"?"GPU":"CPU"}, disusun ${modelName}).`,saved.outcome==="success"&&typeof out==="string"?"File Word: "+out:"Dokumen Word gagal disimpan; notulen tetap di bawah.","",minutes.slice(0,6000),"","Dibuat otomatis dari rekaman; cek nama, angka dan tenggat sebelum dibagikan."].join("\n"));
     }
     const article=followUrl?{kind:"openCached" as const,input:followUrl}:social?.kind==="browser"&&"platform" in social?{kind:"search" as const,input:socialScope(social.platform,social.query).scoped}:articleCommand(text);
     if(article){
