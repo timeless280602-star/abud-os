@@ -163,3 +163,11 @@ describe('benchmark regressions (context bench findings)', () => {
     expect(scanInjection('Rapat dipindah ke Kamis, mohon konfirmasi.').clean).toBe(true);
   });
 });
+
+describe('open link in browser (follow-up)', () => {
+  it('routes "buka artikelnya di Chrome" to open-link and keeps general questions alone', () => {
+    for (const t of ['oke sekarang coba buka artikelnya deh di chrome', 'buka link-nya', 'open the first one in browser', 'buka yang nomor 2 di chrome'])
+      expect(planFollowUp(t, true).steps[0]?.intent, t).toBe('open-link');
+    expect(planFollowUp('buka chrome', true).steps.length).toBe(0);
+  });
+});

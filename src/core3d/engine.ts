@@ -30,6 +30,8 @@ export interface EngineOptions {
 
 type Uniforms = Record<string, THREE.IUniform>;
 
+const smooth01 = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+
 export class CoreEngine {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -39,7 +41,7 @@ export class CoreEngine {
   private root = new THREE.Group();
   private coreGroup = new THREE.Group();
   private avatarGroup = new THREE.Group();
-  private shared: Uniforms = { uTime: { value: 0 }, uEnergy: { value: 0.2 }, uAudio: { value: 0 }, uTint: { value: 0 } };
+  private shared: Uniforms = { uTime: { value: 0 }, uEnergy: { value: 0.2 }, uAudio: { value: 0 }, uTint: { value: 0 }, uAvatarFade: { value: 0 }, uCoreFade: { value: 1 } };
   private particles?: THREE.Points;
   private pathways: THREE.LineSegments[] = [];
   private rings: THREE.Line[] = [];
@@ -108,6 +110,7 @@ export class CoreEngine {
   }
 
   // ---------- scene construction ----------
+
   private modeTarget = 0;
 
   private build() {
@@ -182,15 +185,16 @@ export class CoreEngine {
       this.avatar = new THREE.Points(g, mat(new THREE.ShaderMaterial({ uniforms: { ...this.shared, uJaw: { value: 0 }, uPixel: { value: 1 }, uSize: { value: 11 } }, vertexShader: AVATAR_VERT, fragmentShader: AVATAR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
       this.avatar.position.y = 0.35; this.avatar.scale.setScalar(1.18);
       this.avatarGroup.add(this.avatar);
-      const w = buildAvatarWire(this.profile.tier === 'low' ? 22 : 30, this.profile.tier === 'low' ? 90 : 128);
+      const w = buildAvatarWire(this.profile.tier === 'low' ? 16 : 20, this.profile.tier === 'low' ? 90 : 128);
       const wg = geo(new THREE.BufferGeometry());
       wg.setAttribute('position', new THREE.BufferAttribute(w.positions, 3));
       wg.setAttribute('aJaw', new THREE.BufferAttribute(w.jaw, 1));
       this.wire = new THREE.LineSegments(wg, mat(new THREE.ShaderMaterial({ uniforms: { ...this.shared, uJaw: { value: 0 } }, vertexShader: WIRE_VERT, fragmentShader: WIRE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
       this.wire.position.copy(this.avatar.position); this.wire.scale.copy(this.avatar.scale);
+      this.wire.visible = false; // the contour grid read as a wire ball; the point cloud + rim light carries the form
       this.avatarGroup.add(this.wire);
       // base plate rings under the bust
-      for (const [r, o] of [[1.7, 0.18], [2.1, 0.1]] as const) {
+      for (const [r, o] of [[1.7, 0.08], [2.1, 0.04]] as const) {
         const pts: THREE.Vector3[] = []; for (let k = 0; k <= 160; k++) { const a = (k / 160) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, -2.05, Math.sin(a) * r * 0.32)); }
         this.avatarGroup.add(new THREE.Line(geo(new THREE.BufferGeometry().setFromPoints(pts)), ringMat(o)));
       }
@@ -245,7 +249,7 @@ export class CoreEngine {
     L.jaw = approach(L.jaw, t.audioGain > 0 ? Math.min(1, this.audio.low * 2.2) : 0, dt, 18);
     L.mode = approach(L.mode, this.modeTarget, dt, 3.5);
     const u = this.shared;
-    u.uTime.value += dt; u.uEnergy.value = L.energy; u.uAudio.value = L.audio; u.uTint.value = L.tint;
+    u.uTime.value += dt; u.uAvatarFade.value = smooth01((L.mode - 0.35) / 0.65); u.uCoreFade.value = 1 - smooth01(L.mode / 0.6); u.uEnergy.value = L.energy; u.uAudio.value = L.audio; u.uTint.value = L.tint;
     const time = u.uTime.value as number;
     // core transforms
     this.coreGroup.rotation.y += dt * 0.25 * L.spin;
@@ -253,8 +257,8 @@ export class CoreEngine {
     const breathe = 1 + Math.sin(time * 0.9) * 0.012 * (1 - L.audio) + L.audio * 0.05;
     this.coreGroup.scale.setScalar((1 - L.mode * 0.6) * breathe);
     this.rings.forEach((r, i) => { r.rotation.z += dt * (0.05 + 0.08 * i) * L.spin * (i % 2 ? -1 : 1); });
-    if (this.lattice) { this.lattice.rotation.y -= dt * 0.12 * L.spin; (this.lattice.material as THREE.LineBasicMaterial).opacity = (0.06 + L.energy * 0.14) * (1 - L.mode); }
-    for (const p of this.pathways) { const m = p.material as THREE.ShaderMaterial; m.uniforms.uTime.value += dt * (0.5 + L.pathways * 2); m.uniforms.uRate.value = L.pathways; m.uniforms.uOpacity.value = (0.25 + L.energy * 0.5) * (1 - L.mode); m.uniforms.uTint.value = L.tint; }
+    if (this.lattice) { this.lattice.rotation.y -= dt * 0.12 * L.spin; (this.lattice.material as THREE.LineBasicMaterial).opacity = (0.06 + L.energy * 0.14) * (u.uCoreFade.value as number); }
+    for (const p of this.pathways) { const m = p.material as THREE.ShaderMaterial; m.uniforms.uTime.value += dt * (0.5 + L.pathways * 2); m.uniforms.uRate.value = L.pathways; m.uniforms.uOpacity.value = (0.25 + L.energy * 0.5) * (u.uCoreFade.value as number); m.uniforms.uTint.value = L.tint; }
     if (this.particles) { const m = this.particles.material as THREE.ShaderMaterial; m.uniforms.uFlow.value = L.flow; m.uniforms.uAttract.value = L.attract; m.uniforms.uExpand.value = L.expand; m.uniforms.uPixel.value = this.dpr * (this.canvas.clientHeight / 600); this.particles.visible = L.mode < 0.98; }
     this.coreGroup.visible = L.mode < 0.995;
     if (this.glow) { this.glow.scale.setScalar((1 - L.mode * 0.6) * breathe); this.glow.visible = L.mode < 0.995; }
@@ -264,9 +268,9 @@ export class CoreEngine {
       const m = this.avatar.material as THREE.ShaderMaterial; m.uniforms.uJaw.value = L.jaw; m.uniforms.uPixel.value = this.dpr * (this.canvas.clientHeight / 600);
       this.avatarGroup.visible = L.mode > 0.005;
       this.avatarGroup.scale.setScalar(0.6 + L.mode * 0.4);
-      this.avatar.rotation.y = 0.42 + Math.sin(time * 0.21) * 0.14 + this.pointerSmooth.x * 0.3 * (0.4 + t.attract); // three-quarter view reveals brow, nose and jaw profile
+      this.avatar.rotation.y = 0.6 + Math.sin(time * 0.21) * 0.14 + this.pointerSmooth.x * 0.3 * (0.4 + t.attract); // three-quarter view reveals brow, nose and jaw profile
       this.avatar.rotation.x = -this.pointerSmooth.y * 0.12 + Math.sin(time * 0.13) * 0.03;
-      if (this.wire) { this.wire.rotation.copy(this.avatar.rotation); (this.wire.material as THREE.ShaderMaterial).uniforms.uJaw.value = L.jaw; }
+      if (this.wire && this.wire.visible) { this.wire.rotation.copy(this.avatar.rotation); (this.wire.material as THREE.ShaderMaterial).uniforms.uJaw.value = L.jaw; }
     }
     // camera parallax (subtle)
     this.camera.position.x = this.pointerSmooth.x * 0.25; this.camera.position.y = this.pointerSmooth.y * 0.18; this.camera.lookAt(0, 0, 0);

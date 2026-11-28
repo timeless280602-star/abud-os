@@ -32,6 +32,8 @@ export interface FollowDeps {
   saveDoc?: (title: string, body: string, signal: AbortSignal) => Promise<{ url?: string; cancelled?: boolean }>;
   onStep?: (e: LedgerEntry) => void;
   language?: 'id' | 'en';
+  /** Open an http(s) URL in the user's browser (caller validates the scheme). */
+  openUrl?: (url: string) => Promise<void>;
 }
 
 export type FollowResult =
@@ -88,6 +90,17 @@ async function runStep(chatId: string, step: FollowStep, entry: ContextEntry, de
     return answer(why + ' Sebutkan nomornya, misalnya "yang nomor 2".');
   }
   switch (step.intent) {
+    case 'open-link': {
+      const withUrl = entry.items.filter((i) => /^https?:\/\//i.test(i.url ?? ''));
+      const item = single?.url ? single : withUrl.length === 1 ? withUrl[0] : undefined;
+      if (!item) {
+        if (!withUrl.length) return answer(`Hasil ${label(entry)} tidak punya link yang bisa dibuka di browser.`);
+        return answer('Ada beberapa link: ' + withUrl.slice(0, 5).map((i) => `${i.ordinal}. ${i.title}`).join('; ') + '. Yang mana? Misalnya "buka yang nomor 1 di Chrome".', 'Ada beberapa link. Mau buka yang nomor berapa?');
+      }
+      if (!deps.openUrl) return answer('Membuka browser tidak tersedia di mode ini. Link-nya: ' + item.url);
+      await deps.openUrl(item.url!); deps.guard();
+      return answer(`Gw buka "${item.title}" di browser kamu.\n${item.url}`, `Oke, gw buka ${item.title} di browser.`);
+    }
     case 'dismiss': hub.hide(chatId); return answer('Oke, panel hasil gw tutup. Datanya masih bisa gw rujuk beberapa menit lagi.');
     case 'count': return answer(`Ada ${entry.items.length || 'tidak ada'} item di ${label(entry)}.`);
     case 'continue': return entry.request ? { kind: 'rerun', request: entry.request } : answer('Gw belum punya pekerjaan sebelumnya yang bisa dilanjutkan di percakapan ini.');

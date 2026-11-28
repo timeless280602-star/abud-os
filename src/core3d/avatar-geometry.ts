@@ -12,7 +12,9 @@ const bump = (x: number, y: number, cx: number, cy: number, sx: number, sy: numb
 /** Radius of the head surface along a unit direction (x right, y up, z toward viewer). */
 export function headRadius(x: number, y: number, z: number): number {
   // base: slightly long skull, wider at temples, narrower front-to-back at the face
-  let r = 1 / Math.sqrt((x / 0.77) ** 2 + (y / 1.0) ** 2 + (z / (z > 0 ? 0.86 : 0.95)) ** 2);
+  let r = 1 / Math.sqrt((x / 0.72) ** 2 + (y / 1.0) ** 2 + (z / (z > 0 ? 0.9 : 0.98)) ** 2);
+  // flatter crown and temples so the skull is not an egg
+  r *= 1 - 0.06 * smooth(0.55, 0.95, y);
   const front = smooth(-0.1, 0.5, z);
   // squared, broad jaw: flatten sides in the lower face and keep width
   const lower = smooth(-0.15, -0.75, y);
@@ -20,11 +22,11 @@ export function headRadius(x: number, y: number, z: number): number {
   // chin: forward, squared
   r += 0.1 * front * bump(x, y, 0, -0.82, 0.32, 0.12);
   // brow ridge
-  r += 0.06 * front * bump(x, y, 0, 0.2, 0.6, 0.07);
+  r += 0.08 * front * bump(x, y, 0, 0.2, 0.6, 0.07);
   // eye sockets
-  r -= 0.075 * front * (bump(x, y, 0.3, 0.07, 0.15, 0.08) + bump(x, y, -0.3, 0.07, 0.15, 0.08));
+  r -= 0.1 * front * (bump(x, y, 0.3, 0.07, 0.15, 0.08) + bump(x, y, -0.3, 0.07, 0.15, 0.08));
   // nose bridge and tip
-  r += 0.2 * front * bump(x, y, 0, -0.15, 0.09, 0.26) + 0.07 * front * bump(x, y, 0, -0.34, 0.13, 0.07);
+  r += 0.24 * front * bump(x, y, 0, -0.15, 0.09, 0.26) + 0.09 * front * bump(x, y, 0, -0.34, 0.13, 0.07);
   // cheekbones
   r += 0.05 * front * (bump(x, y, 0.5, -0.08, 0.17, 0.12) + bump(x, y, -0.5, -0.08, 0.17, 0.12));
   // mouth line and lips
@@ -46,7 +48,7 @@ export function buildAvatar(total: number, seedValue = 7): AvatarCloud {
     const u = rand() * 2 - 1, phi = rand() * Math.PI * 2;
     let x = Math.sqrt(1 - u * u) * Math.cos(phi), y = u, z = Math.sqrt(1 - u * u) * Math.sin(phi);
     if (z < 0 && rand() < 0.55) continue; // fewer points on the back
-    const slice = rand() < 0.5; // horizontal contour lines read as "scan" structure
+    const slice = rand() < 0.3; // horizontal contour lines read as "scan" structure
     if (slice) y = Math.round(y * 22) / 22;
     const len = Math.hypot(x, y, z) || 1; x /= len; y /= len; z /= len;
     if (y < -0.97) continue;
@@ -61,7 +63,7 @@ export function buildAvatar(total: number, seedValue = 7): AvatarCloud {
   // neck: strong cylinder
   for (let i = 0; i < neckPoints; i++) {
     const a = rand() * Math.PI * 2, h = rand();
-    const r = 0.4 + 0.05 * h;
+    const r = 0.44 + 0.32 * h * h; // flares into the trapezius instead of a straight stick
     if (Math.sin(a) < -0.3 && rand() < 0.6) continue;
     push(Math.cos(a) * r, -0.85 - h * 0.6, Math.sin(a) * r * 0.85, 0, 0.1);
   }
@@ -71,7 +73,7 @@ export function buildAvatar(total: number, seedValue = 7): AvatarCloud {
     const width = 1.9 * (0.55 + 0.45 * a);
     const x = t * width, y = -1.45 - a * 0.75 + 0.18 * (1 - Math.abs(t)) ** 2;
     const z = 0.32 * Math.cos(t * 1.4) * (1 - a * 0.3) - 0.1;
-    push(x, y, z, 0, Math.abs(t) > 0.92 || a < 0.04 ? 0.8 : 0.05);
+    push(x, y, z, 0, Math.abs(t) > 0.92 || a < 0.04 ? 0.8 : 0.18);
   }
   return { positions, jaw, seed, edge, count: n };
 }

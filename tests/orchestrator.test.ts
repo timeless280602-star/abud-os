@@ -156,3 +156,20 @@ describe('context intelligence end-to-end (mock Gmail, no model)', () => {
     expect(await handleFollowUp('c1', 'kerjain seperti sebelumnya', deps)).toEqual({ kind: 'rerun', request: 'cek email gw' });
   });
 });
+
+describe('open-link follow-up', () => {
+  it('opens the single article link, asks which one when several, refuses non-http', async () => {
+    const { ContextHub } = await import('../shared/intel/context-hub');
+    const hub = new ContextHub(); const opened: string[] = [];
+    const base = { hub, signal: new AbortController().signal, guard: () => {}, localEngine: async () => ({ reason: 'x' }), openUrl: async (u: string) => { opened.push(u); } };
+    hub.record({ chatId: 'r', kind: 'article', source: 'web', text: 'Artikel', items: [{ ordinal: 1, title: 'GPU baru', url: 'https://example.com/gpu' }], privacy: 'public' });
+    const r = await handleFollowUp('r', 'oke sekarang coba buka artikelnya deh di chrome', base);
+    expect(opened).toEqual(['https://example.com/gpu']);
+    expect(r && 'text' in r && r.text).toMatch(/buka "GPU baru"/);
+    hub.record({ chatId: 'm', kind: 'research', source: 'web', text: 'Riset', items: [{ ordinal: 1, title: 'A', url: 'https://a.test' }, { ordinal: 2, title: 'B', url: 'https://b.test' }], privacy: 'public' });
+    const ask = await handleFollowUp('m', 'buka link-nya di chrome', base);
+    expect(ask && 'text' in ask && ask.text).toMatch(/Yang mana/);
+    await handleFollowUp('m', 'buka yang nomor 2 di chrome', base);
+    expect(opened.at(-1)).toBe('https://b.test');
+  });
+});

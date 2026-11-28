@@ -115,16 +115,16 @@ void main(){
 }`;
 
 export const POINTS_FRAG = /* glsl */ `
-varying float vAlpha;varying float vHeat;uniform float uEnergy;
+varying float vAlpha;varying float vHeat;uniform float uEnergy;uniform float uCoreFade;
 ${COLOR}
 void main(){
   vec2 d=gl_PointCoord-0.5;float l=length(d);if(l>0.5)discard;
   float a=smoothstep(0.5,0.0,l);
-  gl_FragColor=vec4(abudColor(vHeat*0.8),a*vAlpha*(0.45+uEnergy));
+  gl_FragColor=vec4(abudColor(vHeat*0.8),a*vAlpha*(0.45+uEnergy)*uCoreFade);
 }`;
 
 export const AVATAR_VERT = /* glsl */ `
-uniform float uTime;uniform float uAudio;uniform float uJaw;uniform float uPixel;uniform float uSize;uniform float uEnergy;
+uniform float uTime;uniform float uAudio;uniform float uJaw;uniform float uPixel;uniform float uSize;uniform float uEnergy;uniform float uAvatarFade;
 attribute float aJaw;attribute float aSeed;attribute float aEdge;
 varying float vAlpha;varying float vScan;varying float vEdge;
 ${NOISE}
@@ -140,8 +140,12 @@ void main(){
   gl_PointSize=uSize*uPixel*(0.75+aSeed*0.5+aEdge*0.9)/max(-mv.z,0.5);
   vScan=p.y;vEdge=aEdge;
   // brighter where the surface faces the viewer (depth cue on a point cloud)
-  float facing=clamp(0.35+0.9*normalize((modelMatrix*vec4(p-vec3(0.0,0.15,-0.15),0.0)).xyz).z,0.15,1.0);
-  vAlpha=(0.45+0.4*aSeed)*facing+aEdge*0.35;
+  float fz=normalize((modelMatrix*vec4(p-vec3(0.0,0.15,-0.15),0.0)).xyz).z;
+  float facing=clamp(0.25+0.75*fz,0.08,1.0);
+  float rim=smoothstep(0.45,0.0,abs(fz))*step(-0.2,fz);  // silhouette glow, like light catching the edge of a hologram
+  // fade the shoulders out toward the bottom so the bust dissolves instead of ending on a hard edge
+  float base=smoothstep(-2.25,-1.35,p.y);
+  vAlpha=((0.4+0.35*aSeed)*facing+aEdge*0.45+rim*0.9)*base*uAvatarFade;
 }`;
 
 export const AVATAR_FRAG = /* glsl */ `
@@ -167,11 +171,16 @@ void main(){
 }`;
 
 export const WIRE_FRAG = /* glsl */ `
-uniform float uTime;uniform float uEnergy;uniform float uAudio;varying float vFacing;varying float vY;
+uniform float uTime;uniform float uEnergy;uniform float uAudio;uniform float uAvatarFade;varying float vFacing;varying float vY;
 ${COLOR}
 void main(){
-  float face=smoothstep(-0.35,0.9,vFacing);
-  float sweep=smoothstep(0.1,0.0,abs(fract(uTime*0.12)*3.2-1.6-vY));
-  vec3 col=abudColor(0.2+face*0.35+sweep*0.6+uAudio*0.3);
-  gl_FragColor=vec4(col,(0.06+0.5*face*face)*(0.6+uEnergy*0.6)+sweep*0.5);
+  // contour lines are a whisper on the face and only brighten along the silhouette;
+  // a uniform grid reads as a wire ball, the rim is what makes the head read as a head
+  float face=smoothstep(0.2,1.0,vFacing);
+  float rim=smoothstep(0.4,0.05,abs(vFacing));
+  float back=step(-0.25,vFacing);
+  float sweep=smoothstep(0.08,0.0,abs(fract(uTime*0.12)*3.2-1.6-vY));
+  vec3 col=abudColor(0.2+rim*0.45+sweep*0.5+uAudio*0.3);
+  float a=(0.035+0.16*face*face+0.42*rim)*back*(0.6+uEnergy*0.5)+sweep*0.25*back;
+  gl_FragColor=vec4(col,a*uAvatarFade);
 }`;
