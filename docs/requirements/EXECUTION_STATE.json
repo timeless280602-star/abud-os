@@ -7,17 +7,20 @@
     "P0 registri kebutuhan",
     "P0 matriks 26 fitur",
     "P0 laporan otorisasi",
-    "Otorisasi gabungan disetujui"
+    "Otorisasi gabungan disetujui",
+    "P1.1 trusted devices",
+    "P1.2 signed requests",
+    "P1.3 device management UI"
   ],
   "waiting_on": "",
-  "next": "P1.1 tes registri trusted devices (electron/connect/trusted-devices.ts, ditulis tapi belum di-commit)",
-  "uncommitted": [
-    "electron/connect/trusted-devices.ts"
-  ],
+  "next": "P1.4 desain + uji lokal relay Remote Connect, lalu P2.1 household",
+  "uncommitted": [],
   "tests": {
-    "vitest": "314/314",
+    "vitest": "330/330",
     "tsc": "clean",
-    "build": "ok"
+    "build": "ok",
+    "test:connect": "PASS",
+    "test:phone": "PASS"
   },
   "rules": [
     "Uji app di PC hanya dengan ABUD_TEST_DATA",

@@ -9,6 +9,8 @@ import { randomBytes, timingSafeEqual, X509Certificate } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import forge from "node-forge";
+import type { TrustedDevice, TrustedDeviceRegistry, PairRequest } from "./connect/trusted-devices";
+import { methodPermission, signedHeaders } from "./connect/signed-http";
 export function privateAddress(ip = "") {
   ip = ip.replace(/^::ffff:/, "");
   const n = ip.split(".").map(Number);
@@ -129,8 +131,12 @@ export class PhoneBridge {
   constructor(
     private root: string,
     private publicRoot: string,
-    private call: (method: string, input?: unknown) => Promise<unknown>,
+    private call: (method: string, input: unknown, device?: TrustedDevice) => Promise<unknown>,
     private cancel: () => Promise<void>,
+    private trust?: {
+      registry: TrustedDeviceRegistry;
+      approve: (d: Pick<TrustedDevice, "name" | "platform" | "category">, fingerprint: string) => Promise<boolean>;
+    },
   ) {}
   get enabled() {
     return this.running;
@@ -199,11 +205,13 @@ export class PhoneBridge {
             }
             return;
           }
+          const signed = signedHeaders(req.headers);
           if (
             req.method !== "POST" ||
-            req.url !== "/api" ||
+            (req.url !== "/api" && req.url !== "/pair") ||
             req.headers.origin !== "https://" + req.headers.host ||
-            !validToken(req.headers.authorization, this.token)
+            (req.url === "/api" && !signed && !validToken(req.headers.authorization, this.token)) ||
+            (req.url === "/pair" && !this.trust)
           ) {
             fail(403, "Pairing tidak valid. Periksa kode di PC.");
             return;
@@ -212,9 +220,31 @@ export class PhoneBridge {
             fail(415, "Format tidak didukung");
             return;
           }
+          if (req.url === "/pair") {
+            try {
+              const raw = await readBody(req, 16 * 1024);
+              const d = await this.trust!.registry.pair(JSON.parse(raw) as PairRequest, this.trust!.approve);
+              if (!this.running) { fail(403, "Pairing berakhir."); return; }
+              res.writeHead(200, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ value: { deviceId: d.id, name: d.name, permissions: d.permissions } }));
+            } catch (e) {
+              if (!res.destroyed) fail(400, e instanceof Error ? e.message : "Pairing gagal");
+            }
+            return;
+          }
           try {
-            const data = JSON.parse(await readBody(req));
-            if (!this.running || !validToken(req.headers.authorization, this.token)) { fail(403, "Pairing berakhir."); return; }
+            const raw = await readBody(req);
+            let device: TrustedDevice | undefined;
+            if (signed) {
+              if (!this.trust) throw Error("Perangkat tepercaya tidak aktif.");
+              device = this.trust.registry.authenticate({ ...signed, method: "POST", path: "/api" }, raw, "lan");
+            }
+            const data = JSON.parse(raw);
+            if (!this.running || (!device && !validToken(req.headers.authorization, this.token))) { fail(403, "Pairing berakhir."); return; }
+            if (device) {
+              const need = methodPermission(String(data?.method));
+              if (!need || !this.trust!.registry.can(device, need)) throw Error("Perangkat ini tidak punya izin untuk operasi tersebut. Atur izin di PC.");
+            }
             if (
               !["newChat", "chat", "transcribe", "tts", "stop", "mobileDashboard", "mobileFile", "mobileUpload"].includes(
                 data.method,
@@ -233,7 +263,7 @@ export class PhoneBridge {
                 mime: data.input.mime,
               };
             }
-            const value = await this.call(data.method, data.input);
+            const value = await this.call(data.method, data.input, device);
             if (!res.destroyed) {
               res.writeHead(200, { "Content-Type": "application/json" });
               res.end(
@@ -318,12 +348,12 @@ async function closeListener(server: Server | HttpServer | undefined) {
     server.closeAllConnections();
   });
 }
-async function readBody(req: IncomingMessage) {
+async function readBody(req: IncomingMessage, limit = 17 * 1024 * 1024) {
   let size = 0;
   const parts: Buffer[] = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 17 * 1024 * 1024) throw Error("Permintaan terlalu besar");
+    if (size > limit) throw Error("Permintaan terlalu besar");
     parts.push(chunk);
   }
   return Buffer.concat(parts).toString("utf8");

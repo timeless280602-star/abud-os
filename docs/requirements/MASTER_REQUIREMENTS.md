@@ -15,9 +15,9 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 |---|---|
 | VERIFIED | 0 |
 | PARTIALLY VERIFIED | 254 |
-| TESTED | 1220 |
+| TESTED | 1243 |
 | IMPLEMENTED | 264 |
-| IN PROGRESS | 1500 |
+| IN PROGRESS | 1477 |
 | PLANNED | 0 |
 | NOT STARTED | 191 |
 | BLOCKED | 17 |
@@ -100,10 +100,10 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 1. PROJECT AUDIT AND PRESERVATION `D4-01-001 … D4-01-017` | 17 | audit | P0 | IMPLEMENTED 17 | docs/final/OPENJARVIS_SOURCE_AUDIT.md, docs/final/ARCHITECTURE.md, docs/requirements/MASTER_REQUIREMENTS.md | — | — |
 | D4 2. UNIFIED ABUD INTELLIGENCE CORE `D4-02-001 … D4-02-019` | 19 | core | P4 | TESTED 18, BLOCKED 1 | electron/core/, shared/intel/, electron/conversation-core.ts | tests/intel-core.test.ts, tests/core.test.ts, tests/orchestrator.test.ts, tests/context.test.ts | Diuji dengan model tiruan (mock) dan harness; kualitas jawaban model nyata belum dibenchmark. |
 | D4 3. ABUD CROSS-DEVICE ECOSYSTEM `D4-03-001 … D4-03-012` | 12 | connect | P3 | IN PROGRESS 11, NOT STARTED 1 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
-| D4 4. LOCAL CONNECT — SAME WI-FI OR LAN `D4-04-001 … D4-04-019` | 19 | connect | P1 | IN PROGRESS 19 | electron/local-connect.ts, electron/phone.ts, src/phone.ts, electron/connect/trusted-devices.ts | tests/local-connect.test.ts, tests/phone.test.ts, scripts/phone-smoke.mjs | Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang. Uji HP nyata (L-06). |
+| D4 4. LOCAL CONNECT — SAME WI-FI OR LAN `D4-04-001 … D4-04-019` | 19 | connect | P1 | IN PROGRESS 19 | electron/local-connect.ts, electron/phone.ts, src/phone.ts, electron/connect/trusted-devices.ts | tests/local-connect.test.ts, tests/phone.test.ts, scripts/phone-smoke.mjs | Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum. Uji HP nyata (L-06). |
 | D4 5. REMOTE CONNECT — PAIR ONCE, CONNECT ANYWHERE `D4-05-001 … D4-05-014` | 14 | connect | P1 | NOT STARTED 12, BLOCKED 2 | — | — | Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin. |
 | D4 6. HYBRID AUTOMATIC CONNECTION ROUTING `D4-06-001 … D4-06-004` | 4 | connect | P1 | NOT STARTED 4 | — | — | Butuh relay/VPS dan domain yang disetujui (C-02, C-03); tidak boleh deploy produksi tanpa izin. |
-| D4 7. TRUSTED DEVICE PAIRING AND MANAGEMENT `D4-07-001 … D4-07-023` | 23 | connect | P1 | IN PROGRESS 23 | electron/connect/trusted-devices.ts | — | Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi. |
+| D4 7. TRUSTED DEVICE PAIRING AND MANAGEMENT `D4-07-001 … D4-07-023` | 23 | connect | P1 | TESTED 23 | electron/connect/trusted-devices.ts, electron/connect/signed-http.ts, electron/connect/store.ts, src/connect-client.ts, src/TrustedDevicesPanel.tsx | tests/trusted-devices.test.ts, tests/connect-bridge.test.ts, scripts/connect-smoke.mjs | Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum. Uji HP nyata (L-06). |
 | D4 8. CROSS-DEVICE SYNCHRONIZATION `D4-08-001 … D4-08-032` | 32 | connect | P3 | IN PROGRESS 32 | electron/phone.ts, src/phone.ts, src/mobile-capabilities.ts | tests/phone.test.ts, tests/mobile-capabilities.test.ts | Klien web HP via LAN ada; sinkronisasi multi-perangkat dan klien native belum. |
 | D4 9. ABUD HOME INTELLIGENCE `D4-09-001 … D4-09-034` | 34 | home | P2 | TESTED 33, NOT STARTED 1 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D4 10. UNIVERSAL DEVICE ADAPTER ARCHITECTURE `D4-10-001 … D4-10-027` | 27 | home | P2 | TESTED 25, NOT STARTED 2 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
@@ -2596,29 +2596,29 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D4-07-001 | IN PROGRESS | Device name. |
-| D4-07-002 | IN PROGRESS | Device category. |
-| D4-07-003 | IN PROGRESS | Platform. |
-| D4-07-004 | IN PROGRESS | Model where available. |
-| D4-07-005 | IN PROGRESS | Connection status. |
-| D4-07-006 | IN PROGRESS | Connection method. |
-| D4-07-007 | IN PROGRESS | Last connected timestamp. |
-| D4-07-008 | IN PROGRESS | Pairing date. |
-| D4-07-009 | IN PROGRESS | Assigned location. |
-| D4-07-010 | IN PROGRESS | Trust status. |
-| D4-07-011 | IN PROGRESS | Available capabilities. |
-| D4-07-012 | IN PROGRESS | Granted permissions. |
-| D4-07-013 | IN PROGRESS | Active sessions. |
-| D4-07-014 | IN PROGRESS | Approve. |
-| D4-07-015 | IN PROGRESS | Reject. |
-| D4-07-016 | IN PROGRESS | Rename. |
-| D4-07-017 | IN PROGRESS | Revoke. |
-| D4-07-018 | IN PROGRESS | Suspend. |
-| D4-07-019 | IN PROGRESS | Remove. |
-| D4-07-020 | IN PROGRESS | Rotate credentials. |
-| D4-07-021 | IN PROGRESS | Terminate sessions. |
-| D4-07-022 | IN PROGRESS | Modify permissions. |
-| D4-07-023 | IN PROGRESS | Review activity. |
+| D4-07-001 | TESTED | Device name. |
+| D4-07-002 | TESTED | Device category. |
+| D4-07-003 | TESTED | Platform. |
+| D4-07-004 | TESTED | Model where available. |
+| D4-07-005 | TESTED | Connection status. |
+| D4-07-006 | TESTED | Connection method. |
+| D4-07-007 | TESTED | Last connected timestamp. |
+| D4-07-008 | TESTED | Pairing date. |
+| D4-07-009 | TESTED | Assigned location. |
+| D4-07-010 | TESTED | Trust status. |
+| D4-07-011 | TESTED | Available capabilities. |
+| D4-07-012 | TESTED | Granted permissions. |
+| D4-07-013 | TESTED | Active sessions. |
+| D4-07-014 | TESTED | Approve. |
+| D4-07-015 | TESTED | Reject. |
+| D4-07-016 | TESTED | Rename. |
+| D4-07-017 | TESTED | Revoke. |
+| D4-07-018 | TESTED | Suspend. |
+| D4-07-019 | TESTED | Remove. |
+| D4-07-020 | TESTED | Rotate credentials. |
+| D4-07-021 | TESTED | Terminate sessions. |
+| D4-07-022 | TESTED | Modify permissions. |
+| D4-07-023 | TESTED | Review activity. |
 
 ### D4 — 8. CROSS-DEVICE SYNCHRONIZATION
 

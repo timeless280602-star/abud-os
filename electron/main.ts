@@ -6,6 +6,9 @@ import {dialogueEligible,semanticEligible,semanticPrompt,decodeSemantic,definiti
 import { directIntent, unresolvedReference, UAT_BUILD } from "./uat-routing";
 import { proCalc, formatCalc } from "../shared/pro/calc";
 import { HomeService } from "./home/service";
+import { TrustedDeviceRegistry, type Permission } from "./connect/trusted-devices";
+import { loadTrusted, saveTrusted } from "./connect/store";
+import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
 import { ContextHub } from "../shared/intel/context-hub";
 import { handleFollowUp, type EngineResult } from "./core/context-intel";
@@ -348,6 +351,18 @@ let hub: SkillHub | undefined;
 let wakeChild: ReturnType<typeof spawn> | undefined;
 const dataRoot = () => app.getPath("userData");
 const learningFeedback=new LearningFeedback();
+const osVault={available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:(s:string)=>safeStorage.encryptString(s),decrypt:(b:Buffer)=>safeStorage.decryptString(b)};
+let trustSingleton:TrustedDeviceRegistry|undefined;
+const trustedDevices=()=>trustSingleton??=new TrustedDeviceRegistry(loadTrusted(join(dataRoot(),"trusted-devices.bin"),osVault),d=>saveTrusted(join(dataRoot(),"trusted-devices.bin"),osVault,d));
+let pairChallenge:{code:string;expiresAt:number;url:string;qr:string}|null=null;
+/** The owner approves every new device on the PC, comparing the fingerprint shown on the phone. */
+async function approveDevice(d:{name:string;platform:string;category:string},fingerprint:string){
+  if(!win||win.isDestroyed())return false;
+  win.show();
+  const r=await dialog.showMessageBox(win,{type:"question",title:"ABUD Connect · Perangkat baru",message:`Pasangkan "${d.name}" sebagai perangkat tepercaya?`,detail:`Platform: ${d.platform||"tidak diketahui"} (${d.category})\nSidik jari: ${fingerprint}\n\nCocokkan sidik jari ini dengan yang tampil di perangkat. Izin awal: chat, suara, lihat status rumah, dan kontrol rumah risiko rendah. File dan aksi berisiko lebih tinggi bisa diberikan nanti.`,buttons:["Tolak","Pasangkan"],defaultId:0,cancelId:0});
+  pairChallenge=null;emit({type:"changed"});
+  return r.response===1;
+}
 let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:string})=>{
@@ -1794,6 +1809,31 @@ async function dispatch(method: Method, input: any, remote = false) {
   switch (method) {
     case "emergencyStop":return emergencyStop();
     case "emergencyStatus":return safety.view();
+    case "connectDevices":{if(remote)throw Error("Hanya di PC.");if(pairChallenge&&pairChallenge.expiresAt<Date.now())pairChallenge=null;return {devices:trustedDevices().list().map(({publicKey:_k,...d})=>d),pairing:pairChallenge,encryption:osVault.available()};}
+    case "connectPairStart":{
+      if(remote)throw Error("Hanya di PC.");
+      if(!phone.enabled)throw Error("Aktifkan pairing HP dahulu.");
+      if(!osVault.available())throw Error("Enkripsi OS tidak tersedia; perangkat tepercaya tidak bisa disimpan dengan aman.");
+      const host=phone.status().urls[0];if(!host)throw Error("Tidak ada alamat LAN.");
+      const c=trustedDevices().createChallenge();
+      const url=host+"/#pair="+c.id+"."+c.secret;
+      pairChallenge={code:c.code,expiresAt:c.expiresAt,url,qr:await QRCode.toDataURL(url,{errorCorrectionLevel:"M",margin:1,width:260,color:{dark:"#000000",light:"#ffffff"}})};
+      return pairChallenge;
+    }
+    case "connectPairCancel":trustedDevices().cancelChallenge();pairChallenge=null;return null;
+    case "connectDevice":{
+      if(remote)throw Error("Hanya di PC.");
+      const r=trustedDevices();
+      if(input.op==="rename")r.rename(input.id,input.name??"");
+      else if(input.op==="permissions")r.setPermissions(input.id,(input.permissions??[]) as Permission[]);
+      else if(input.op==="remove"){const ok=await dialog.showMessageBox(win,{type:"warning",message:"Hapus perangkat ini dari daftar?",detail:"Perangkat harus dipasangkan ulang untuk terhubung lagi.",buttons:["Batal","Hapus"],defaultId:0,cancelId:0});if(ok.response!==1)return null;r.remove(input.id);}
+      else if(input.op==="suspend")r.suspend(input.id);
+      else if(input.op==="resume")r.resume(input.id);
+      else if(input.op==="revoke")r.revoke(input.id);
+      else throw Error("Operasi tidak dikenal.");
+      store.log("ABUD Connect","success",input.op);
+      return null;
+    }
     case "homeStatus":return homeService().status();
     case "homeConnect":{if(active)throw Error("Hentikan proses lain dahulu.");return homeService().connectHomeAssistant(input.url,input.token);}
     case "homeSimulator":homeService().setSimulator(input);return homeService().status();
@@ -2180,7 +2220,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       try{safety.assert(safetyEpoch);const status=await phone.start();if(!safety.valid(safetyEpoch)){await phone.stop();safety.assert(safetyEpoch);}return status;}catch(e){clearMobileDashboard();throw e;}
     }
     case "phoneStop":
-      pendingReadOffer.clear();clearMobileDashboard();
+      pendingReadOffer.clear();clearMobileDashboard();trustSingleton?.cancelChallenge();pairChallenge=null;
       await phone.stop();
       return phone.status();
     case "contextList": {
@@ -2498,6 +2538,7 @@ else {
         await activeDone;
         remoteChatId = "";clearMobileDashboard();
       },
+      { registry: trustedDevices(), approve: approveDevice },
     );
     Menu.setApplicationMenu(null);
     win = new BrowserWindow({

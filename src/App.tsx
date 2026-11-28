@@ -8,6 +8,7 @@ import { GoogleWorkspacePanel } from "./GoogleWorkspacePanel";
 import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
+import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -1752,6 +1753,7 @@ function SettingsPanel({
                 </p>
               </>
             )}
+            <TrustedDevicesPanel api={api!} bridgeOn={!!phone?.enabled} />
           </div>
         </Panel></div>
         <div className="workspace-group" hidden={category!=="personal"}><Panel title="MEMORI PREFERENSI">

@@ -8,3 +8,6 @@
 - **Simplex noise GLSL** (Ashima Arts / Stefan Gustavson) — MIT, di `src/core3d/shaders.ts`.
 - Dependensi lain (React, Electron, zod, lucide-react, MCP SDK, dll.) sesuai lisensi masing-masing di `node_modules/*/LICENSE`; tidak ada yang dimodifikasi.
 - Avatar holografik: geometri prosedural original, tanpa aset/model pihak ketiga.
+
+## qrcode 1.5.4
+MIT License, Copyright (c) 2012 Ryan Day. Dipakai untuk membuat kode QR pairing ABUD Connect di PC.

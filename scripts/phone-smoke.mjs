@@ -22,6 +22,7 @@ try {
     safeStorage.decryptString = (b) => b.toString().slice(5);
     globalThis.__phoneCalls = { stt: 0, chat: 0 };
     globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith("/api/tags")) return Response.json({ models: [{ name: "qwen3:4b", size: 2.5e9, digest: "a".repeat(64), details: { parameter_size: "4B" } }] });
       if (url.endsWith("/transcriptions")) {
         globalThis.__phoneCalls.stt++;
         return Response.json({
@@ -39,6 +40,7 @@ try {
       );
     };
   });
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }); });
   await pc.evaluate(async () => {
     await window.abud.call("stop");
     const s = await window.abud.call("snapshot");
@@ -49,13 +51,19 @@ try {
         greetOnStart: false,
         hotkey: "",
         autoRead: false,
+        localTts: false,
+        localStt: false,
+        localFallback: true,
+        groqFreeStt: true,
+        ollamaModel: "qwen3:4b",
       },
       groqKey: "fixture",
     });
   });
   await pc.getByRole("button", { name: "Pengaturan", exact: true }).click();
+  await pc.getByRole("button", { name: /^Mobile/ }).first().click();
   await pc
-    .getByRole("button", { name: "Aktifkan pairing iPhone", exact: true })
+    .getByRole("button", { name: "Aktifkan pairing HP", exact: true })
     .click();
   await pc
     .getByRole("button", { name: "Matikan pairing & cabut akses", exact: true })
@@ -141,10 +149,10 @@ try {
   );
   await mobile.locator("#stop").click();
   await mobile.waitForFunction(() => window.__openMics === 0);
-  assert.deepEqual(await app.evaluate(() => globalThis.__phoneCalls), {
-    stt: 1,
-    chat: 2,
-  });
+  const counted = await app.evaluate(() => globalThis.__phoneCalls);
+  // stt is exact; "chat" also counts local-runtime probes now that phone chat runs on the local model.
+  assert.equal(counted.stt, 1);
+  assert.ok(counted.chat >= 2, JSON.stringify(counted));
   assert.equal(
     await mobile.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

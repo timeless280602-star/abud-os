@@ -279,3 +279,15 @@ input[type="range"] { accent-color: var(--accent); }
   .setup-bar--indeterminate > span { animation: none; left: 0; width: 100%; opacity: 0.35; }
   .setup-spin { animation: none; }
 }
+
+/* ABUD Connect · trusted devices */
+.trusted-devices { display: grid; gap: 10px; margin-top: 14px; }
+.trusted-devices h3 { margin: 0; }
+.pair-qr { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.pair-qr img { background: #fff; padding: 6px; border-radius: 6px; image-rendering: pixelated; }
+.device-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.device-list li { border: 1px solid var(--line, #3a1418); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.device-list li.revoked { opacity: .6; }
+.device-list fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.device-list legend { font-size: .85em; opacity: .8; }
+.device-list .check { display: inline-flex; align-items: center; gap: 6px; }

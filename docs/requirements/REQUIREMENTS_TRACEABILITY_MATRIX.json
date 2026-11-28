@@ -52172,7 +52172,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52200,7 +52200,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52228,7 +52228,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52256,7 +52256,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52284,7 +52284,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52312,7 +52312,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52340,7 +52340,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52368,7 +52368,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52396,7 +52396,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52424,7 +52424,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52452,7 +52452,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52480,7 +52480,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52508,7 +52508,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52536,7 +52536,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52564,7 +52564,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52592,7 +52592,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52620,7 +52620,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52648,7 +52648,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -52676,7 +52676,7 @@
     "tests/phone.test.ts",
     "scripts/phone-smoke.mjs"
    ],
-   "limitations": "Phone bridge LAN dengan token ada; tanda tangan per-perangkat baru ditulis, belum terpasang.",
+   "limitations": "Phone bridge LAN dengan token sesi + perangkat tepercaya bertanda tangan; diuji di Electron/Chromium, belum di HP fisik. Penemuan otomatis (mDNS) belum.",
    "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -53033,17 +53033,25 @@
    "text": "Device name.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53054,17 +53062,25 @@
    "text": "Device category.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53075,17 +53091,25 @@
    "text": "Platform.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53096,17 +53120,25 @@
    "text": "Model where available.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53117,17 +53149,25 @@
    "text": "Connection status.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53138,17 +53178,25 @@
    "text": "Connection method.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53159,17 +53207,25 @@
    "text": "Last connected timestamp.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53180,17 +53236,25 @@
    "text": "Pairing date.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53201,17 +53265,25 @@
    "text": "Assigned location.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53222,17 +53294,25 @@
    "text": "Trust status.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53243,17 +53323,25 @@
    "text": "Available capabilities.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53264,17 +53352,25 @@
    "text": "Granted permissions.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53285,17 +53381,25 @@
    "text": "Active sessions.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53306,17 +53410,25 @@
    "text": "Approve.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53327,17 +53439,25 @@
    "text": "Reject.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53348,17 +53468,25 @@
    "text": "Rename.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53369,17 +53497,25 @@
    "text": "Revoke.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53390,17 +53526,25 @@
    "text": "Suspend.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53411,17 +53555,25 @@
    "text": "Remove.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53432,17 +53584,25 @@
    "text": "Rotate credentials.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53453,17 +53613,25 @@
    "text": "Terminate sessions.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53474,17 +53642,25 @@
    "text": "Modify permissions.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -53495,17 +53671,25 @@
    "text": "Review activity.",
    "category": "connect",
    "priority": "P1",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/connect/trusted-devices.ts"
+    "electron/connect/trusted-devices.ts",
+    "electron/connect/signed-http.ts",
+    "electron/connect/store.ts",
+    "src/connect-client.ts",
+    "src/TrustedDevicesPanel.tsx"
    ],
-   "tests": [],
-   "limitations": "Registri pairing ECDSA P-256 ditulis; belum ada tes, UI, dan integrasi.",
-   "blockers": "",
+   "tests": [
+    "tests/trusted-devices.test.ts",
+    "tests/connect-bridge.test.ts",
+    "scripts/connect-smoke.mjs"
+   ],
+   "limitations": "Pairing QR + tanda tangan ECDSA P-256 + cabut/tangguhkan/izin diuji di Electron/Chromium; belum di HP fisik. Pairing kode-saja (tanpa QR) belum.",
+   "blockers": "Uji HP nyata (L-06).",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {

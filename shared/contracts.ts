@@ -205,6 +205,8 @@ const voiceInputSchema = z
     })
     .strict();
 export const ipcSchemas = {
+  connectDevices:z.undefined(), connectPairStart:z.undefined(), connectPairCancel:z.undefined(),
+  connectDevice:z.object({id:z.string().min(1).max(64),op:z.enum(["rename","suspend","resume","revoke","remove","permissions"]),name:z.string().max(60).optional(),permissions:z.array(z.enum(["chat","voice","home:read","home:low","home:moderate","home:high","computer:tasks","files","memory"])).max(9).optional()}).strict(),
   homeStatus:z.undefined(), homeDisconnect:z.undefined(), homeSimulator:z.boolean(),
   homeConnect:z.object({url:z.string().trim().min(8).max(300),token:z.string().trim().min(20).max(1000)}).strict(),
   homeAct:z.object({deviceId:z.string().regex(/^(?:ha|sim):[a-z_]+\.[a-z0-9_]+$/),action:z.enum(["power_on","power_off","toggle","set_brightness","set_temperature","set_hvac_mode","set_volume","volume_step","mute","select_source","play","pause","stop","open","close","set_position","lock","unlock","start","return_home"]),params:z.record(z.string().max(30),z.union([z.number().finite(),z.string().max(60),z.boolean()])).optional()}).strict(),
