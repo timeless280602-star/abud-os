@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Suite evaluasi (D3-15): `npm run eval` menguji pemahaman perintah informal, hitungan, ketahanan injeksi, dan kejujuran klaim dengan kalimat baru. Run pertama 38/49 menemukan celah nyata (kata "kabarin/ingetin/kasih tau", "perangkat apa aja yang lagi nyala", "dijual 100rb", "50 juta jadi 100 juta", instruksi tersembunyi di komentar HTML); semua diperbaiki, kini 50/50. Laporan di `docs/final/EVALUATION_REPORT.md`.
+- Panduan pengguna dan panduan admin berbahasa Indonesia: `docs/final/USER_GUIDE.md`, `docs/final/ADMIN_GUIDE.md`.
+- Tarif listrik (Rp/kWh) di Pengaturan → Personalisasi; ABUD Home menampilkan perkiraan biaya energi. Batas harian panggilan Groq, setelahnya beralih ke Ollama.
 - Template profesional (F14): `/template` menampilkan 10 template kerja bawaan; `/template pakai <id>; field=isi` mengisi tanpa AI (field kosong ditandai), `/template simpan …` membuat file docx/xlsx/pptx/md, `/template impor|ekspor` untuk paket JSON.
 - Belajar dari demonstrasi (F09): "mulai rekam", beri perintah rumah satu per satu, lalu "simpan sebagai <nama>"; ABUD menyimpan langkah yang berhasil sebagai scene yang dijalankan dengan namanya. Membuka kunci tidak pernah direkam. Kelola di tab Home.
 - Kotak masuk terpadu (F15) dan pemantau event (F18): tab Kotak masuk berisi pengingat, hasil tugas, rutinitas rumah, aksi dari HP, temuan pemantau, dan Gmail belum dibaca. Pemantau dibuat dari kalimat biasa (folder, pintu/kunci, daya, RAM, tugas gagal) dan hanya memberi tahu. Lihat `docs/final/INBOX_AND_MONITORING.md`.

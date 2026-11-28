@@ -14,12 +14,12 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | Status | Butir |
 |---|---|
 | VERIFIED | 0 |
-| PARTIALLY VERIFIED | 255 |
-| TESTED | 1353 |
-| IMPLEMENTED | 264 |
-| IN PROGRESS | 1480 |
+| PARTIALLY VERIFIED | 279 |
+| TESTED | 1365 |
+| IMPLEMENTED | 269 |
+| IN PROGRESS | 1479 |
 | PLANNED | 20 |
-| NOT STARTED | 57 |
+| NOT STARTED | 17 |
 | BLOCKED | 17 |
 | SUPERSEDED | 0 |
 | NOT APPLICABLE | 29 |
@@ -54,7 +54,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D1 23. PHASE Q — SECURITY AND PRIVACY `D1-23-001 … D1-23-024` | 24 | security | P10 | TESTED 24 | electron/safety.ts, electron/free-policy.ts, docs/final/SECURITY_AUDIT.md | tests/safety.test.ts, tests/free-intelligence.test.ts, tests/skill-guardian.test.ts | Belum ada audit keamanan pihak ketiga. |
 | D1 24. PHASE R — PERFORMANCE AND RESOURCE OPTIMIZATION `D1-24-001 … D1-24-017` | 17 | performance | P10 | PARTIALLY VERIFIED 17 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
 | D1 25. PHASE S — OPENJARVIS PARITY AND SUPERIORITY BENCHMARK `D1-25-001 … D1-25-027` | 27 | audit | P10 | IMPLEMENTED 27 | docs/final/OPENJARVIS_PARITY_MATRIX.md | — | — |
-| D1 26. PHASE T — COMPREHENSIVE TESTING `D1-26-001 … D1-26-032` | 32 | testing | P10 | IN PROGRESS 30, BLOCKED 2 | tests/, scripts/ | vitest 314/314 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
+| D1 26. PHASE T — COMPREHENSIVE TESTING `D1-26-001 … D1-26-032` | 32 | testing | P10 | IN PROGRESS 30, BLOCKED 2 | tests/, scripts/ | vitest 429/429, npm run eval 50/50 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
 | D1 27. CHECKPOINT AND BACKUP POLICY `D1-27-001 … D1-27-025` | 25 | governance | P0 | IN PROGRESS 25 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
 | D1 28. REQUIRED DOCUMENTATION `D1-28-001 … D1-28-029` | 29 | governance | P0 | IMPLEMENTED 29 | docs/requirements/ | scripts/requirements-registry.py (regenerasi) | Status dinilai per bagian lalu dikoreksi per butir dengan kata kunci; perlu ditinjau ulang setiap checkpoint. |
 | D1 29. MASTER DEVELOPMENT ROADMAP `D1-29-001 … D1-29-082` | 82 | governance | P0 | IN PROGRESS 82 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
@@ -75,7 +75,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D2 14. PREMIUM USER EXPERIENCE `D2-14-001 … D2-14-023` | 23 | ui | P4 | TESTED 23 | src/App.tsx, src/design/, docs/final/UI_UX_REWORK.md | tests/workspace-ui.test.ts, scripts/screen-smoke.mjs | Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna. |
 | D2 15. PERFORMANCE OPTIMIZATION `D2-15-001 … D2-15-012` | 12 | performance | P10 | PARTIALLY VERIFIED 12 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
 | D2 16. PRODUCTION-GRADE ENGINEERING STANDARDS `D2-16-001 … D2-16-026` | 26 | governance | P0 | IN PROGRESS 26 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
-| D2 17. TESTING AND ACCEPTANCE CRITERIA `D2-17-001 … D2-17-058` | 58 | testing | P10 | IN PROGRESS 58 | tests/, scripts/ | vitest 314/314 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
+| D2 17. TESTING AND ACCEPTANCE CRITERIA `D2-17-001 … D2-17-058` | 58 | testing | P10 | IN PROGRESS 58 | tests/, scripts/ | vitest 429/429, npm run eval 50/50 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
 | D2 18. IMPLEMENTATION STRATEGY `D2-18-001 … D2-18-050` | 50 | governance | P0 | IN PROGRESS 50 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
 | D2 19. PROGRESS REPORTING `D2-19-001 … D2-19-007` | 7 | governance | P0 | IN PROGRESS 7 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
 | D2 20. CHECKPOINTS AND RELEASE MANAGEMENT `D2-20-001 … D2-20-007` | 7 | governance | P0 | IN PROGRESS 7 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
@@ -89,12 +89,12 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D3 7. BUSINESS AND ENTREPRENEURSHIP AGENT `D3-07-001 … D3-07-030` | 30 | professional | P7 | IN PROGRESS 29, NOT STARTED 1 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
 | D3 8. ACADEMIC AND EDUCATIONAL AGENT `D3-08-001 … D3-08-026` | 26 | professional | P7 | IN PROGRESS 26 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
 | D3 9. SCIENTIFIC RESEARCH AGENT `D3-09-001 … D3-09-048` | 48 | professional | P7 | IN PROGRESS 48 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
-| D3 10. SHARED PROFESSIONAL SKILL LIBRARY `D3-10-001 … D3-10-037` | 37 | professional | P7 | IN PROGRESS 37 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
+| D3 10. SHARED PROFESSIONAL SKILL LIBRARY `D3-10-001 … D3-10-037` | 37 | professional | P7 | IN PROGRESS 36, TESTED 1 | shared/pro/calc.ts, shared/agent-profiles.ts, electron/actions.ts | tests/pro-calc.test.ts, tests/agent-profiles.test.ts, tests/specialist-v2.test.ts | Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap. |
 | D3 11. MULTIMODAL INTELLIGENCE `D3-11-001 … D3-11-014` | 14 | multimodal | P4 | PARTIALLY VERIFIED 14 | electron/visual-intelligence.ts, electron/local-intelligence.ts | tests/visual-intelligence.test.ts, Uji di PC bara 2026-11-28: qwen2.5vl:7b membaca teks gambar uji persis (5,6 s setelah model dimuat, 84 s pemanggilan pertama) | Diuji dengan gambar uji buatan; screenshot layar nyata dengan izin belum diuji end-to-end. |
 | D3 12. ENTERPRISE SECURITY AND PRIVACY `D3-12-001 … D3-12-019` | 19 | security | P10 | TESTED 19 | electron/safety.ts, electron/free-policy.ts, docs/final/SECURITY_AUDIT.md | tests/safety.test.ts, tests/free-intelligence.test.ts, tests/skill-guardian.test.ts | Belum ada audit keamanan pihak ketiga. |
 | D3 13. PROFESSIONAL USER EXPERIENCE `D3-13-001 … D3-13-015` | 15 | ui | P4 | TESTED 15 | src/App.tsx, src/design/, docs/final/UI_UX_REWORK.md | tests/workspace-ui.test.ts, scripts/screen-smoke.mjs | Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna. |
-| D3 15. INTELLIGENCE BENCHMARK AND EVALUATION `D3-15-001 … D3-15-023` | 23 | performance | P10 | NOT STARTED 23 | — | — | Belum ada set evaluasi kualitas jawaban. |
-| D3 16. COMMERCIAL PRODUCT READINESS `D3-16-001 … D3-16-023` | 23 | commercial | P9 | NOT STARTED 23 | — | — | Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar. Butuh keputusan bisnis bara. |
+| D3 15. INTELLIGENCE BENCHMARK AND EVALUATION `D3-15-001 … D3-15-023` | 23 | performance | P10 | PARTIALLY VERIFIED 23 | bench/eval-suite.ts, docs/final/EVALUATION_REPORT.md | npm run eval 50/50, tests/eval-gaps.test.ts | Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur. |
+| D3 16. COMMERCIAL PRODUCT READINESS `D3-16-001 … D3-16-023` | 23 | commercial | P9 | TESTED 10, NOT STARTED 7, IMPLEMENTED 5, PARTIALLY VERIFIED 1 | scripts/build-windows.ps1, .github/workflows/windows.yml | CI build + SHA256 | Installer dibangun CI; pemasangan di PC Windows nyata tertunda (tes final bara). |
 | D3 17. IMPLEMENTATION PRIORITY `D3-17-001 … D3-17-014` | 14 | governance | P0 | IN PROGRESS 14 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
 | D4 (pembuka) `D4-XX-001 … D4-XX-018` | 18 | connect | P1 | IN PROGRESS 18 | — | — | — |
 | D4 1. PROJECT AUDIT AND PRESERVATION `D4-01-001 … D4-01-017` | 17 | audit | P0 | IMPLEMENTED 17 | docs/final/OPENJARVIS_SOURCE_AUDIT.md, docs/final/ARCHITECTURE.md, docs/requirements/MASTER_REQUIREMENTS.md | — | — |
@@ -119,7 +119,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 20. HOUSEHOLD USERS AND PERMISSIONS `D4-20-001 … D4-20-015` | 15 | home | P2 | TESTED 15 | shared/home/policy.ts (accessForDevice), electron/home/service.ts (setAliases, setLimits), src/HomePanel.tsx, src/TrustedDevicesPanel.tsx | tests/home.test.ts, tests/home-access.test.ts | Izin rumah per perangkat tepercaya (baca/rendah/sedang/tinggi), Local Only, batas AC/volume, dan nama lain perangkat di dashboard. Belum: profil per orang dengan identitas suara, ruangan per anggota, akses tamu sementara. |
 | D4 21. ABUD HOME HUB AND LOCAL EDGE INTELLIGENCE `D4-21-001 … D4-21-020` | 20 | home | P2 | IN PROGRESS 19, NOT STARTED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
 | D4 22. OFFLINE HOME AUTOMATION AND FAILURE RECOVERY `D4-22-001 … D4-22-015` | 15 | home | P2 | IN PROGRESS 14, BLOCKED 1 | shared/home/routines.ts | tests/home-routines.test.ts | Rutinitas berjalan lokal di PC (tanpa cloud) dan gagal dengan jujur saat gateway mati; hub terpisah/edge device belum. |
-| D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | TESTED 10, NOT STARTED 1 | shared/home/energy.ts, electron/home/home-assistant.ts, src/HomePanel.tsx | tests/home-energy.test.ts | Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum. |
+| D4 23. ENERGY INTELLIGENCE `D4-23-001 … D4-23-011` | 11 | home | P2 | TESTED 11 | shared/home/energy.ts, electron/home/home-assistant.ts, src/HomePanel.tsx | tests/home-energy.test.ts | Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum. |
 | D4 24. ABUD HOME DASHBOARD `D4-24-001 … D4-24-033` | 33 | home | P2 | TESTED 33 | src/HomePanel.tsx | tests/home.test.ts | Tab Home dengan kartu per ruangan; screenshot QA belum. |
 | D4 25. WHOLE-HOME VOICE ASSISTANT `D4-25-001 … D4-25-022` | 22 | home | P2 | IN PROGRESS 21, NOT STARTED 1 | electron/home/service.ts, electron/main.ts | tests/home.test.ts | Ada event wake dari ponsel; detektor wake word lokal belum ada. |
 | D4 26. REMOTE COMPUTER CONTROL `D4-26-001 … D4-26-014` | 14 | computer | P3 | IN PROGRESS 14 | electron/connect/pc-control.ts, electron/main.ts (pcControl, syncWrite), src/phone.ts | tests/pc-control.test.ts, tests/connect-sync.test.ts, scripts/connect-smoke.mjs | Ada: status PC (ketersediaan), progres tugas, batal/jeda tugas, Emergency Stop jarak jauh, kunci layar, volume/media, ambil file bersama (izin File). Belum: pilih di antara beberapa PC, buka aplikasi, otomasi browser, coding/build, screenshot dan streaming layar. Terminal bebas sengaja tidak disediakan. Kunci layar/volume belum diuji di Windows/macOS nyata. Screenshot/streaming layar jarak jauh butuh keputusan privasi bara. |
@@ -132,7 +132,7 @@ Dibuat 2026-11-28 dari teks asli lima direktif (D1 Ultimate Master, D2 Principal
 | D4 33. PHYSICAL ACTION SAFETY ENGINE `D4-33-001 … D4-33-020` | 20 | home | P2 | TESTED 20 | shared/home/, electron/home/, src/HomePanel.tsx | tests/home.test.ts, tests/home-assistant.test.ts | Diuji dengan simulator berlabel dan fixture HA; belum ada perangkat rumah nyata. Butuh Home Assistant/perangkat bara (B-04). |
 | D4 34. INFRASTRUCTURE AND DEPLOYMENT ARCHITECTURE `D4-34-001 … D4-34-020` | 20 | connect | P1 | PLANNED 20 | docs/final/REMOTE_CONNECT_DESIGN.md | — | Butuh relay/VPS dan domain yang disetujui (C-03); tidak boleh deploy produksi tanpa izin. |
 | D4 35. IMPLEMENTATION ROADMAP `D4-35-001 … D4-35-097` | 97 | governance | P0 | IN PROGRESS 97 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
-| D4 36. MANDATORY ACCEPTANCE TESTS `D4-36-001 … D4-36-057` | 57 | testing | P10 | IN PROGRESS 57 | tests/, scripts/ | vitest 314/314 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
+| D4 36. MANDATORY ACCEPTANCE TESTS `D4-36-001 … D4-36-057` | 57 | testing | P10 | IN PROGRESS 57 | tests/, scripts/ | vitest 429/429, npm run eval 50/50 | Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum. Butuh perangkat nyata. |
 | D4 37. PERFORMANCE BENCHMARKS `D4-37-001 … D4-37-021` | 21 | performance | P10 | PARTIALLY VERIFIED 21 | docs/final/BENCHMARK_REPORT.md, docs/final/PERFORMANCE_REPORT.md, electron/resource.ts | tests/resource.test.ts | Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur. |
 | D4 38. PREMIUM PRODUCT EXPERIENCE `D4-38-001 … D4-38-023` | 23 | ui | P4 | TESTED 23 | src/App.tsx, src/design/, docs/final/UI_UX_REWORK.md | tests/workspace-ui.test.ts, scripts/screen-smoke.mjs | Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna. |
 | D4 39. PROJECT TRACKING AND CHECKPOINTS `D4-39-001 … D4-39-026` | 26 | governance | P0 | IN PROGRESS 26 | docs/requirements/EXECUTION_STATE.json, docs/requirements/AUTHORIZATION_REGISTRY.md | — | Aturan proses; dipatuhi terus-menerus, bukan fitur sekali jadi. |
@@ -2304,7 +2304,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D3-10-024 | IN PROGRESS | Workflow automation. |
 | D3-10-025 | IN PROGRESS | Notifications. |
 | D3-10-026 | IN PROGRESS | Integrations. |
-| D3-10-027 | IN PROGRESS | Diagnostics. |
+| D3-10-027 | TESTED | Diagnostics. |
 | D3-10-028 | IN PROGRESS | Accessibility support. |
 | D3-10-029 | IN PROGRESS | Implemented capabilities. |
 | D3-10-030 | IN PROGRESS | Available integrations. |
@@ -2383,57 +2383,57 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D3-15-001 | NOT STARTED | Indonesian natural-language understanding. |
-| D3-15-002 | NOT STARTED | Informal and ambiguous instructions. |
-| D3-15-003 | NOT STARTED | Multi-turn context. |
-| D3-15-004 | NOT STARTED | Contextual references. |
-| D3-15-005 | NOT STARTED | Logical reasoning. |
-| D3-15-006 | NOT STARTED | Mathematical accuracy. |
-| D3-15-007 | NOT STARTED | Tool selection accuracy. |
-| D3-15-008 | NOT STARTED | Tool execution success. |
-| D3-15-009 | NOT STARTED | Complex workflow completion. |
-| D3-15-010 | NOT STARTED | Long-term memory retrieval. |
-| D3-15-011 | NOT STARTED | Memory correction. |
-| D3-15-012 | NOT STARTED | Memory isolation. |
-| D3-15-013 | NOT STARTED | Research citation validity. |
-| D3-15-014 | NOT STARTED | Document generation quality. |
-| D3-15-015 | NOT STARTED | Spreadsheet accuracy. |
-| D3-15-016 | NOT STARTED | Voice interruption latency. |
-| D3-15-017 | NOT STARTED | False interruption rate. |
-| D3-15-018 | NOT STARTED | Error recovery. |
-| D3-15-019 | NOT STARTED | Security and prompt injection resistance. |
-| D3-15-020 | NOT STARTED | Professional workflow accuracy. |
-| D3-15-021 | NOT STARTED | Response latency. |
-| D3-15-022 | NOT STARTED | Resource consumption. |
-| D3-15-023 | NOT STARTED | Model cost per successful task. |
+| D3-15-001 | PARTIALLY VERIFIED | Indonesian natural-language understanding. |
+| D3-15-002 | PARTIALLY VERIFIED | Informal and ambiguous instructions. |
+| D3-15-003 | PARTIALLY VERIFIED | Multi-turn context. |
+| D3-15-004 | PARTIALLY VERIFIED | Contextual references. |
+| D3-15-005 | PARTIALLY VERIFIED | Logical reasoning. |
+| D3-15-006 | PARTIALLY VERIFIED | Mathematical accuracy. |
+| D3-15-007 | PARTIALLY VERIFIED | Tool selection accuracy. |
+| D3-15-008 | PARTIALLY VERIFIED | Tool execution success. |
+| D3-15-009 | PARTIALLY VERIFIED | Complex workflow completion. |
+| D3-15-010 | PARTIALLY VERIFIED | Long-term memory retrieval. |
+| D3-15-011 | PARTIALLY VERIFIED | Memory correction. |
+| D3-15-012 | PARTIALLY VERIFIED | Memory isolation. |
+| D3-15-013 | PARTIALLY VERIFIED | Research citation validity. |
+| D3-15-014 | PARTIALLY VERIFIED | Document generation quality. |
+| D3-15-015 | PARTIALLY VERIFIED | Spreadsheet accuracy. |
+| D3-15-016 | PARTIALLY VERIFIED | Voice interruption latency. |
+| D3-15-017 | PARTIALLY VERIFIED | False interruption rate. |
+| D3-15-018 | PARTIALLY VERIFIED | Error recovery. |
+| D3-15-019 | PARTIALLY VERIFIED | Security and prompt injection resistance. |
+| D3-15-020 | PARTIALLY VERIFIED | Professional workflow accuracy. |
+| D3-15-021 | PARTIALLY VERIFIED | Response latency. |
+| D3-15-022 | PARTIALLY VERIFIED | Resource consumption. |
+| D3-15-023 | PARTIALLY VERIFIED | Model cost per successful task. |
 
 ### D3 — 16. COMMERCIAL PRODUCT READINESS
 
 | ID | Status | Kebutuhan |
 |---|---|---|
-| D3-16-001 | NOT STARTED | Reliable Windows installation. |
-| D3-16-002 | NOT STARTED | Simple onboarding. |
-| D3-16-003 | NOT STARTED | Provider configuration. |
-| D3-16-004 | NOT STARTED | Optional local inference. |
+| D3-16-001 | PARTIALLY VERIFIED | Reliable Windows installation. |
+| D3-16-002 | IMPLEMENTED | Simple onboarding. |
+| D3-16-003 | TESTED | Provider configuration. |
+| D3-16-004 | TESTED | Optional local inference. |
 | D3-16-005 | NOT STARTED | User profiles. |
 | D3-16-006 | NOT STARTED | Organization accounts. |
 | D3-16-007 | NOT STARTED | Workspace isolation. |
 | D3-16-008 | NOT STARTED | License and entitlement management where required. |
-| D3-16-009 | NOT STARTED | Configurable usage limits. |
-| D3-16-010 | NOT STARTED | Cost visibility. |
-| D3-16-011 | NOT STARTED | User documentation. |
-| D3-16-012 | NOT STARTED | Administrator documentation. |
-| D3-16-013 | NOT STARTED | Diagnostics. |
-| D3-16-014 | NOT STARTED | Recovery. |
+| D3-16-009 | TESTED | Configurable usage limits. |
+| D3-16-010 | TESTED | Cost visibility. |
+| D3-16-011 | IMPLEMENTED | User documentation. |
+| D3-16-012 | IMPLEMENTED | Administrator documentation. |
+| D3-16-013 | TESTED | Diagnostics. |
+| D3-16-014 | IMPLEMENTED | Recovery. |
 | D3-16-015 | NOT STARTED | Updates. |
-| D3-16-016 | NOT STARTED | Backward-compatible migrations. |
+| D3-16-016 | IMPLEMENTED | Backward-compatible migrations. |
 | D3-16-017 | NOT STARTED | Release management. |
 | D3-16-018 | NOT STARTED | Support workflows. |
-| D3-16-019 | NOT STARTED | Original profile. |
-| D3-16-020 | NOT STARTED | Drama 3 default voice. |
-| D3-16-021 | NOT STARTED | No automatic top-up. |
-| D3-16-022 | NOT STARTED | Groq-based conversations must not unnecessarily require Ollama. |
-| D3-16-023 | NOT STARTED | Existing working features must remain functional. |
+| D3-16-019 | TESTED | Original profile. |
+| D3-16-020 | TESTED | Drama 3 default voice. |
+| D3-16-021 | TESTED | No automatic top-up. |
+| D3-16-022 | TESTED | Groq-based conversations must not unnecessarily require Ollama. |
+| D3-16-023 | TESTED | Existing working features must remain functional. |
 
 ### D3 — 17. IMPLEMENTATION PRIORITY
 
@@ -3085,7 +3085,7 @@ Teks lengkap dan field lain (dependensi, kriteria penerimaan, langkah berikut) a
 | D4-23-004 | TESTED | Room-level summaries. |
 | D4-23-005 | TESTED | Daily and monthly usage. |
 | D4-23-006 | TESTED | Estimated electricity costs. |
-| D4-23-007 | NOT STARTED | User-configured tariff settings. |
+| D4-23-007 | TESTED | User-configured tariff settings. |
 | D4-23-008 | TESTED | Standby consumption analysis. |
 | D4-23-009 | TESTED | Unusual consumption alerts. |
 | D4-23-010 | TESTED | Energy-saving recommendations. |

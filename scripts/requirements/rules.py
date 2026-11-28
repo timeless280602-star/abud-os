@@ -22,9 +22,10 @@ R=[
  (r'3D AI CORE', dict(cat='ui',pri='P4',status='TESTED',files=['src/core3d/','docs/final/THREE_D_CORE_ARCHITECTURE.md'],tests=['tests/core3d.test.ts','tests/gpu-recovery.test.ts'],lim='Avatar pria arah desain; FPS di GPU nyata belum dibenchmark.')),
  (r'CROSS-PLATFORM|INSTALLER', dict(cat='release',pri='P10',status='PARTIALLY VERIFIED',files=['scripts/build-windows.ps1','scripts/build.mjs','docs/final/CROSS_PLATFORM_STATUS.md'],tests=['tests/release-audit.test.ts'],lim='Portable Windows berjalan di PC bara; NSIS dan macOS belum diverifikasi.',blk='Tidak ada Mac.')),
  (r'SECURITY AND PRIVACY|SECURITY, PRIVACY|ENTERPRISE SECURITY|^Security$', dict(cat='security',pri='P10',status='TESTED',files=['electron/safety.ts','electron/free-policy.ts','docs/final/SECURITY_AUDIT.md'],tests=['tests/safety.test.ts','tests/free-intelligence.test.ts','tests/skill-guardian.test.ts'],lim='Belum ada audit keamanan pihak ketiga.')),
+ (r'INTELLIGENCE BENCHMARK|EVALUATION SUITE|EVALUATION AND BENCHMARK', dict(cat='performance',pri='P10',status='PARTIALLY VERIFIED',files=['bench/eval-suite.ts','docs/final/EVALUATION_REPORT.md'],tests=['npm run eval 50/50','tests/eval-gaps.test.ts'],lim='Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.')),
  (r'PERFORMANCE|BENCHMARK', dict(cat='performance',pri='P10',status='PARTIALLY VERIFIED',files=['docs/final/BENCHMARK_REPORT.md','docs/final/PERFORMANCE_REPORT.md','electron/resource.ts'],tests=['tests/resource.test.ts'],lim='Benchmark konteks otomatis; angka hardware nyata (latensi suara, FPS, RAM) sebagian besar belum diukur.')),
  (r'OPENJARVIS PARITY', dict(cat='audit',pri='P10',status='IMPLEMENTED',files=['docs/final/OPENJARVIS_PARITY_MATRIX.md'],tests=[])),
- (r'COMPREHENSIVE TESTING|TESTING AND ACCEPTANCE|MANDATORY ACCEPTANCE', dict(cat='testing',pri='P10',status='IN PROGRESS',files=['tests/','scripts/'],tests=['vitest 314/314'],lim='Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.',blk='Butuh perangkat nyata.')),
+ (r'COMPREHENSIVE TESTING|TESTING AND ACCEPTANCE|MANDATORY ACCEPTANCE', dict(cat='testing',pri='P10',status='IN PROGRESS',files=['tests/','scripts/'],tests=['vitest 429/429','npm run eval 50/50'],lim='Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.',blk='Butuh perangkat nyata.')),
  (r'MODEL ROUTING', dict(cat='routing',pri='P4',status='TESTED',files=['electron/core/model-router.ts','electron/provider-router.ts','electron/smart-router.ts','electron/groq-hybrid.ts'],tests=['tests/provider-router.test.ts','tests/smart-router.test.ts','tests/groq-hybrid.test.ts'])),
  (r'PROFESSIONAL WORKSPACE|OFFICE AND CORPORATE|BUSINESS AND|ACADEMIC|SCIENTIFIC RESEARCH|SHARED PROFESSIONAL|Professional Workflows|Professional Intelligence', dict(cat='professional',pri='P7',status='IN PROGRESS',files=['shared/pro/calc.ts','shared/agent-profiles.ts','electron/actions.ts'],tests=['tests/pro-calc.test.ts','tests/agent-profiles.test.ts','tests/specialist-v2.test.ts'],lim='Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap.')),
  (r'MEDICAL', dict(cat='professional',pri='P7',status='IN PROGRESS',files=['shared/pro/calc.ts'],tests=['tests/pro-calc.test.ts'],lim='Hanya kalkulator referensi (BMI, eGFR) dengan peringatan; bukan alat klinis tervalidasi, tidak ada data pasien ke penyedia eksternal.')),
@@ -50,7 +51,6 @@ R=[
  (r'26 APPROVED FEATURES|ALL 26', dict(cat='feature26',pri='P8',status='IN PROGRESS',files=['docs/requirements/FEATURE_COVERAGE_MATRIX.md'],tests=[])),
  (r'PROFESSIONAL INTELLIGENCE PRESERVATION', dict(cat='professional',pri='P7',status='IN PROGRESS',files=['shared/pro/calc.ts','shared/agent-profiles.ts'],tests=['tests/pro-calc.test.ts'])),
  (r'ADVANCED MEMORY AND ADAPTIVE', dict(cat='memory',pri='P6',status='TESTED',files=['electron/personal-memory.ts','electron/learning-feedback.ts'],tests=['tests/personal-memory.test.ts'])),
- (r'INTELLIGENCE BENCHMARK', dict(cat='performance',pri='P10',status='NOT STARTED',files=[],tests=[],lim='Belum ada set evaluasi kualitas jawaban.')),
  (r'PRESERVE EXISTING ABUD REQUIREMENTS', dict(cat='identity',pri='P0',status='TESTED',files=[],tests=['tests/free-voice.test.ts'])),
  (r'^$', dict(cat='connect',pri='P1',status='IN PROGRESS',files=[],tests=[])),
 ]
@@ -61,9 +61,29 @@ O=[
  (r'(?i)(?<!non-)wake[- ]?word', dict(status='NOT STARTED',lim='Ada event wake dari ponsel; detektor wake word lokal belum ada.')),
  (r'(?i)\bvps\b|domain|relay|tunnel|turn server|stun', dict(status='BLOCKED',blk='Butuh VPS/domain dan izin infrastruktur (C-02/C-03).')),
  (r'(?i)real (device|hardware)|perangkat nyata|physical device', dict(status='BLOCKED',blk='Butuh perangkat nyata.')),
- (r'(?i)tarif listrik|tariff', dict(status='NOT STARTED')),
+ (r'(?i)tarif listrik|tariff', dict(status='TESTED',files=['shared/home/energy.ts','src/HomePanel.tsx','src/App.tsx (TARIF LISTRIK)'],tests=['tests/tariff-limit.test.ts','scripts/home-pin-smoke'],lim='Perkiraan biaya dari daya perangkat, bukan tagihan PLN; belum diuji dengan meteran nyata.')),
  (r'(?i)billing|subscription|pricing|license key|licensing', dict(status='NOT STARTED')),
  (r'(?i)\bnsis\b|setup\.exe', dict(status='BLOCKED',blk='NSIS belum dibangun/diuji di Windows nyata.')),
+]
+# Exact D3-16 bullets (commercial section) whose work exists; the rest of that section stays NOT STARTED.
+def _t(status, files, tests, lim=''): return dict(status=status, files=files, tests=tests, lim=lim, blk='')
+O += [
+ (r'^Provider configuration\.$', _t('TESTED', ['src/App.tsx (AI & Model)','electron/provider-router.ts'], ['tests/groq-hybrid.test.ts'])),
+ (r'^Optional local inference\.$', _t('TESTED', ['electron/providers.ts (Ollama)','electron/local-intelligence.ts'], ['tests/provider-router.test.ts','tests/model-recovery.test.ts'])),
+ (r'^Configurable usage limits\.$', _t('TESTED', ['electron/groq-hybrid.ts (dailyLimit)','src/App.tsx (batas harian)'], ['tests/tariff-limit.test.ts'], 'Batas harian panggilan Groq; belum diuji dengan kuota akun nyata.')),
+ (r'^Cost visibility\.$', _t('TESTED', ['shared/usage.ts','src/UsagePanel.tsx'], ['tests/usage.test.ts','scripts/intelligence-smoke'], 'Biaya selalu Rp0 (hanya tingkat gratis/lokal); token Groq nyata belum dicocokkan dengan dasbor Groq.')),
+ (r'^User documentation\.$', _t('IMPLEMENTED', ['docs/final/USER_GUIDE.md'], [], 'Belum ditinjau pengguna.')),
+ (r'^Administrator documentation\.$', _t('IMPLEMENTED', ['docs/final/ADMIN_GUIDE.md'], [], 'Belum ditinjau pengguna.')),
+ (r'^Diagnostics\.$', _t('TESTED', ['src/App.tsx (System Diagnostics)','shared/mission.ts','src/MissionPanel.tsx'], ['tests/mission.test.ts'])),
+ (r'^Recovery\.$', _t('IMPLEMENTED', ['docs/final/ROLLBACK_GUIDE.md','docs/final/ADMIN_GUIDE.md','electron/undo.ts'], ['tests/undo.test.ts'], 'Pemulihan dari cadangan folder data; belum diuji di PC pengguna.')),
+ (r'^Backward-compatible migrations\.$', _t('IMPLEMENTED', ['docs/final/MIGRATION_GUIDE.md','shared/studio.ts (sanitize*)'], ['tests/studio.test.ts','tests/usage.test.ts'], 'Data lama dibaca lewat sanitasi; migrasi dari build lama di PC nyata belum diuji.')),
+ (r'^Original profile\.$', _t('TESTED', ['electron/store.ts'], ['tests/free-voice.test.ts'])),
+ (r'^Drama 3 default voice\.$', _t('TESTED', ['electron/free-voice.ts','electron/store.ts'], ['tests/free-voice.test.ts'])),
+ (r'^No automatic top-up\.$', _t('TESTED', ['electron/free-policy.ts','shared/usage.ts'], ['tests/usage.test.ts'], 'Tidak ada jalur pembayaran di kode.')),
+ (r'^Groq-based conversations must not unnecessarily require Ollama\.$', _t('TESTED', ['electron/main.ts (provider fallback)','electron/groq-hybrid.ts'], ['tests/groq-hybrid.test.ts'])),
+ (r'^Existing working features must remain functional\.$', _t('TESTED', ['tests/'], ['vitest 429/429','npm run eval 50/50'], 'Smoke lama yang usang dicatat di TEST_REPORT; uji akhir di PC bara tertunda.')),
+ (r'^Reliable Windows installation\.$', _t('PARTIALLY VERIFIED', ['scripts/build-windows.ps1','.github/workflows/windows.yml'], ['CI build + SHA256'], 'Installer dibangun CI; pemasangan di PC Windows nyata tertunda (tes final bara).')),
+ (r'^Simple onboarding\.$', _t('IMPLEMENTED', ['src/App.tsx (setup readiness)','docs/final/USER_GUIDE.md'], [], 'Alur pertama kali belum diuji pengguna.')),
 ]
 # Specific sections must win over generic keywords: move them to the front.
 _first=['PROFESSIONAL INTELLIGENCE PRESERVATION','HOME SECURITY','WHOLE-HOME VOICE','HOUSEHOLD MEMORY','ADVANCED MEMORY AND ADAPTIVE','SHARED PROFESSIONAL','REMOTE COMPUTER CONTROL','OPENJARVIS PARITY','INTELLIGENCE BENCHMARK','SECURITY THREAT MODEL','26 APPROVED','PRESERVE EXISTING ABUD REQUIREMENTS']

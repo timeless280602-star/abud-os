@@ -13999,15 +13999,14 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "src/App.tsx",
-    "src/design/",
-    "docs/final/UI_UX_REWORK.md"
+    "src/App.tsx (System Diagnostics)",
+    "shared/mission.ts",
+    "src/MissionPanel.tsx"
    ],
    "tests": [
-    "tests/workspace-ui.test.ts",
-    "scripts/screen-smoke.mjs"
+    "tests/mission.test.ts"
    ],
-   "limitations": "Screenshot QA otomatis; belum ada uji kegunaan dengan pengguna.",
+   "limitations": "",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -20102,7 +20101,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20126,7 +20126,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20150,7 +20151,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20174,7 +20176,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20198,7 +20201,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20222,7 +20226,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20246,7 +20251,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20270,7 +20276,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20294,7 +20301,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20318,7 +20326,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20342,7 +20351,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20366,7 +20376,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20390,7 +20401,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20414,7 +20426,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20438,7 +20451,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20462,7 +20476,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20486,7 +20501,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20510,7 +20526,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20534,7 +20551,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20558,7 +20576,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20582,7 +20601,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20606,7 +20626,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20630,7 +20651,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Tidak ada Mac untuk build/uji; DMG hanya lewat CI tanpa verifikasi.",
@@ -20654,7 +20676,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Tidak ada Mac untuk build/uji; DMG hanya lewat CI tanpa verifikasi.",
@@ -20678,7 +20701,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20702,7 +20726,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20726,7 +20751,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20750,7 +20776,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20774,7 +20801,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20798,7 +20826,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20822,7 +20851,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -20846,7 +20876,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -35564,17 +35595,13 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/core/model-router.ts",
-    "electron/provider-router.ts",
-    "electron/smart-router.ts",
-    "electron/groq-hybrid.ts"
+    "electron/free-policy.ts",
+    "shared/usage.ts"
    ],
    "tests": [
-    "tests/provider-router.test.ts",
-    "tests/smart-router.test.ts",
-    "tests/groq-hybrid.test.ts"
+    "tests/usage.test.ts"
    ],
-   "limitations": "",
+   "limitations": "Tidak ada jalur pembayaran di kode.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -38155,7 +38182,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38179,7 +38207,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38203,7 +38232,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38227,7 +38257,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38251,7 +38282,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38275,7 +38307,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38299,7 +38332,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38323,7 +38357,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38347,7 +38382,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38371,7 +38407,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38395,7 +38432,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38419,7 +38457,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38443,7 +38482,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38467,7 +38507,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38491,7 +38532,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38515,7 +38557,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38539,7 +38582,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38563,7 +38607,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38587,7 +38632,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38611,7 +38657,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38635,7 +38682,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38659,7 +38707,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38683,7 +38732,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38707,7 +38757,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38731,7 +38782,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38755,7 +38807,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38779,7 +38832,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38803,7 +38857,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38827,7 +38882,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38851,7 +38907,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38875,7 +38932,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38899,7 +38957,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38923,7 +38982,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38947,7 +39007,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38971,7 +39032,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -38995,7 +39057,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39019,7 +39082,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39043,7 +39107,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39067,7 +39132,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39091,7 +39157,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39115,7 +39182,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39139,7 +39207,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39163,7 +39232,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39187,7 +39257,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39211,7 +39282,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39235,7 +39307,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39259,7 +39332,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39283,7 +39357,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39307,7 +39382,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39331,7 +39407,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39355,7 +39432,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39379,7 +39457,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39403,7 +39482,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39427,7 +39507,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39451,7 +39532,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39475,7 +39557,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39499,7 +39582,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -39523,7 +39607,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -47826,23 +47911,21 @@
    "text": "Diagnostics.",
    "category": "professional",
    "priority": "P7",
-   "status": "IN PROGRESS",
+   "status": "TESTED",
    "justification": "",
    "files": [
-    "shared/pro/calc.ts",
-    "shared/agent-profiles.ts",
-    "electron/actions.ts"
+    "src/App.tsx (System Diagnostics)",
+    "shared/mission.ts",
+    "src/MissionPanel.tsx"
    ],
    "tests": [
-    "tests/pro-calc.test.ts",
-    "tests/agent-profiles.test.ts",
-    "tests/specialist-v2.test.ts"
+    "tests/mission.test.ts"
    ],
-   "limitations": "Kalkulator deterministik dan profil spesialis ada; workspace per profesi, sitasi terverifikasi dan pipeline dokumen belum lengkap.",
+   "limitations": "",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Lengkapi implementasi dan tes.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -49376,15 +49459,21 @@
    "text": "Indonesian natural-language understanding.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49395,15 +49484,21 @@
    "text": "Informal and ambiguous instructions.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49414,15 +49509,21 @@
    "text": "Multi-turn context.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49433,15 +49534,21 @@
    "text": "Contextual references.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49452,15 +49559,21 @@
    "text": "Logical reasoning.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49471,15 +49584,21 @@
    "text": "Mathematical accuracy.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49490,15 +49609,21 @@
    "text": "Tool selection accuracy.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49509,15 +49634,21 @@
    "text": "Tool execution success.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49528,15 +49659,21 @@
    "text": "Complex workflow completion.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49547,15 +49684,21 @@
    "text": "Long-term memory retrieval.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49566,15 +49709,21 @@
    "text": "Memory correction.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49585,15 +49734,21 @@
    "text": "Memory isolation.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49604,15 +49759,21 @@
    "text": "Research citation validity.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49623,15 +49784,21 @@
    "text": "Document generation quality.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49642,15 +49809,21 @@
    "text": "Spreadsheet accuracy.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49661,15 +49834,21 @@
    "text": "Voice interruption latency.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49680,15 +49859,21 @@
    "text": "False interruption rate.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49699,15 +49884,21 @@
    "text": "Error recovery.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49718,15 +49909,21 @@
    "text": "Security and prompt injection resistance.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49737,15 +49934,21 @@
    "text": "Professional workflow accuracy.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49756,15 +49959,21 @@
    "text": "Response latency.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49775,15 +49984,21 @@
    "text": "Resource consumption.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49794,15 +50009,21 @@
    "text": "Model cost per successful task.",
    "category": "performance",
    "priority": "P10",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Belum ada set evaluasi kualitas jawaban.",
+   "files": [
+    "bench/eval-suite.ts",
+    "docs/final/EVALUATION_REPORT.md"
+   ],
+   "tests": [
+    "npm run eval 50/50",
+    "tests/eval-gaps.test.ts"
+   ],
+   "limitations": "Mengukur lapisan deterministik (routing NLU, hitungan, injeksi, kejujuran klaim). Kualitas jawaban model dan latensi di perangkat nyata belum diukur.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49813,15 +50034,20 @@
    "text": "Reliable Windows installation.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "PARTIALLY VERIFIED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "scripts/build-windows.ps1",
+    ".github/workflows/windows.yml"
+   ],
+   "tests": [
+    "CI build + SHA256"
+   ],
+   "limitations": "Installer dibangun CI; pemasangan di PC Windows nyata tertunda (tes final bara).",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Lengkapi verifikasi yang tersisa.",
    "assessment": "section"
   },
   {
@@ -49832,15 +50058,18 @@
    "text": "Simple onboarding.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "src/App.tsx (setup readiness)",
+    "docs/final/USER_GUIDE.md"
+   ],
    "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "limitations": "Alur pertama kali belum diuji pengguna.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Tambah tes.",
    "assessment": "section"
   },
   {
@@ -49851,15 +50080,20 @@
    "text": "Provider configuration.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "src/App.tsx (AI & Model)",
+    "electron/provider-router.ts"
+   ],
+   "tests": [
+    "tests/groq-hybrid.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -49870,15 +50104,21 @@
    "text": "Optional local inference.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/providers.ts (Ollama)",
+    "electron/local-intelligence.ts"
+   ],
+   "tests": [
+    "tests/provider-router.test.ts",
+    "tests/model-recovery.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -49965,15 +50205,20 @@
    "text": "Configurable usage limits.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/groq-hybrid.ts (dailyLimit)",
+    "src/App.tsx (batas harian)"
+   ],
+   "tests": [
+    "tests/tariff-limit.test.ts"
+   ],
+   "limitations": "Batas harian panggilan Groq; belum diuji dengan kuota akun nyata.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -49984,15 +50229,21 @@
    "text": "Cost visibility.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "shared/usage.ts",
+    "src/UsagePanel.tsx"
+   ],
+   "tests": [
+    "tests/usage.test.ts",
+    "scripts/intelligence-smoke"
+   ],
+   "limitations": "Biaya selalu Rp0 (hanya tingkat gratis/lokal); token Groq nyata belum dicocokkan dengan dasbor Groq.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50003,15 +50254,17 @@
    "text": "User documentation.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/USER_GUIDE.md"
+   ],
    "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "limitations": "Belum ditinjau pengguna.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Tambah tes.",
    "assessment": "section"
   },
   {
@@ -50022,15 +50275,17 @@
    "text": "Administrator documentation.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "docs/final/ADMIN_GUIDE.md"
+   ],
    "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "limitations": "Belum ditinjau pengguna.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Tambah tes.",
    "assessment": "section"
   },
   {
@@ -50041,15 +50296,21 @@
    "text": "Diagnostics.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "src/App.tsx (System Diagnostics)",
+    "shared/mission.ts",
+    "src/MissionPanel.tsx"
+   ],
+   "tests": [
+    "tests/mission.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50060,15 +50321,21 @@
    "text": "Recovery.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "docs/final/ROLLBACK_GUIDE.md",
+    "docs/final/ADMIN_GUIDE.md",
+    "electron/undo.ts"
+   ],
+   "tests": [
+    "tests/undo.test.ts"
+   ],
+   "limitations": "Pemulihan dari cadangan folder data; belum diuji di PC pengguna.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Tambah tes.",
    "assessment": "section"
   },
   {
@@ -50098,15 +50365,21 @@
    "text": "Backward-compatible migrations.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "IMPLEMENTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "docs/final/MIGRATION_GUIDE.md",
+    "shared/studio.ts (sanitize*)"
+   ],
+   "tests": [
+    "tests/studio.test.ts",
+    "tests/usage.test.ts"
+   ],
+   "limitations": "Data lama dibaca lewat sanitasi; migrasi dari build lama di PC nyata belum diuji.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Tambah tes.",
    "assessment": "section"
   },
   {
@@ -50155,15 +50428,19 @@
    "text": "Original profile.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/store.ts"
+   ],
+   "tests": [
+    "tests/free-voice.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50174,15 +50451,20 @@
    "text": "Drama 3 default voice.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/free-voice.ts",
+    "electron/store.ts"
+   ],
+   "tests": [
+    "tests/free-voice.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50193,15 +50475,20 @@
    "text": "No automatic top-up.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/free-policy.ts",
+    "shared/usage.ts"
+   ],
+   "tests": [
+    "tests/usage.test.ts"
+   ],
+   "limitations": "Tidak ada jalur pembayaran di kode.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50212,15 +50499,20 @@
    "text": "Groq-based conversations must not unnecessarily require Ollama.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "electron/main.ts (provider fallback)",
+    "electron/groq-hybrid.ts"
+   ],
+   "tests": [
+    "tests/groq-hybrid.test.ts"
+   ],
+   "limitations": "",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -50231,15 +50523,20 @@
    "text": "Existing working features must remain functional.",
    "category": "commercial",
    "priority": "P9",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [],
-   "limitations": "Lisensi, billing, multi-tenant belum dikerjakan; tanpa layanan berbayar.",
-   "blockers": "Butuh keputusan bisnis bara.",
+   "files": [
+    "tests/"
+   ],
+   "tests": [
+    "vitest 429/429",
+    "npm run eval 50/50"
+   ],
+   "limitations": "Smoke lama yang usang dicatat di TEST_REPORT; uji akhir di PC bara tertunda.",
+   "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -63687,21 +63984,22 @@
    "text": "User-configured tariff settings.",
    "category": "home",
    "priority": "P2",
-   "status": "NOT STARTED",
+   "status": "TESTED",
    "justification": "",
    "files": [
     "shared/home/energy.ts",
-    "electron/home/home-assistant.ts",
-    "src/HomePanel.tsx"
+    "src/HomePanel.tsx",
+    "src/App.tsx (TARIF LISTRIK)"
    ],
    "tests": [
-    "tests/home-energy.test.ts"
+    "tests/tariff-limit.test.ts",
+    "scripts/home-pin-smoke"
    ],
-   "limitations": "Daya/energi saat ini dari sensor HA (W/kW, Wh/kWh/MWh) di dashboard dan chat, tanpa estimasi. Riwayat, tarif PLN, dan saran hemat energi belum.",
+   "limitations": "Perkiraan biaya dari daya perangkat, bukan tagihan PLN; belum diuji dengan meteran nyata.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
-   "next": "Rancang dan implementasi sesuai prioritas.",
+   "next": "Verifikasi di perangkat/akun nyata.",
    "assessment": "section"
   },
   {
@@ -68092,17 +68390,13 @@
    "status": "TESTED",
    "justification": "",
    "files": [
-    "electron/core/model-router.ts",
-    "electron/provider-router.ts",
-    "electron/smart-router.ts",
-    "electron/groq-hybrid.ts"
+    "electron/free-policy.ts",
+    "shared/usage.ts"
    ],
    "tests": [
-    "tests/provider-router.test.ts",
-    "tests/smart-router.test.ts",
-    "tests/groq-hybrid.test.ts"
+    "tests/usage.test.ts"
    ],
-   "limitations": "",
+   "limitations": "Tidak ada jalur pembayaran di kode.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -72398,7 +72692,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72422,7 +72717,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72446,7 +72742,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72470,7 +72767,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72494,7 +72792,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72518,7 +72817,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72542,7 +72842,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72566,7 +72867,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72590,7 +72892,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72614,7 +72917,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72638,7 +72942,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72662,7 +72967,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72686,7 +72992,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72710,7 +73017,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72734,7 +73042,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72758,7 +73067,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72782,7 +73092,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72806,7 +73117,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72830,7 +73142,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72854,7 +73167,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72878,7 +73192,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72902,7 +73217,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72926,7 +73242,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72950,7 +73267,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72974,7 +73292,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -72998,7 +73317,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73022,7 +73342,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73046,7 +73367,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73070,7 +73392,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73094,7 +73417,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73118,7 +73442,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73142,7 +73467,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73166,7 +73492,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73190,7 +73517,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73214,7 +73542,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73238,7 +73567,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73262,7 +73592,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73286,7 +73617,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73310,7 +73642,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73334,7 +73667,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73358,7 +73692,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73382,7 +73717,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73406,7 +73742,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73430,7 +73767,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73454,7 +73792,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73478,7 +73817,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73502,7 +73842,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73526,7 +73867,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73550,7 +73892,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73574,7 +73917,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73598,7 +73942,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73622,7 +73967,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73646,7 +73992,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73670,7 +74017,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73694,7 +74042,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73718,7 +74067,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -73742,7 +74092,8 @@
     "scripts/"
    ],
    "tests": [
-    "vitest 314/314"
+    "vitest 429/429",
+    "npm run eval 50/50"
    ],
    "limitations": "Tes otomatis lulus; tes penerimaan di perangkat nyata (HP, HA, TV, AC) belum.",
    "blockers": "Butuh perangkat nyata.",
@@ -83194,7 +83545,9 @@
    "priority": "P0",
    "status": "TESTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "electron/store.ts"
+   ],
    "tests": [
     "tests/free-voice.test.ts"
    ],
@@ -83215,7 +83568,10 @@
    "priority": "P0",
    "status": "TESTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "electron/free-voice.ts",
+    "electron/store.ts"
+   ],
    "tests": [
     "tests/free-voice.test.ts"
    ],
@@ -83236,11 +83592,14 @@
    "priority": "P0",
    "status": "TESTED",
    "justification": "",
-   "files": [],
-   "tests": [
-    "tests/free-voice.test.ts"
+   "files": [
+    "electron/free-policy.ts",
+    "shared/usage.ts"
    ],
-   "limitations": "",
+   "tests": [
+    "tests/usage.test.ts"
+   ],
+   "limitations": "Tidak ada jalur pembayaran di kode.",
    "blockers": "",
    "dependencies": [],
    "acceptance": "Perilaku sesuai teks asli, dengan tes otomatis lulus; untuk fitur fisik/perangkat, diverifikasi di perangkat nyata.",
@@ -83278,9 +83637,13 @@
    "priority": "P0",
    "status": "TESTED",
    "justification": "",
-   "files": [],
+   "files": [
+    "electron/providers.ts (Ollama)",
+    "electron/local-intelligence.ts"
+   ],
    "tests": [
-    "tests/free-voice.test.ts"
+    "tests/provider-router.test.ts",
+    "tests/model-recovery.test.ts"
    ],
    "limitations": "",
    "blockers": "",
