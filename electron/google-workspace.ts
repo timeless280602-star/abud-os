@@ -49,7 +49,7 @@ export function verifyWorkspaceResult(input:WorkspaceInput,value:unknown){
  const key:Partial<Record<WorkspaceOperation,string>>={gmailDraft:'id',gmailSend:'id',docsCreate:'documentId',sheetsCreate:'spreadsheetId',slidesCreate:'presentationId',meetCreate:'name',tasksCreate:'id'};const k=key[input.operation];if(k&&(!value||typeof value!=='object'||typeof (value as Record<string,unknown>)[k]!=='string'||!(value as Record<string,string>)[k].trim()))throw Error('Respons perubahan Google belum terverifikasi. Periksa layanan terkait sebelum mencoba ulang.');return value;
 }
 
-export function gmailMetadataPlan(messageId:unknown){return api('gmail','gmail.readonly','https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id(messageId)+params({format:'metadata',fields:'id,snippet,payload(headers)'}));}
+export function gmailMetadataPlan(messageId:unknown){return api('gmail','gmail.readonly','https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id(messageId)+params({format:'metadata',fields:'id,snippet,labelIds,payload(headers)'}));}
 // Decode only text entities. Never interpret the result as HTML.
 export function decodeGoogleText(value:string):string {
  const named:Record<string,string>={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
@@ -73,4 +73,4 @@ export function formatWorkspaceConversation(input:WorkspaceInput,value:unknown):
  });
  return 'Siap, Bos. Gw menemukan '+rows.length+' email yang cocok.\n\n'+rows.join('\n\n')+(v.more?'\n\nMasih ada hasil lainnya.':'')+(/\bnewer_than:1d\b/.test(input.query??'')?'\nFilter waktu: 24 jam terakhir.':'');
 }
-export function gmailMetadata(value:unknown){const v=value as {id?:string;snippet?:string;payload?:{headers?:{name?:string;value?:string}[]}};return {id:v.id,headers:(v.payload?.headers??[]).filter(h=>['from','subject','date'].includes(String(h.name).toLowerCase())).map(h=>({name:h.name,value:decodeGoogleText(String(h.value??'')).slice(0,500)})),snippet:decodeGoogleText(String(v.snippet??'')).slice(0,1000)};}
+export function gmailMetadata(value:unknown){const v=value as {id?:string;snippet?:string;payload?:{headers?:{name?:string;value?:string}[]}};return {id:v.id,labelIds:Array.isArray((v as {labelIds?:unknown}).labelIds)?((v as {labelIds:unknown[]}).labelIds.filter(x=>typeof x==='string').slice(0,20) as string[]):[],headers:(v.payload?.headers??[]).filter(h=>['from','subject','date'].includes(String(h.name).toLowerCase())).map(h=>({name:h.name,value:decodeGoogleText(String(h.value??'')).slice(0,500)})),snippet:decodeGoogleText(String(v.snippet??'')).slice(0,1000)};}
