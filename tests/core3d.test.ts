@@ -111,3 +111,20 @@ describe('macOS Indonesian voice selection', () => {
     expect(pickMacVoice('Thomas fr_FR # Bonjour', 'id')).toBeUndefined();
   });
 });
+
+import { visualCommand } from '../electron/visual-intelligence';
+describe('natural screen questions route to one-shot screen analysis', () => {
+  it('understands casual Indonesian and English', () => {
+    expect(visualCommand('Apa yang lagi gue liatin nih Bud? Jelasin coba')).toEqual({ kind: 'analyze', mode: 'describe' });
+    expect(visualCommand('bud, gue lagi liat apa sih')).toEqual({ kind: 'analyze', mode: 'describe' });
+    expect(visualCommand('what am I looking at')).toEqual({ kind: 'analyze', mode: 'describe' });
+    expect(visualCommand('bacain tulisan di layar dong')).toEqual({ kind: 'analyze', mode: 'read' });
+    expect(visualCommand('ada error apa di layar gue')).toEqual({ kind: 'analyze', mode: 'error' });
+  });
+  it('ignores unrelated or chained requests', () => {
+    expect(visualCommand('apa itu vision')).toBeUndefined();
+    expect(visualCommand('baca teks layar lalu kirim')).toBeUndefined();
+    expect(visualCommand('beli monitor baru yang bagus apa')).toBeUndefined();
+    expect(visualCommand('jelasin cara kerja bronkoskopi')).toBeUndefined();
+  });
+});

@@ -1067,7 +1067,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       const epoch=safety.token();const p=store.data.preferences;
       const selectedModel=p.ollamaVisionModel;
       const selectedDisplay=p.screenDisplay||String(screen.getPrimaryDisplay().id);
-      const assertVisual=()=>{signal.throwIfAborted();safety.assert(epoch);const current=store.data.preferences;if(remote||phone?.enabled||inputMode!=="text"||process.platform!=="win32"||!toolEnabled("capture_screenshot",current,remote)||current.localBackend!=="ollama"||current.ollamaVisionModel!==selectedModel||(current.screenDisplay||String(screen.getPrimaryDisplay().id))!==selectedDisplay)throw Error("Analisis visual memerlukan teks desktop Windows, Tools, Screen Access, Ollama lokal dan monitor yang sama tanpa pairing HP.");};
+      const assertVisual=()=>{signal.throwIfAborted();safety.assert(epoch);const current=store.data.preferences;if(remote||phone?.enabled||process.platform!=="win32"||!toolEnabled("capture_screenshot",current,remote)||current.localBackend!=="ollama"||current.ollamaVisionModel!==selectedModel||(current.screenDisplay||String(screen.getPrimaryDisplay().id))!==selectedDisplay)throw Error("Analisis visual memerlukan desktop Windows, Tools, Screen Access, Ollama lokal dan monitor yang sama tanpa pairing HP.");};
       assertVisual();store.chat(chatId);
       const show=async(detail:string)=>{assertVisual();await dialog.showMessageBox(win,{type:"info",title:"ABUD · Visual Intelligence",message:"Analisis layar lokal",detail,buttons:["Tutup"],noLink:true});assertVisual();};
       if(visual.kind!=="analyze"){await show(visualHelp);return "Bantuan analisis visual ditampilkan.";}
