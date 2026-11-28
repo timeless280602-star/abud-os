@@ -105,9 +105,124 @@ import {
   buzzJob,
   type SkillName,
 } from "./skill-hub";
-import { permitsLocal, recommendedModel, pullRecommended } from "./model-setup";
-import { createLocalRuntime, wingetPath, OLLAMA_INSTALL_ARGS } from "./local-runtime";
+import { permitsLocal } from "./model-setup";
+import { createLocalRuntime, wingetPath, ollamaPaths, probeOllama, executableExists, runInstaller, parseWingetProgress, wingetStatusLine, OLLAMA_INSTALL_ARGS } from "./local-runtime";
+import { assessReadiness, shouldPrompt, readinessDialog, pullModel, type Readiness, type RuntimeState } from "./readiness";
+import { SetupTracker, formatBytes } from "./setup-progress";
 const localRuntime=createLocalRuntime();
+// Consented dependency installation runs outside `exclusive` so Groq chat stays usable during
+// multi-GB downloads. Progress is pushed to the renderer panel; Emergency Stop or the panel's
+// cancel button aborts it, and only one run may exist at a time.
+let setupRun: AbortController | undefined;
+let setupProgress: SetupProgress | undefined;
+async function readinessSnapshot(signal:AbortSignal){
+  const p=store.data.preferences;
+  const needChat=permitsLocal(p),needVision=p.enableScreen;
+  const installer=wingetPath(process.env,process.platform);
+  const wingetAvailable=executableExists(installer);
+  const probe=await probeOllama(signal);
+  const exe=ollamaPaths(process.env,process.platform).find(x=>existsSync(x));
+  let runtime:RuntimeState=probe==="ready"?"ready":probe==="unknown"?"blocked":exe?"stopped":"missing";
+  if(runtime==="stopped"&&(needChat||needVision)&&await localRuntime.ensure(signal))runtime="ready";
+  const models=runtime==="ready"?await listInstalled(signal).catch(()=>[]):[];
+  signal.throwIfAborted();
+  return {readiness:assessReadiness({runtime,wingetAvailable,models,prefs:p,needChat,needVision,freeBytes:freemem(),totalBytes:totalmem()}),installer};
+}
+function adoptVisionModel(name:string){
+  store.settings({...store.data.preferences,ollamaVisionModel:name});emit({type:"changed"});
+}
+/** Step list shown in the progress panel, in execution order. */
+function setupSteps(r:Readiness){
+  const steps:{id:string;label:string}[]=[];
+  const ordered=[...r.installable].sort((a,b)=>(a.id==="ollama"?0:1)-(b.id==="ollama"?0:1));
+  for(const item of ordered)steps.push({id:item.id,label:item.id==="ollama"?"Instal Ollama (winget, paket resmi)":`Download ${item.install?.model} (${item.install?.size})`});
+  steps.push({id:"configure",label:"Atur Settings model lokal"},{id:"verify",label:"Cek ulang kesiapan"});
+  return {steps,ordered};
+}
+/** Installs the consented items in dependency order with live progress, then re-checks. */
+async function installReadiness(r:Readiness,installer:string|undefined,signal:AbortSignal,tracker:SetupTracker){
+  const epoch=safety.token();
+  const guard=()=>{signal.throwIfAborted();safety.assert(epoch);if(phone?.enabled)throw Error("Mode HP aktif; setup dihentikan.");};
+  const failed:string[]=[];
+  let runtimeOk=!r.installable.some(x=>x.id==="ollama"),configured:string[]=[];
+  for(const item of setupSteps(r).ordered){
+    guard();
+    if(item.id!=="ollama"&&!runtimeOk){tracker.skip(item.id,"Dilewati karena Ollama belum siap.");continue;}
+    try{
+      if(item.id==="ollama"){
+        if(!installer)throw Error("winget tidak tersedia.");
+        const started=Date.now();let output="";
+        tracker.start("ollama","Menghubungi Windows Package Manager…");
+        // winget only reports bytes while downloading; otherwise show its status line and elapsed time.
+        const tick=setInterval(()=>{const s=Math.round((Date.now()-started)/1000);const status=wingetStatusLine(output)??"Berjalan";tracker.detail("ollama",`${status} · ${s} dtk${s>90&&!parseWingetProgress(output)?" (jika muncul jendela izin Windows, setujui)":""}`);},1000);
+        try{
+          await runInstaller(installer,OLLAMA_INSTALL_ARGS,signal,15*60*1000,chunk=>{output=(output+chunk).slice(-8000);const b=parseWingetProgress(chunk);if(b)tracker.bytes("ollama",b.completed,b.total,`Mengunduh installer · ${formatBytes(b.completed)} / ${formatBytes(b.total)}`);});
+        }finally{clearInterval(tick);}
+        guard();tracker.detail("ollama","Menjalankan Ollama…");
+        if(!await localRuntime.ensure(signal,true))throw Error(localRuntime.diagnostic());
+        runtimeOk=true;tracker.done("ollama","Terpasang dan berjalan.");
+      }else if(item.install?.model){
+        const model=item.install.model;
+        tracker.start(item.id,"Menghubungi Ollama…");
+        await pullModel(model,signal,p=>{if(p.total>0)tracker.bytes(item.id,p.completed,p.total,`${formatBytes(p.completed)} / ${formatBytes(p.total)}`);else if(p.status)tracker.detail(item.id,p.status);});
+        tracker.detail(item.id,"Memverifikasi…");
+        await requireInstalled(model,signal);guard();
+        if(item.id==="vision"){adoptVisionModel(model);configured.push(`${model} dipakai untuk analisis layar`);}
+        else if(store.data.preferences.ollamaModel){store.settings({...store.data.preferences,ollamaModel:""});emit({type:"changed"});configured.push("model chat lokal: pemilihan otomatis");}
+        tracker.done(item.id,"Terunduh dan terverifikasi.");
+      }
+    }catch(e){
+      signal.throwIfAborted();safety.assert(epoch);
+      const msg=errorText(e);failed.push(`${item.install?.model??item.label}: ${msg}`);tracker.fail(item.id,msg);
+    }
+  }
+  guard();
+  tracker.start("configure");
+  if(r.adoptAutoChat){store.settings({...store.data.preferences,ollamaModel:""});emit({type:"changed"});configured.push("model chat lokal: pemilihan otomatis");}
+  if(r.adoptVision){adoptVisionModel(r.adoptVision);configured.push(`${r.adoptVision} dipakai untuk analisis layar`);}
+  tracker.done("configure",configured.length?configured.join("; "):"Tidak ada perubahan.");
+  tracker.start("verify");
+  const after=(await readinessSnapshot(signal)).readiness;
+  if(after.adoptVision){adoptVisionModel(after.adoptVision);}
+  const remaining=after.missing;
+  if(remaining.length)tracker.fail("verify","Masih kurang: "+remaining.map(x=>x.label).join(", "));
+  else tracker.done("verify","Semua komponen siap.");
+  return remaining.length||failed.length?"Setup selesai dengan masalah. Lihat langkah yang gagal, lalu klik Siapkan AI lokal untuk mencoba lagi.":"Semua komponen siap.";
+}
+// "Jangan tanya lagi" lives in its own file, not in preferences: older builds validate preferences
+// with a strict schema and would refuse a profile containing an unknown key.
+const setupOptOutFile=()=>join(dataRoot(),"setup-readiness.json");
+function readSetupOptOut(){try{return JSON.parse(readFileSync(setupOptOutFile(),"utf8"))?.neverAsk===true;}catch{return false;}}
+function writeSetupOptOut(){try{writeFileSync(setupOptOutFile(),JSON.stringify({neverAsk:true,at:new Date().toISOString()}),{mode:0o600});}catch(e){console.error("Readiness opt-out",errorText(e));}}
+function publishSetup(p:SetupProgress){setupProgress=p;emit({type:"setup",progress:p});}
+/** Starts the consented background install with a progress panel. Returns immediately. */
+function startSetupRun(r:Readiness,installer:string|undefined){
+  if(setupRun)throw Error("Setup komponen sedang berjalan.");
+  const controller=new AbortController();setupRun=controller;
+  const tracker=new SetupTracker(setupSteps(r).steps,publishSetup);
+  void (async()=>{
+    try{tracker.finish(await installReadiness(r,installer,controller.signal,tracker));}
+    catch(e){tracker.finish(controller.signal.aborted?"Setup dibatalkan. Yang sudah terpasang tetap ada; klik Siapkan AI lokal untuk melanjutkan.":"Setup berhenti: "+errorText(e),controller.signal.aborted);}
+    finally{if(setupRun===controller)setupRun=undefined;}
+  })();
+}
+/** Startup check: silent when everything is ready; asks on every launch while something is missing. */
+async function startupReadiness(){
+  if(setupRun||safety.locked||phone?.enabled||quitting)return;
+  try{
+    const {readiness,installer}=await readinessSnapshot(new AbortController().signal);
+    const p=store.data.preferences;
+    if(setupRun||!shouldPrompt(readSetupOptOut()?"never":"",readiness))return;
+    // Already-installed vision model with an empty setting: adopt it without asking.
+    if(readiness.adoptVision&&!p.ollamaVisionModel&&!readiness.adoptAutoChat&&readiness.missing.length===0){adoptVisionModel(readiness.adoptVision);return;}
+    const d=readinessDialog(readiness);
+    const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Cek kesiapan",message:d.message,detail:d.detail,buttons:d.buttons,defaultId:0,cancelId:0,noLink:true});
+    safety.assert();
+    if(answer.response===1){writeSetupOptOut();return;}
+    if(answer.response!==2)return;
+    startSetupRun(readiness,installer);
+  }catch(e){console.error("Readiness",errorText(e));}
+}
 import { LocalScheduler } from "./scheduler";
 import { Store } from "./store";
 import { localTranscription, desktopSpeech } from "./local-voice";
@@ -125,6 +240,7 @@ import {
   type Method,
   type AppEvent,
   type Metrics,
+  type SetupProgress,
 } from "../shared/contracts";
 import { validateAction, toolDefinitions, boundedContext } from "./actions";
 import {
@@ -429,7 +545,7 @@ async function emergencyStop(){
  try{
   try{safety.lock("Emergency Stop diaktifkan pengguna.");}catch(e){console.error("Safety state persistence failed",errorText(e));}
   emit({type:"emergency",locked:true,reason:safety.view().reason});
-  publicSession.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();localRuntime.stop();
+  publicSession.clear();workspaceObservation.clear();contextHub.clear();pendingReadOffer.clear();learningFeedback.clear();proactiveAdvisor.disable();clipboardRecovery.clear();undoHistory.clear();clearMeetingVoice();meetingLauncher.cancel();clearMobileDashboard();stopWake();alarmPlayer.stop();active?.abort();setupRun?.abort();localRuntime.stop();
   try{taskQueue?.setPaused(true);}catch(e){taskQueueError="Antrean gagal dijeda: "+errorText(e);}
   taskQueue?.shutdown();
   try{await phone?.stop();}catch(e){console.error("Phone shutdown",errorText(e));}
@@ -1897,41 +2013,39 @@ async function dispatch(method: Method, input: any, remote = false) {
     }
     case "modelSetup": {
       if(remote||phone?.enabled)throw Error("Hanya desktop, matikan mode HP dahulu.");
-      if(!permitsLocal(store.data.preferences))throw Error("AI lokal belum diizinkan. Aktifkan fallback lokal di pengaturan.");
+      if(!permitsLocal(store.data.preferences)&&!store.data.preferences.enableScreen)throw Error("AI lokal belum diizinkan. Aktifkan fallback lokal di pengaturan.");
+      if(setupRun)throw Error("Setup komponen sedang berjalan di latar belakang. Tunggu hasilnya, atau tekan Emergency Stop untuk membatalkan.");
       return exclusive(async signal=>{
         stopWake();emit({type:"state",state:"thinking"});
-        const p=store.data.preferences;
-        if(!await localRuntime.ensure(signal,true)){
-          if(!localRuntime.missingInstall()||process.platform!=="win32")throw Error(localRuntime.diagnostic());
-          const installer=wingetPath(process.env,process.platform);
-          const auto=!!installer&&existsSync(installer);
-          const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Siapkan AI lokal",message:"Ollama belum tersedia. Instal runtime gratis?",detail:"Ollama diperlukan untuk tugas lokal dan cadangan saat Groq limit. Instalasi menggunakan paket resmi Ollama.Ollama melalui Windows Package Manager jika tersedia; tombol instalasi menyetujui perjanjian sumber dan paket. Tidak ada langganan. Model akan dipilih setelah runtime siap.",buttons:auto?["Batal","Instal Ollama","Unduh resmi"]:["Batal","Unduh resmi"],defaultId:0,cancelId:0});
-          signal.throwIfAborted();safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
-          if(answer.response===0)return "Setup dibatalkan. Chat Groq tetap dapat digunakan jika aktif dan tersedia.";
-          if(!auto||answer.response===2){await shell.openExternal("https://ollama.com/download/windows");return "Instal Ollama dari halaman resmi, lalu klik Siapkan AI lokal lagi. Tidak perlu mengubah Settings.";}
-          try{await runProgram(installer!,[...OLLAMA_INSTALL_ARGS],undefined,signal,15*60*1000);}
-          catch{signal.throwIfAborted();throw Error("Instalasi WinGet belum berhasil. Klik Siapkan AI lokal lagi dan pilih Unduh resmi.");}
-          signal.throwIfAborted();safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
-          if(!await localRuntime.ensure(signal,true))throw Error("Ollama belum siap setelah instalasi. Buka Ollama dari Start menu lalu klik Siapkan AI lokal lagi. "+localRuntime.diagnostic());
+        // One readiness flow for Ollama, the chat model and the vision model (same as first-run).
+        const {readiness,installer}=await readinessSnapshot(signal);
+        const ollamaMissing=readiness.missing.find(x=>x.id==="ollama");
+        if(ollamaMissing&&!ollamaMissing.install&&process.platform==="win32"&&!/Port 11434/.test(ollamaMissing.detail)){
+          const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Siapkan AI lokal",message:"Ollama belum tersedia dan winget tidak ditemukan.",detail:"Unduh installer resmi dari ollama.com, instal, lalu klik Siapkan AI lokal lagi. ABUD akan melanjutkan model chat dan vision.",buttons:["Batal","Unduh resmi"],defaultId:0,cancelId:0});
+          if(answer.response===1)await shell.openExternal("https://ollama.com/download/windows");
+          return answer.response===1?"Instal Ollama dari halaman resmi, lalu klik Siapkan AI lokal lagi.":"Setup dibatalkan.";
         }
-        const installed=await listInstalled(signal);
-        const existing=selectInstalled(installed,p.ollamaModel,"buat laporan",freemem());
-        if(existing)return `AI lokal tersedia: ${existing.name}. Tidak perlu download.`;
-        const automatic=selectInstalled(installed,"","buat laporan",freemem());
-        const suggested=automatic?null:recommendedModel(freemem());
-        if(!automatic&&!suggested)throw Error(modelSelectionError(installed,p.ollamaModel,freemem()));
-        const target=automatic?.name??suggested!.name;
-        const detail=(p.ollamaModel?`Pilihan manual ${p.ollamaModel} tidak tersedia atau tidak cocok. Jika berhasil, pengaturan beralih ke otomatis. `:"")+(automatic?"Model sudah tersedia secara lokal; tidak perlu download.":`Unduhan ${suggested!.size}, perlu internet dan ruang disk. Tidak mengirim percakapan ke cloud.`);
-        const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Siapkan AI lokal",message:automatic?`Gunakan ${target} secara otomatis?`:`Siapkan ${target}?`,detail,buttons:["Batal","Siapkan"],defaultId:0,cancelId:0});
-        if(answer.response!==1)return "Setup dibatalkan. Pilihan model tidak diubah.";
+        if(!readiness.missing.length&&!readiness.adoptVision&&!readiness.adoptAutoChat)return "Semua komponen siap.\n"+readiness.items.map(x=>`✓ ${x.label}: ${x.detail}`).join("\n");
+        const d=readinessDialog(readiness);
+        const apply=readiness.installable.length>0||!!readiness.adoptVision||readiness.adoptAutoChat;
+        if(!apply){
+          await dialog.showMessageBox(win,{type:"info",title:"ABUD · Siapkan AI lokal",message:d.message,detail:d.detail,buttons:["Tutup"],noLink:true});
+          return "Belum bisa dilengkapi otomatis: "+readiness.missing.map(x=>`${x.label} (${x.detail})`).join("; ");
+        }
+        const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Siapkan AI lokal",message:d.message,detail:d.detail,buttons:["Batal",d.buttons[2]],defaultId:0,cancelId:0,noLink:true});
         signal.throwIfAborted();safety.assert(safetyEpoch);if(phone?.enabled)throw Error("Mode HP aktif.");
-        let ready=selectInstalled(await listInstalled(signal),"","buat laporan",freemem());
-        if(!ready){if(!suggested||freemem()<suggested.minRAM)throw Error("RAM atau ketersediaan model berubah. Coba lagi.");await pullRecommended(suggested.name,signal);await requireInstalled(suggested.name,signal);ready=selectInstalled(await listInstalled(signal),"","buat laporan",freemem());}
-        signal.throwIfAborted();safety.assert(safetyEpoch);if(phone?.enabled||!ready)throw Error("Model belum siap atau kondisi setup berubah. Pilihan lama dipertahankan.");
-        if(p.ollamaModel){store.settings({...store.data.preferences,ollamaModel:""});emit({type:"changed"});}
-        return `AI lokal siap: ${ready.name}. Pemilihan otomatis aktif.`;
+        if(answer.response!==1)return "Setup dibatalkan. Tidak ada yang diubah.";
+        // Runs in the background so chat stays usable; progress appears in the setup panel.
+        startSetupRun(readiness,installer);
+        return "Setup dimulai. Progres tiap langkah tampil di panel setup.";
       });
     }
+    case "setupStatus":
+      return setupProgress??null;
+    case "setupCancel":
+      if(remote)throw Error("Hanya desktop");
+      setupRun?.abort();
+      return !!setupRun;
     case "resourceStatus": {
       if(remote)throw Error("Hanya desktop");
       const freeGiB=freemem()/2**30,totalGiB=totalmem()/2**30;
@@ -2485,6 +2599,8 @@ else {
     }
     await win.loadURL(rendererUrl);
     settingsEffects();
+    // After the UI is visible: check Ollama / chat model / vision model and offer consented setup.
+    if(!headlessTest)setTimeout(()=>{void startupReadiness();},2500);
   });
   app.on("window-all-closed", () => app.quit());
   app.on("before-quit", () => {

@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { existsSync, lstatSync, statSync } from 'node:fs';
 import { win32 } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -12,6 +12,43 @@ export function ollamaPaths(env:NodeJS.ProcessEnv,platform:string):string[]{
 export function wingetPath(env:NodeJS.ProcessEnv,platform:string):string|undefined{
  if(platform!=='win32'||!env.LOCALAPPDATA||!/^[a-z]:\\/i.test(env.LOCALAPPDATA))return;
  return win32.join(env.LOCALAPPDATA,'Microsoft','WindowsApps','winget.exe');
+}
+// winget.exe in WindowsApps is an App Execution Alias (a reparse point): stat/existsSync report
+// EACCES/false even though spawning it works. lstat sees the alias itself.
+export function executableExists(path:string|undefined,fs:{existsSync:(p:string)=>boolean;lstatSync:(p:string)=>unknown}={existsSync,lstatSync}){
+ if(!path)return false;
+ if(fs.existsSync(path))return true;
+ try{fs.lstatSync(path);return true;}catch{return false;}
+}
+const UNIT:Record<string,number>={B:1,KB:1024,MB:1024**2,GB:1024**3};
+/** winget prints "  ████▒▒  45.0 MB / 1.09 GB" while downloading; returns real bytes or undefined. */
+export function parseWingetProgress(text:string):{completed:number;total:number}|undefined{
+ const all=[...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)\s*\/\s*(\d+(?:[.,]\d+)?)\s*(B|KB|MB|GB)/gi)];
+ const m=all.at(-1);if(!m)return;
+ const n=(v:string,u:string)=>Number(v.replace(',','.'))*UNIT[u.toUpperCase()];
+ const completed=n(m[1],m[2]),total=n(m[3],m[4]);
+ return Number.isFinite(completed)&&Number.isFinite(total)&&total>0?{completed:Math.min(completed,total),total}:undefined;
+}
+/** Latest human-readable winget status line (progress bars and spinners removed). */
+export function wingetStatusLine(text:string){
+ const lines=text.split(/[\r\n]+/).map(l=>l.replace(/[█▒▓░\-\\|/]+/g,' ').replace(/\s+/g,' ').trim()).filter(l=>/[a-z]{3}/i.test(l)&&!/^\d/.test(l));
+ return lines.at(-1)?.slice(0,160);
+}
+/** Runs the official installer, streaming output so progress can be shown; rejects on non-zero exit. */
+export function runInstaller(exe:string,args:readonly string[],signal:AbortSignal,timeoutMs:number,onOutput:(chunk:string)=>void){
+ signal.throwIfAborted();
+ return new Promise<void>((resolve,reject)=>{
+  const child=spawn(exe,[...args],{shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
+  let tail='',settled=false;
+  const finish=(e?:Error)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);e?reject(e):resolve();};
+  const abort=()=>{try{child.kill();}catch{/* already exited */}finish(Error('Dibatalkan.'));};
+  const timer=setTimeout(()=>{try{child.kill();}catch{/* already exited */}finish(Error(`Instalasi melewati batas ${Math.round(timeoutMs/60000)} menit.`));},timeoutMs);
+  signal.addEventListener('abort',abort,{once:true});
+  const take=(b:Buffer)=>{const s=b.toString('utf8');tail=(tail+s).slice(-4000);onOutput(s);};
+  child.stdout.on('data',take);child.stderr.on('data',take);
+  child.once('error',e=>finish(e));
+  child.once('exit',code=>code===0?finish():finish(Error(`winget berhenti dengan kode ${code}. ${wingetStatusLine(tail)??''}`.trim())));
+ });
 }
 export const OLLAMA_INSTALL_ARGS=['install','--id','Ollama.Ollama','--exact','--source','winget','--silent','--disable-interactivity','--accept-package-agreements','--accept-source-agreements'] as const;
 export async function probeOllama(signal:AbortSignal,transport:typeof fetch=fetch):Promise<Probe>{
