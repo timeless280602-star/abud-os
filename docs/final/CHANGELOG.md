@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Kotak masuk terpadu (F15) dan pemantau event (F18): tab Kotak masuk berisi pengingat, hasil tugas, rutinitas rumah, aksi dari HP, temuan pemantau, dan Gmail belum dibaca. Pemantau dibuat dari kalimat biasa (folder, pintu/kunci, daya, RAM, tugas gagal) dan hanya memberi tahu. Lihat `docs/final/INBOX_AND_MONITORING.md`.
 - Kedalaman berpikir adaptif (F01): cepat/seimbang/mendalam per permintaan mengatur reasoning effort dan token Groq, anggaran model lokal, dan mode /think Qwen3; isyarat seperti "jawab singkat" atau "pikirkan matang-matang" dihormati.
 - Koreksi diri (F02): jawaban diperiksa lokal untuk hitungan salah, klaim tindakan tanpa tindakan, tautan tanpa sumber, dan bahasa; temuan tampil sebagai catatan Koreksi ABUD. Dewan ahli (F04): `/council` dengan tiga ahli independen, suara dihitung kode, dan moderator. Lihat `docs/final/SELF_CORRECTION_AND_COUNCIL.md`.
 - ABUD Connect kontrol PC terbatas: izin baru per perangkat untuk kunci layar, volume/media, dan Emergency Stop dari HP (dua ketukan). Perintah tetap tanpa shell, satu aksi per detik, notifikasi di PC. Lanjut hanya dari PC.

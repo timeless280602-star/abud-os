@@ -8,6 +8,7 @@ import { GoogleWorkspacePanel } from "./GoogleWorkspacePanel";
 import { SecretaryPanel } from "./SecretaryPanel";
 import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
+import { InboxPanel } from "./InboxPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
@@ -37,7 +38,7 @@ import {
   Command,
   Check,
   ArrowUpRight,
-  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb,
+  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb, Inbox as InboxIcon,
 } from "lucide-react";
 import type {
   API,
@@ -801,6 +802,7 @@ export default function App() {
             [Home, "home", "Command center"],
             [MessageSquare, "chat", "Percakapan"],
             [ActivityIcon, "activity", "Aktivitas"],
+            [InboxIcon, "inbox", "Kotak masuk"],
             [FileText, "notes", "Catatan"],
             [Bot, "agents", "Agent Center"],
             [Command, "secretary", "Secretary"],
@@ -1068,6 +1070,7 @@ export default function App() {
         {tab === "agents" && <AgentCenter api={api} steps={stepLog} chatId={chatId} activity={snapshot?.activity ?? []} state={state} provider={activeProvider} />}
         {tab === "secretary" && api && <SecretaryPanel api={api}/>}
         {tab === "house" && api && <HomePanel api={api} busy={!!safetyStatus?.locked}/>}
+        {tab === "inbox" && api && <InboxPanel api={api}/>}
         {api && <ReauthPrompt api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (

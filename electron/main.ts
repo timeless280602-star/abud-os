@@ -13,6 +13,8 @@ import { loadTrusted, saveTrusted } from "./connect/store";
 import { OwnerPin } from "./owner-pin";
 import { SyncLog, type SyncKind } from "./connect/sync";
 import { reviewAnswer } from "../shared/intel/self-check";
+import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnapshot } from "../shared/monitor";
+import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -107,6 +109,7 @@ import {
   realpathSync,
   statSync,
   readdirSync,
+  renameSync,
 } from "node:fs";
 import {
   SkillHub,
@@ -384,6 +387,53 @@ let homeSingleton:HomeService|undefined;
 const homeService=()=>homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
+// F15/F18: universal inbox and owner-defined monitors (notify only, never act).
+let inboxSingleton:Inbox|undefined;
+const inbox=()=>inboxSingleton??=new Inbox(join(dataRoot(),"inbox.json"));
+const toInbox=(source:InboxSource,title:string,detail="",ref?:string)=>{try{if(inbox().add(source,title,detail,ref))emit({type:"changed"});}catch(e){console.error("Inbox",errorText(e));}};
+const monitorEngine=new MonitorEngine();
+const monitorFile=()=>join(dataRoot(),"monitor-rules.json");
+let monitorRules:MonitorRule[]|undefined;
+function rules():MonitorRule[]{
+  if(monitorRules)return monitorRules;
+  try{const v=existsSync(monitorFile())?JSON.parse(readFileSync(monitorFile(),"utf8")):[];monitorRules=Array.isArray(v)?v.filter((r:MonitorRule)=>r&&typeof r.id==="string"&&typeof r.kind==="string").slice(0,20):[];}catch{monitorRules=[];}
+  return monitorRules;
+}
+function saveRules(next:MonitorRule[]){const tmp=monitorFile()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(next),{mode:0o600});renameSync(tmp,monitorFile());monitorRules=next;}
+/** Folder rules only for folders the owner already approved for skills. */
+function approvedFolder(hint:string){
+  const folders=store.data.preferences.skillFolders;const h=hint.toLowerCase();
+  return folders.find(f=>f.toLowerCase()===h)??folders.find(f=>basename(f).toLowerCase()===h)??folders.find(f=>basename(f).toLowerCase().includes(h));
+}
+async function monitorSnapshot():Promise<MonitorSnapshot>{
+  const r=rules().filter(x=>x.enabled),snap:MonitorSnapshot={};
+  const folders=[...new Set(r.flatMap(x=>x.kind==="folder"?[x.folder]:[]))];
+  if(folders.length){snap.files={};for(const f of folders){if(!store.data.preferences.skillFolders.includes(f))continue;try{snap.files[f]=readdirSync(f,{withFileTypes:true}).filter(d=>d.isFile()).slice(0,5000).map(d=>({name:d.name,size:0}));}catch{/* folder unavailable this tick */}}}
+  if(r.some(x=>x.kind==="device"||x.kind==="power")&&homeSingleton?.enabled){const st=await homeSingleton.status();if(st.connected)snap.devices=st.devices.map(d=>({id:d.id,name:d.name,available:d.available,state:d.state}));}
+  if(r.some(x=>x.kind==="ram"))snap.freeRamGiB=freemem()/2**30;
+  if(r.some(x=>x.kind==="task_failed")&&taskQueue&&!taskQueueError)snap.tasks=taskQueue.view().tasks.map(t=>({id:t.id,title:t.title,status:t.status,error:t.error}));
+  return snap;
+}
+async function monitorTick(){
+  const events=monitorEngine.evaluate(rules(),await monitorSnapshot());
+  for(const e of events){toInbox("monitor",e.title,e.detail,e.ruleId+":"+e.at);store.log("Pemantau","success",e.title.slice(0,120));
+    try{if(Notification.isSupported()){const n=new Notification({title:"ABUD · "+e.title,body:e.detail.slice(0,240),silent:true});n.on("click",()=>{if(win&&!win.isDestroyed())win.show();});n.show();}}catch{/* best effort */}}
+}
+/** Turns a parsed request into a validated rule, resolving folders and devices against what the owner already has. */
+async function monitorRuleFrom(req:NonNullable<ReturnType<typeof parseMonitorRequest>>):Promise<MonitorRule>{
+  const id=randomUUID();
+  if(req.kind==="folder"){const folder=approvedFolder(req.folderHint);if(!folder)throw Error(`Folder "${req.folderHint}" belum diizinkan. Tambahkan dulu di Pengaturan → Skills → folder yang diizinkan.`);return {id,kind:"folder",folder,ext:req.ext,label:basename(folder)+(req.ext.length?" ("+req.ext.join(", ")+")":""),enabled:true};}
+  if(req.kind==="ram"){if(!(req.belowGiB>0&&req.belowGiB<1024))throw Error("Batas RAM tidak valid.");return {id,kind:"ram",belowGiB:req.belowGiB,label:`RAM bebas di bawah ${req.belowGiB} GiB`,enabled:true};}
+  if(req.kind==="power"){if(!(req.aboveW>0&&req.aboveW<100000))throw Error("Batas daya tidak valid.");return {id,kind:"power",aboveW:req.aboveW,label:`Daya rumah di atas ${req.aboveW} W`,enabled:true};}
+  if(req.kind==="task_failed")return {id,kind:"task_failed",label:"Tugas ABUD gagal",enabled:true};
+  const st=homeSingleton?.enabled?await homeSingleton.status():undefined;
+  if(!st?.connected)throw Error("ABUD Home belum terhubung, jadi perangkat tidak bisa dipantau.");
+  const words=req.deviceHint.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=st.devices.filter(d=>words.every(w=>(d.name+" "+d.aliases.join(" ")+" "+(d.room??"")).toLowerCase().includes(w)));
+  if(matches.length!==1)throw Error(matches.length?`Ada ${matches.length} perangkat yang cocok dengan "${req.deviceHint}". Sebutkan lebih spesifik.`:`Perangkat "${req.deviceHint}" tidak ditemukan di ABUD Home.`);
+  const d=matches[0];const what=req.field==="locked"?"tidak terkunci":req.field==="on"?"menyala":req.field==="available"?"tidak terhubung":"terbuka";
+  return {id,kind:"device",deviceId:d.id,field:req.field,equals:req.equals,label:`${d.name} ${what}`,enabled:true};
+}
 /** Snapshot the shareable state into the sync log. Only titles and recent messages, no keys or settings. */
 function refreshSync(kinds:ReadonlySet<SyncKind>){
   if(kinds.has("conversation"))syncLog.observe("conversation",store.data.conversations.slice(0,50).map(c=>({id:c.id,data:{title:c.title,updated:c.updated,messages:c.messages.slice(-30).map(m=>({id:m.id,role:m.role,content:m.content.slice(0,4000),at:m.at}))}})));
@@ -1862,6 +1912,7 @@ async function executeScheduled(task:ScheduledTask,signal:AbortSignal):Promise<T
 function notifyScheduled(task:ScheduledTask){
   if(quitting||safety.locked)return;
   const success=task.status==="completed"||task.status==="queued";
+  toInbox("task",(success?"Tugas selesai: ":"Tugas perlu perhatian: ")+task.title,success?"":(task.error||task.status),task.id+":"+task.status+":"+(task.runs??0));
   const policy=routineNotification(task.kind,success,store.data.preferences);
   if(policy.alarm)alarmPlayer.play();
   if(policy.toast&&Notification.isSupported()){
@@ -1930,7 +1981,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(!remote||!dev||!dev.permissions.includes("computer:control"))throw Error("Perangkat ini tidak punya izin Kontrol PC terbatas.");
       const locked=safety.view().locked;
       if(input.action==="status")return {platform:process.platform,actions:pcControl.available(),locked,busy:!!active||desktopTask||scheduledActive,uptimeS:Math.round(uptime()),freeMemGiB:Math.round(freemem()/2**28)/4,totalMemGiB:Math.round(totalmem()/2**28)/4};
-      const notice=(body:string)=>{try{if(Notification.isSupported())new Notification({title:"ABUD Connect · "+dev.name,body,silent:true}).show();}catch{/* best effort */}};
+      const notice=(body:string)=>{toInbox("connect",body,"Dari "+dev.name);try{if(Notification.isSupported())new Notification({title:"ABUD Connect · "+dev.name,body,silent:true}).show();}catch{/* best effort */}};
       if(input.action==="emergency_stop"){
         // Answer first: Emergency Stop shuts the phone bridge this request is travelling on. Resume stays PC-only.
         store.log("ABUD Connect","success","Emergency Stop dari "+dev.name);notice("Emergency Stop diaktifkan dari HP.");
@@ -1942,6 +1993,36 @@ async function dispatch(method: Method, input: any, remote = false) {
       try{const message=await pcControl.perform(dev.id,action);store.log("ABUD Connect","success",PC_ACTION_LABEL[action]+" dari "+dev.name);notice(PC_ACTION_LABEL[action]+" dari HP.");return {ok:true,message};}
       catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
     }
+    case "inboxList":return {items:inbox().list(input??{}),unread:inbox().unread()};
+    case "inboxMark":if(remote)throw Error("Hanya di PC.");inbox().markRead(input);return {items:inbox().list(),unread:inbox().unread()};
+    case "inboxClearRead":if(remote)throw Error("Hanya di PC.");inbox().clearRead();return {items:inbox().list(),unread:inbox().unread()};
+    case "inboxGmail":{
+      if(remote||phone?.enabled)throw Error("Gmail hanya dari desktop tanpa pairing HP.");
+      if(!calendar.workspaceStatus().services.includes("gmail"))throw Error("Gmail belum terhubung. Hubungkan lewat Google Workspace Hub.");
+      if(active||desktopTask||scheduledActive)throw Error("Proses lain masih berjalan.");
+      return exclusive(async signal=>{
+        const list=await calendar.workspace({operation:"gmailList",query:"is:unread in:inbox"} as WorkspaceInput,signal) as {messages?:{id:string}[]};
+        let added=0;
+        for(const m of (list?.messages??[]).slice(0,5)){
+          signal.throwIfAborted();if(inbox().list({source:"gmail"}).some(i=>i.ref===m.id))continue;
+          const input={operation:"gmailRead",id:m.id} as WorkspaceInput;
+          const f=formatGoogle(input,await calendar.workspace(input,signal));const it=f.items?.[0];
+          if(it&&inbox().add("gmail",it.title,(it.subtitle?it.subtitle+" · ":"")+(it.snippet??"").slice(0,300),m.id))added++;
+        }
+        emit({type:"changed"});store.log("Kotak masuk","success",`Gmail: ${added} email baru belum dibaca`);
+        return {added,items:inbox().list(),unread:inbox().unread()};
+      });
+    }
+    case "monitorList":return {rules:rules(),folders:store.data.preferences.skillFolders};
+    case "monitorFromText":{
+      if(remote)throw Error("Hanya di PC.");
+      const req=parseMonitorRequest(input);if(!req)throw Error('Belum paham. Contoh: "pantau folder Downloads, kabari kalau ada file PDF baru", "kabari kalau RAM di bawah 2 GB", "kabari kalau pintu depan tidak terkunci".');
+      if(rules().length>=20)throw Error("Maksimal 20 pemantauan.");
+      const rule=await monitorRuleFrom(req);saveRules([...rules(),rule]);monitorEngine.forget(rule.id);store.log("Pemantau","success","ditambah: "+rule.label);
+      return {rules:rules(),added:rule};
+    }
+    case "monitorToggle":{if(remote)throw Error("Hanya di PC.");saveRules(rules().map(r=>r.id===input.id?{...r,enabled:input.enabled}:r));monitorEngine.forget(input.id);return {rules:rules()};}
+    case "monitorRemove":{if(remote)throw Error("Hanya di PC.");saveRules(rules().filter(r=>r.id!==input));monitorEngine.forget(input);return {rules:rules()};}
     case "syncPull":{
       const dev=phoneCaller.getStore()?.device;
       if(!remote||!dev)throw Error("Sinkronisasi hanya untuk perangkat tepercaya.");
@@ -2631,18 +2712,19 @@ else {
       return;
     }
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
-    try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{alarmPlayer.play();try{if(Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
+    try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
     // ABUD Home routines: local, time-based, never caught up after sleep, never high risk.
     setInterval(()=>{
       if(quitting||safety.locked||!homeSingleton?.enabled)return;
       void homeSingleton.runDueRoutines().then(lines=>{
-        for(const line of lines){store.log("ABUD Home rutinitas",/✗|Gagal/.test(line)?"failed":"success",line.split("\n")[0].slice(0,120));
+        for(const line of lines){store.log("ABUD Home rutinitas",/✗|Gagal/.test(line)?"failed":"success",line.split("\n")[0].slice(0,120));toInbox("home","Rutinitas: "+line.split("\n")[0].slice(0,120),line.slice(0,600));
           try{if(Notification.isSupported())new Notification({title:"ABUD Home · Rutinitas",body:line.slice(0,240),silent:true}).show();}catch{/* notification is best effort */}}
         if(lines.length&&win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});
       }).catch(e=>console.error("Home routines",errorText(e)));
     },15000);
+    setInterval(()=>{if(quitting||safety.locked||!rules().some(r=>r.enabled))return;void monitorTick().catch(e=>console.error("Monitor",errorText(e)));},30000);
     taskQueueInterval=setInterval(()=>{if(!quitting&&!safety.locked&&!active&&!desktopTask&&!phone?.enabled&&!taskQueueError)void taskQueue.tick().catch(e=>{taskQueueError="Antrean dihentikan: "+errorText(e);console.error(taskQueueError);});},2000);
     proactiveInterval=setInterval(()=>{
       if(!proactiveAdvisor.active||quitting||headlessTest||safety.locked||active||desktopTask||phone?.enabled||!phone||!store.data.preferences.enableTools||taskQueueError||!taskQueue)return;

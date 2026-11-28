@@ -20,10 +20,11 @@
     "P3.2 kontrol PC terbatas dari HP (izin computer:control)",
     "P4.1 koreksi diri F02",
     "P4.2 dewan ahli F04",
-    "P4.3 kedalaman berpikir adaptif F01"
+    "P4.3 kedalaman berpikir adaptif F01",
+    "P8 F15 kotak masuk + F18 pemantau event"
   ],
   "waiting_on": "",
-  "next": "P8 fitur NOT STARTED: F09 learn by demonstration, F14, F15, F18, F23; P6 memori; P5 wake word butuh PC bara",
+  "next": "P8: F09 belajar dari demonstrasi, F14 template profesional; F23 butuh server (C-03); lalu P6 memori, P10 validasi akhir dan laporan",
   "uncommitted": [],
   "tests": {
     "vitest": "388/388",
@@ -33,7 +34,8 @@
     "test:phone": "PASS",
     "test:home-pin": "PASS",
     "test:workspace-ui": "8/8",
-    "test:intelligence": "PASS (F01+F02+F04)"
+    "test:intelligence": "PASS (F01+F02+F04)",
+    "test:inbox": "PASS"
   },
   "rules": [
     "Uji app di PC hanya dengan ABUD_TEST_DATA",
