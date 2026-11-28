@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-11-28, Principal Directive)
+- Master Requirements Registry (3.475 butir dari lima direktif), matriks keterlacakan, matriks 26 fitur, registri otorisasi, roadmap, blocker, laporan tes baseline di `docs/requirements/`.
 ### Ditambahkan
 - Suara full-duplex: state machine suara, gate barge-in anti-gema berbasis level output, satu listener interupsi per giliran, prefetch TTS, potongan pertama pendek.
 - Maksud interupsi Indonesia/Inggris: stop, jeda, lanjut, ulang bagian terakhir, batalkan tugas, instruksi baru.

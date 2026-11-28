@@ -1,0 +1,11 @@
+{
+  "updated": "2026-11-28",
+  "baseline_commit": "d87c96c",
+  "phase": "P0 — menunggu otorisasi gabungan",
+  "completed": ["P0 audit", "P0 registri kebutuhan", "P0 matriks 26 fitur", "P0 laporan otorisasi"],
+  "waiting_on": "Persetujuan gabungan bara atas AUTHORIZATION_REGISTRY.md",
+  "next": "P1.1 tes registri trusted devices (electron/connect/trusted-devices.ts, ditulis tapi belum di-commit)",
+  "uncommitted": ["electron/connect/trusted-devices.ts"],
+  "tests": {"vitest": "314/314", "tsc": "clean", "build": "ok"},
+  "rules": ["Uji app di PC hanya dengan ABUD_TEST_DATA", "Tanpa layanan berbayar / top-up", "Simulasi tidak pernah dilaporkan sebagai verifikasi perangkat nyata"]
+}
