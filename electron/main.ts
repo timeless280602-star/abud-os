@@ -17,6 +17,8 @@ import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnaps
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
+import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
+import { walkFolders } from "./file-index";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
@@ -99,7 +101,7 @@ import {
   desktopCapturer,
   screen,
 } from "electron";
-import { join, dirname, basename } from "node:path";
+import { join, dirname, basename, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cpus, totalmem, freemem, platform, hostname, uptime } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -412,6 +414,30 @@ function rules():MonitorRule[]{
 }
 function saveRules(next:MonitorRule[]){const tmp=monitorFile()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(next),{mode:0o600});renameSync(tmp,monitorFile());monitorRules=next;}
 /** Folder rules only for folders the owner already approved for skills. */
+// F12: on-demand local file index over approved folders only (never built in the background).
+let fileIndexCache:FileIndex|undefined|null,fileIndexBuilding:Promise<FileIndex>|undefined;
+const fileIndexPath=()=>join(dataRoot(),"file-index.json");
+function loadFileIndex():FileIndex|undefined{
+  if(fileIndexCache===undefined){try{const v=JSON.parse(readFileSync(fileIndexPath(),"utf8"));fileIndexCache=v?.v===1&&Array.isArray(v.files)?v:null;}catch{fileIndexCache=null;}}
+  if(!fileIndexCache)return undefined;
+  // A folder removed from the approved list drops out of results immediately.
+  const roots=store.data.preferences.skillFolders;
+  return {...fileIndexCache,files:fileIndexCache.files.filter(f=>roots.some(r=>f.path===r||f.path.startsWith(r.endsWith(sep)?r:r+sep)))};
+}
+async function buildFileIndex(signal:AbortSignal):Promise<FileIndex>{
+  const roots=store.data.preferences.skillFolders;
+  if(!roots.length)throw Error("Belum ada folder yang diizinkan. Tambahkan dulu di Pengaturan → Skills → folder yang diizinkan.");
+  fileIndexBuilding??=walkFolders(roots,signal).then(ix=>{const tmp=fileIndexPath()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(ix),{mode:0o600});renameSync(tmp,fileIndexPath());fileIndexCache=ix;store.log("Indeks file","success",`${ix.files.length} file dari ${roots.length} folder`);return ix;}).finally(()=>{fileIndexBuilding=undefined;});
+  return fileIndexBuilding;
+}
+async function fileAnswer(text:string,signal:AbortSignal):Promise<string|undefined>{
+  const cmd=fileCommand(text);if(!cmd)return undefined;
+  if(cmd.kind==="build"){const ix=await buildFileIndex(signal);return `Indeks file diperbarui: ${ix.files.length.toLocaleString("id-ID")} file dari ${ix.roots.length} folder yang diizinkan${ix.skipped?`, ${ix.skipped} dilewati`:""}. Isi teks hanya dibaca dari file teks kecil; file yang mirip kunci atau kata sandi tidak diindeks. Semua tetap di PC ini.`;}
+  const ix=loadFileIndex();
+  if(cmd.kind==="status")return ix?`Indeks berisi ${ix.files.length.toLocaleString("id-ID")} file, dibuat ${new Date(ix.builtAt).toLocaleString("id-ID")}.`:"Indeks file belum dibuat. Ketik \"indeks file saya\" untuk membuatnya dari folder yang diizinkan.";
+  const fresh=ix??await buildFileIndex(signal);const q=parseQuery(cmd.query);
+  return formatHits(searchFiles(fresh,q),q,fresh);
+}
 function approvedFolder(hint:string){
   const folders=store.data.preferences.skillFolders;const h=hint.toLowerCase();
   return folders.find(f=>f.toLowerCase()===h)??folders.find(f=>basename(f).toLowerCase()===h)??folders.find(f=>basename(f).toLowerCase().includes(h));
@@ -1082,6 +1108,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }catch(e){return localResult("Impor ditolak: "+errorText(e));}
     }
     if(usageCommand(text))return localResult(formatUsage(usageReport()));
+    if(fileCommand(text)){if(remote||phone?.enabled)return localResult("Pencarian file hanya tersedia di ABUD desktop.");const answer=await fileAnswer(text,signal);if(answer)return localResult(answer);}
     const tpl=templateCommand(text);
     if(tpl){
       if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
@@ -2049,6 +2076,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       catch(e){store.log("ABUD Connect","failed",PC_ACTION_LABEL[action]+" dari "+dev.name+": "+errorText(e));throw e;}
     }
     case "usageReport":return usageReport();
+    case "fileIndexBuild":{const ix=await buildFileIndex(new AbortController().signal);return {files:ix.files.length,roots:ix.roots.length,skipped:ix.skipped,builtAt:ix.builtAt};}
+    case "fileSearch":{const ix=loadFileIndex();if(!ix)return {built:false,hits:[]};return {built:true,builtAt:ix.builtAt,files:ix.files.length,hits:searchFiles(ix,parseQuery(input),20)};}
     case "missionStatus":{
       const u=usageReport(),p=store.data.preferences;
       let home:Parameters<typeof buildMission>[0]["home"];

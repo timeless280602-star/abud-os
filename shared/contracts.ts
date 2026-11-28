@@ -223,6 +223,8 @@ export const ipcSchemas = {
   pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
   usageReport:z.undefined(),
   missionStatus:z.undefined(),
+  fileIndexBuild:z.undefined(),
+  fileSearch:z.string().trim().min(1).max(200),
   usageClear:z.undefined(),
   inboxList:z.object({source:z.enum(["monitor","reminder","task","home","connect","gmail"]).optional(),unread:z.boolean().optional()}).strict().optional(),
   inboxMark:z.union([z.literal("all"),z.string().uuid()]),

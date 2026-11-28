@@ -14,6 +14,7 @@ import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
+import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
 import { AgentCenter } from "./AgentCenter";
@@ -1570,6 +1571,7 @@ function SettingsPanel({
         save={save}
         onNotice={onNotice}
       />
+      {category==="skills"&&<FileSearchPanel api={api!}/>}
       <div className="settings-grid workspace-settings-grid" hidden={category==="overview"||category==="skills"}>
         <div className="workspace-group" hidden={category!=="ai"}><Panel title="INTELLIGENCE / NO API BILLING"><div className="fields">
         <p className="help">Ollama tetap tersedia tanpa API. Groq chat opsional untuk percakapan biasa; file, layar, background dan auto-recall lintas sesi tetap lokal. Jan proxy, Tavily dan Meetily Pro tetap dinonaktifkan.</p>

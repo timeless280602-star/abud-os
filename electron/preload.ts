@@ -29,7 +29,7 @@ const allowed = new Set([
   "phoneStatus",
   "snapshot",
   "connectDevices",
-  "usageReport", "missionStatus", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "monitorFromText", "monitorToggle", "monitorRemove",
+  "usageReport", "missionStatus", "fileIndexBuild", "fileSearch", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "monitorFromText", "monitorToggle", "monitorRemove",
   "connectPairStart",
   "connectPairCancel",
   "connectDevice",

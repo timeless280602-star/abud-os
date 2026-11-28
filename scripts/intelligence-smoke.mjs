@@ -1,7 +1,7 @@
 // F02 self-correction end-to-end in Electron: a fixture model answer with a wrong sum and a false
 // "already saved" claim gets a visible correction note in the saved conversation. Mocked provider.
 import { _electron as electron } from "playwright";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -85,6 +85,27 @@ try {
   assert.match(usageText, /Biaya: Rp0/);
   assert.match(usageText, /perkiraan/);
   console.log("PASS: usage report: council calls counted (estimated tokens), Rp0, chat command answers locally.");
+  // F12: local file index over an approved folder (outside the data dir), built only on request.
+  const docs = mkdtempSync(join(tmpdir(), "abud-docs-"));
+  mkdirSync(join(docs, "Kantor"));
+  writeFileSync(join(docs, "Kantor", "notulen evaluasi.md"), "Keputusan: anggaran pemasaran naik 10% mulai Januari.");
+  writeFileSync(join(docs, ".env"), "GROQ=anggaran");
+  try {
+    const fileAnswer = await pc.evaluate(async (folder) => {
+      const s = await window.abud.call("snapshot");
+      await window.abud.call("saveSettings", { preferences: { ...s.preferences, skillFolders: [folder] } });
+      const id = await window.abud.call("newChat");
+      const built = await window.abud.call("chat", { chatId: id, text: "indeks file saya" });
+      const found = await window.abud.call("chat", { chatId: id, text: "cari file tentang anggaran pemasaran" });
+      return { built, found, ui: await window.abud.call("fileSearch", "anggaran") };
+    }, docs);
+    assert.match(fileAnswer.built, /Indeks file diperbarui: 1 file/);
+    assert.match(fileAnswer.found, /notulen evaluasi\.md/);
+    assert.match(fileAnswer.found, /anggaran pemasaran naik 10%/);
+    assert.doesNotMatch(fileAnswer.found, /\.env/);
+    assert.equal(fileAnswer.ui.hits.length, 1);
+    console.log("PASS: file intelligence: approved folder indexed on request (secret-like .env skipped), plain-text search with snippet.");
+  } finally { rmSync(docs, { recursive: true, force: true }); }
   // F14: templates fill deterministically; missing fields stay visible.
   const tpl = await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "/template pakai notulen-rapat; nama_rapat=Evaluasi Q3; peserta=Bara, Sinta" }); });
   assert.match(tpl, /Notulen Evaluasi Q3/);

@@ -353,3 +353,12 @@ input[type="range"] { accent-color: var(--accent); }
 .mission-stop .danger { background: #7a0c14; color: #fff; border: 1px solid #e0303c; padding: 10px 18px; border-radius: 10px; font-weight: 700; }
 .mission-stop .danger.armed { background: #e0303c; }
 @media (max-width: 640px) { .mission-attention li { grid-template-columns: 1fr; gap: 2px; } }
+/* F12 file search */
+.file-search { display: grid; gap: 8px; margin: 16px 0; padding: 14px 16px; border: 1px solid rgba(224, 48, 60, .18); border-radius: 12px; }
+.file-search h3 { margin: 0; }
+.file-search form { display: flex; gap: 8px; flex-wrap: wrap; }
+.file-search input { flex: 1 1 220px; min-width: 0; }
+.file-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.file-hits li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.file-hits code { font-size: .8em; opacity: .7; overflow-wrap: anywhere; }
+.file-hits p { margin: 0; font-size: .9em; opacity: .85; }
