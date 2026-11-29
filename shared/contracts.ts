@@ -188,6 +188,7 @@ export type AppEvent =
   | { type: "setup"; progress: SetupProgress }
   | { type: "state"; state: State }
   | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" | "9router" }
+  | { type: "macSetup" }
   | { type: "delta"; chatId: string; text: string }
   | { type: "changed" }
   | { type: "handoff"; chatId: string; title: string; device: string }
@@ -250,6 +251,7 @@ export const ipcSchemas = {
   inboxList:z.object({source:z.enum(["monitor","reminder","task","home","connect","gmail"]).optional(),unread:z.boolean().optional()}).strict().optional(),
   inboxMark:z.union([z.literal("all"),z.string().uuid()]),
   inboxClearRead:z.undefined(), inboxGmail:z.undefined(), monitorList:z.undefined(),
+  macSetupStatus:z.undefined(), macSetupRequest:z.enum(["all","microphone","screen","accessibility","automation","notifications"]), macSetupFinish:z.undefined(),
   deviceAccessStatus:z.undefined(), deviceAccessGrant:z.undefined(), deviceAccessRevoke:z.undefined(),
   monitorFromText:z.string().trim().min(5).max(300),
   monitorToggle:z.object({id:z.string().uuid(),enabled:z.boolean()}).strict(),

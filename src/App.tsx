@@ -13,6 +13,7 @@ import { MissionPanel } from "./MissionPanel";
 import { StudioPanel } from "./StudioPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
+import { MacSetup } from "./MacSetup";
 import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { FileSearchPanel } from "./FileSearchPanel";
@@ -1085,6 +1086,7 @@ export default function App() {
         {tab === "mission" && api && <MissionPanel api={api} onOpen={setTab}/>}
         {tab === "studio" && api && <StudioPanel api={api}/>}
         {api && <ReauthPrompt api={api} />}
+        {api && <MacSetup api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
           <div className="chat-layout">

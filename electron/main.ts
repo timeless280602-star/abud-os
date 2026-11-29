@@ -115,7 +115,10 @@ import {
   session,
   desktopCapturer,
   screen,
+  systemPreferences,
 } from "electron";
+import { agendaQuestion, parseAgenda, merge as mergeAgenda, nextQuestion, draftTimes, describeDraft, type AgendaDraft } from "../shared/agenda";
+import { macStatus, requestMac, MAC_ORDER, type MacPermission, type MacPermissionPorts, type PermState } from "./mac-permissions";
 import { join, dirname, basename, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { cpus, totalmem, freemem, platform, hostname, uptime } from "node:os";
@@ -123,6 +126,7 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
   existsSync,
+  rmSync,
   writeFileSync,
   mkdirSync,
   readFileSync,
@@ -713,6 +717,21 @@ const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin
 let voiceRecovery: MediaRecovery | undefined;
 const voiceMedia=()=>voiceRecovery??=new MediaRecovery(service=>join(dataRoot(),service+"-cooldown.json"));
 let hybrid:GroqHybrid|undefined;
+const agendaDrafts=new Map<string,{draft:AgendaDraft;at:number}>();
+const agendaDraftFor=(chatId:string)=>{const d=agendaDrafts.get(chatId);if(d&&Date.now()-d.at>30*60000){agendaDrafts.delete(chatId);return undefined;}return d?.draft;};
+const macKnown:Partial<Record<MacPermission,PermState>>={};
+const macSetupDone=()=>existsSync(join(dataRoot(),"mac-setup.json"));
+function macPorts():MacPermissionPorts{
+  return {
+    mediaStatus:k=>{try{return systemPreferences.getMediaAccessStatus(k);}catch{return "unknown";}},
+    askMicrophone:()=>systemPreferences.askForMediaAccess("microphone"),
+    trustedAccessibility:prompt=>{try{return systemPreferences.isTrustedAccessibilityClient(prompt);}catch{return false;}},
+    touchScreen:async()=>{try{await desktopCapturer.getSources({types:["screen"],thumbnailSize:{width:1,height:1}});}catch{/* macOS lists ABUD in Screen Recording either way */}},
+    automationProbe:()=>new Promise(resolve=>{const c=spawn("/usr/bin/osascript",["-e",'tell application "System Events" to return name of first process'],{shell:false,stdio:"ignore"});const t=setTimeout(()=>{c.kill();resolve(false);},60000);c.once("error",()=>{clearTimeout(t);resolve(false);});c.once("exit",code=>{clearTimeout(t);resolve(code===0);});}),
+    notify:()=>{if(!Notification.isSupported())return false;new Notification({title:"ABUD OS",body:"Notifikasi aktif. Pengingat dan agenda akan muncul di sini."}).show();return true;},
+    openUrl:url=>shell.openExternal(url),
+  };
+}
 /** 9Router (owner-run OpenAI-compatible combo) is used first when enabled; Groq stays the fallback. */
 function routerTarget():RouterTarget|undefined{
   const p=store.data.preferences;if(!p.routerEnabled||!p.routerModel)return undefined;
@@ -1358,6 +1377,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
     }
     let direct=directIntent(text);let followUrl:string|undefined;
+    if(/^(?:buka\s+)?(?:setup|atur|siapkan)\s+izin(?:\s+(?:mac|macos))?$/i.test(text.trim().replace(/[.!?]+$/,""))){
+      if(process.platform!=="darwin"||remote)return localResult("Setup izin ini khusus ABUD di Mac. Di Windows, izin diatur di Pengaturan → Layar & kontrol PC.");
+      try{rmSync(join(dataRoot(),"mac-setup.json"),{force:true});}catch{/* the screen still opens */}
+      emit({type:"macSetup"});return localResult("Layar setup izin Mac dibuka.");
+    }
     if(capabilitiesQuestion(text)){store.chat(chatId);return localResult(capabilitiesAnswer(inputMode==="voice"));}
     const digest=emailDigestCommand(text);
     if(digest){
@@ -1377,6 +1401,49 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         contextHub.record({chatId,kind:"email",source:"gmail",text:answer,privacy:"private",account:"google",request:text});
         return localResult(answer);
       }catch(e){signal.throwIfAborted();emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kotak masuk",status:"failed"});return localResult("Kotak masuk belum bisa dibaca: "+errorText(e)+" Kalau sesi Google kedaluwarsa, sambungkan ulang di Pengaturan → Integrations.");}
+    }
+    // Agenda: check the real calendar and reminders, and finish a draft across turns ("kurang lebih 2 jam").
+    const agendaQ=agendaQuestion(text),agendaP=parseAgenda(text),pendingAgenda=agendaDraftFor(chatId);
+    const agendaTurn=!agendaQ&&(agendaP.create||(!!pendingAgenda&&(agendaP.confirm||agendaP.deny||agendaP.durationMin!==undefined||agendaP.startMin!==undefined||!!agendaP.date)));
+    if(agendaQ||agendaTurn){
+      const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);if(remote||phone?.enabled||!store.data.preferences.enableTools)throw Error("Agenda memerlukan Tools aktif dan ABUD di desktop tanpa pairing HP.");};
+      guard();store.chat(chatId);
+      const hasCalendar=calendar.workspaceStatus().services.includes("calendar");
+      if(agendaQ){
+        const dayStart=new Date();dayStart.setHours(0,0,0,0);if(agendaQ.day==="tomorrow")dayStart.setDate(dayStart.getDate()+1);
+        const dayEnd=dayStart.getTime()+86400000,label=agendaQ.day==="tomorrow"?"besok":"hari ini";
+        const reminders=scheduler.list().filter(x=>!x.fired&&x.due>=dayStart.getTime()&&x.due<dayEnd).sort((a,b)=>a.due-b.due);
+        const remText=reminders.length?"Pengingat ABUD "+label+":\n"+reminders.map(x=>"- "+new Date(x.due).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",hour12:false})+" "+x.title).join("\n"):"";
+        let calText="",calEmpty=false,calError="";
+        if(hasCalendar){try{emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kalender",status:"running"});const input:WorkspaceInput={operation:"calendarList",query:agendaQ.day};const result=await calendar.workspace(input,signal);guard();const f=formatGoogle(input,result,false);const items=(result as {items?:unknown[]})?.items;calEmpty=Array.isArray(items)&&!items.length;calText=calEmpty?"":f.text;emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kalender",status:"done"});}catch(e){signal.throwIfAborted();calError=errorText(e);}}
+        const parts:string[]=[];
+        if(calText)parts.push(calText);
+        if(remText)parts.push(remText);
+        if(!parts.length&&hasCalendar&&calEmpty&&!calError)parts.push(`Gue sudah cek: tidak ada event di Google Calendar dan tidak ada pengingat ABUD untuk ${label}. Jadi betul, ${label} kosong.`);
+        else if(!parts.length)parts.push(`Tidak ada pengingat ABUD untuk ${label}.`);
+        if(!hasCalendar)parts.push("Google Calendar belum tersambung, jadi agenda di sana belum bisa gue cek. Sambungkan di Pengaturan → Integrations.");
+        if(calError)parts.push("Google Calendar belum bisa dibaca: "+calError);
+        return localResult(parts.join("\n\n"));
+      }
+      if(agendaP.deny){agendaDrafts.delete(chatId);return localResult("Oke, tidak jadi dicatat.");}
+      const draft=mergeAgenda(agendaP.create&&!pendingAgenda?undefined:pendingAgenda,agendaP);
+      const ask=nextQuestion(draft);
+      if(ask){agendaDrafts.set(chatId,{draft,at:Date.now()});return localResult(ask);}
+      agendaDrafts.delete(chatId);
+      const {start,end}=draftTimes(draft);const what=describeDraft(draft);
+      if(end.getTime()<Date.now())return localResult(`${what} sudah lewat. Sebutkan tanggal atau jam lain.`);
+      if(hasCalendar){
+        const event=await createCalendarEvent({title:(draft.title?draft.title.charAt(0).toUpperCase()+draft.title.slice(1):"Agenda").slice(0,100),start:start.toISOString(),end:end.toISOString(),reminderMinutes:10,meet:false},signal,guard);guard();
+        if(!event.id)throw Error("Event belum terverifikasi. Periksa Google Calendar sebelum mencoba ulang.");
+        store.log("Agenda","success","Google Calendar · "+what);
+        return localResult(`Sudah masuk Google Calendar: ${what}. Pengingat muncul 10 menit sebelum mulai.`);
+      }
+      const title=(draft.title?draft.title.charAt(0).toUpperCase()+draft.title.slice(1):"Agenda").slice(0,100);
+      const result=await action("set_reminder",{title,when:start.toISOString()},signal,text,undefined,true,new DesktopSession());guard();
+      const item=result.result as {id?:string};
+      if(result.outcome!=="success"||!item?.id||!scheduler.list().some(x=>x.id===item.id&&!x.fired))throw Error("Pengingat belum terverifikasi. Periksa daftar pengingat sebelum mengulang.");
+      store.log("Agenda","success","Pengingat lokal · "+what);
+      return localResult(`Sudah gue catat sebagai pengingat ABUD: ${what}. Pengingat muncul saat mulai, selama ABUD berjalan. Kalau mau masuk Google Calendar juga, sambungkan Google di Pengaturan → Integrations.`);
     }
     const google=googleRoute(text);
     if(google){
@@ -1426,7 +1493,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote&&!phone?.enabled?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=!!agendaQuestion(text)||parseAgenda(text).create||capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -1654,14 +1721,18 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     const article=followUrl?{kind:"openCached" as const,input:followUrl}:social?.kind==="browser"&&"platform" in social?{kind:"search" as const,input:socialScope(social.platform,social.query).scoped}:articleCommand(text);
     if(article){
       const epoch=safety.token(),configured=store.data.preferences.ollamaModel;
-      const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools||!p.webEnabled)throw Error("Web Reader memerlukan desktop, Tools, Web Intelligence dan pairing HP mati.");if((article.kind==="search"||article.kind==="site"||article.kind==="openCached")&&(process.platform!=="win32"||!p.computerUse))throw Error("Pencarian Chrome memerlukan Windows dan Computer Use.");if(article.kind==="summarize"&&(p.localBackend!=="ollama"||p.ollamaModel!==configured))throw Error("Ringkasan memerlukan Ollama lokal dengan pengaturan model yang tetap.");};
+      const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools||!p.webEnabled)throw Error("Web Reader memerlukan desktop, Tools, Web Intelligence dan pairing HP mati.");if(article.kind==="summarize"&&(p.localBackend!=="ollama"||p.ollamaModel!==configured))throw Error("Ringkasan memerlukan Ollama lokal dengan pengaturan model yang tetap.");};
       guard();store.chat(chatId);
       if(!("input" in article))return localResult(articleHelp);
       if(article.kind==="search"||article.kind==="site"||article.kind==="openCached"){
         if(article.kind==="search"&&!text.trim().startsWith("/")&&unresolvedReference(article.input))return "Mau gue cari topik yang mana?";
         const url=article.kind==="openCached"?articleUrl(article.input).href:article.kind==="site"?browserSiteUrl(article.input):browserSearchUrl(article.input);
+        const done=()=>{if(article.kind==="search")publicSession.remember(chatId,article.input);};
+        // macOS, or Windows without Computer Use / Chrome: open the same https URL in the default browser.
+        const viaDefault=async()=>{guard();await shell.openExternal(url);guard();done();emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka browser",status:"done"});return article.kind==="openCached"?"Artikel dibuka di browser bawaan: "+url:article.kind==="site"?"YouTube dibuka di browser bawaan.":"Pencarian Google untuk \""+article.input+"\" dibuka di browser bawaan. Kalau mau gue yang baca dan rangkum sumbernya, bilang \"riset "+article.input+"\".";};
+        if(process.platform!=="win32"||!store.data.preferences.computerUse)return await viaDefault();
         const discover=()=>{guard();return discoverApps(process.env,{file:p=>statSync(p).isFile(),real:p=>realpathSync(p),directories:p=>readdirSync(p,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name)});};
-        const t=discover().find(a=>a.id==="chrome");if(!t)return "Chrome tidak ditemukan di lokasi instalasi standar.";
+        const t=discover().find(a=>a.id==="chrome");if(!t)return await viaDefault();
         guard();
         const current=discover().find(a=>a.id==="chrome");guard();if(!current||current.exe!==t.exe||current.cwd!==t.cwd)throw Error("Lokasi Chrome berubah.");
         await new Promise<void>((resolve,reject)=>{const child=spawn(current.exe,[url],{cwd:current.cwd,shell:false,detached:true,stdio:"ignore"});child.once("error",()=>reject(Error("Chrome gagal dibuka.")));child.once("spawn",()=>{child.unref();resolve();});});guard();if(article.kind==="search")publicSession.remember(chatId,article.input);if(article.kind==="openCached")return "Permintaan membuka artikel hasil riset di Chrome normal dikirim. Halaman belum diverifikasi: "+url;if(article.kind==="site")return "Permintaan membuka YouTube di Chrome normal dikirim. Chrome memilih tab atau jendela sesuai profil aktif; halaman belum diverifikasi.";return "Permintaan membuka pencarian Google di Chrome normal dikirim. Chrome memilih tab atau jendela sesuai profil aktif; hasil belum diverifikasi. Pilih artikel lalu berikan URL ke ABUD.";
@@ -2217,7 +2288,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       if (!assistant.content)
         assistant.content =
-          `Tidak ada jawaban teks dari model. Hasil tool: ${guard.succeeded}; belum terverifikasi: ${guard.unverified}; gagal/ditolak: ${guard.failed}. Periksa Aktivitas.`;
+          guard.succeeded?`Tindakan selesai (${guard.succeeded}), tapi model tidak menulis ringkasan. Periksa Aktivitas untuk hasilnya.`:`Maaf, gue belum berhasil mengerjakan itu, dan belum ada tindakan yang dijalankan${guard.failed?` (${guard.failed} tindakan gagal atau ditolak)`:""}. Coba ulangi dengan kalimat lain, atau sebutkan langsung tindakannya.`;
       selfCorrect(chatId,text,assistant,guard.succeeded,messages.filter(m=>m.role==="tool").map(m=>m.content).join("\n").slice(0,200_000));
       store.log("Percakapan", "success", `${chosenName} · ${complexity(text)} · ${Date.now()-turnStart} ms · recall ${recall?.mode??"off"}/${recall?.items.length??0} · tool ${guard.succeeded} hasil / ${guard.unverified} belum terverifikasi / ${guard.failed} gagal`);
       return assistant.content;
@@ -2467,6 +2538,19 @@ async function dispatch(method: Method, input: any, remote = false) {
       });
     }
     case "monitorList":return {rules:rules(),folders:store.data.preferences.skillFolders};
+    case "macSetupStatus":{
+      if(process.platform!=="darwin")return {needed:false,rows:[],stt:{groqWhisper:false,groqKey:false}};
+      let groqKey=false;try{groqKey=!!store.key("groq");}catch{/* vault locked */}
+      return {needed:!macSetupDone(),rows:macStatus(macPorts(),macKnown),stt:{groqWhisper:store.data.preferences.groqFreeStt,groqKey}};
+    }
+    case "macSetupRequest":{
+      if(process.platform!=="darwin"||remote)throw Error("Hanya untuk ABUD di Mac.");
+      const ids:MacPermission[]=input==="all"?MAC_ORDER:[input as MacPermission];
+      for(const id of ids){try{macKnown[id]=await requestMac(id,macPorts());}catch{macKnown[id]="unknown";}}
+      store.log("Setup izin Mac","success",ids.map(id=>`${id}: ${macKnown[id]}`).join(", "));
+      return macStatus(macPorts(),macKnown);
+    }
+    case "macSetupFinish":{if(process.platform==="darwin")writeFileSync(join(dataRoot(),"mac-setup.json"),JSON.stringify({done:new Date().toISOString()}),{mode:0o600});return true;}
     case "deviceAccessStatus":{const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text:accessStatusText(g,deviceRoots())};}
     case "deviceAccessGrant":{const text=await grantDeviceAccess();const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text};}
     case "deviceAccessRevoke":{writeAccessGrant(false);appCache=undefined;store.log("Akses penuh","success","dicabut");return {enabled:false,roots:[],text:accessStatusText({enabled:false},[])};}
@@ -3165,7 +3249,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       return exclusive(async s=>{
         emit({type:"state",state:"transcribing"});
         const local=()=>{checkLocalBudget();return localTranscription(skillConfig().python,join(__dirname,"python","local_stt.py"),input.bytes,input.mime,p.sttLanguage,s,true);};
-        if(!p.groqFreeStt)return local();
+        if(!p.groqFreeStt)return process.platform==="darwin"?local().catch(e=>{s.throwIfAborted();throw Error("Suara sudah terekam, tapi pengenal suara lokal belum terpasang di Mac ini. Aktifkan Groq Whisper (gratis): ketik \"setup izin mac\" lalu tekan Aktifkan di Pengenal suara, atau Pengaturan → Suara."+(e instanceof Error&&e.message?" Detail: "+e.message.slice(0,160):""));}):local();
         const key=store.key("groq");
         return voiceMedia().run("groq-stt",s,key?()=>groqFreeSpeech(p.groqFreeStt,key,p.sttModel,input.bytes,input.mime,s,p.sttVocabulary,p.sttLanguage):undefined,local,()=>{store.log("Voice fallback","success","Groq Whisper tidak tersedia; mencoba STT lokal.");});
       });
