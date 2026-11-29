@@ -1,0 +1,55 @@
+name: Build macOS 12 legacy (Intel)
+# For older Intel Macs on macOS 12 Monterey. Electron 44+ needs macOS 13, so this build swaps in
+# Electron 43 (the last line that runs on macOS 12) and sets the minimum system version to 12.0.
+# The main macOS build is unchanged. Manual only; nothing is published.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      LEGACY_ELECTRON: '43.8.13'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Use Electron ${{ env.LEGACY_ELECTRON }} (macOS 12 support)
+        run: npm install --no-save electron@${{ env.LEGACY_ELECTRON }}
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run test:workspace-context
+      - run: npm run build
+      - run: npx electron-builder --mac dmg --x64 --publish never -c.mac.minimumSystemVersion=12.0 -c.electronVersion=${{ env.LEGACY_ELECTRON }}
+      - name: Ad-hoc sign (no Apple Developer ID)
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          codesign --force --deep --sign - --options runtime --entitlements build/entitlements.mac.plist "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+      - name: Check it targets macOS 12 and runs Electron 43
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")
+          echo "LSMinimumSystemVersion=$MIN"; test "$MIN" = "12.0"
+          FW=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist")
+          echo "Electron framework $FW"; case "$FW" in 43.*) ;; *) exit 1;; esac
+      - name: Native launch smoke test
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          ( "$APP/Contents/MacOS/ABUD OS" & PID=$!; sleep 25; kill -0 $PID && kill $PID )
+      - run: |
+          node scripts/rename-installers.mjs release
+          mv release/ABUD-OS-macOS-Intel-x64.dmg release/ABUD-OS-macOS-Intel-x64-macOS12.dmg
+          shasum -a 256 release/*.dmg > release/SHA256SUMS-macOS12-x64.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ABUD-OS-macOS12-Intel-x64-legacy
+          path: |
+            release/ABUD-OS-macOS-Intel-x64-macOS12.dmg
+            release/SHA256SUMS-macOS12-x64.txt
+          if-no-files-found: error

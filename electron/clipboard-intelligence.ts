@@ -37,6 +37,14 @@ export type ClipboardSnapshot={text:string;formats:string[]};
 export type ClipboardPort={readText:()=>Promise<string>;snapshot:()=>Promise<ClipboardSnapshot>;writeText:(t:string)=>Promise<void>};
 // Electron 44+ uses asynchronous ClipboardItem access. Never fetch non-text payloads.
 export type ElectronClipboardAPI={readText:()=>Promise<string>;read:()=>Promise<readonly {readonly types:readonly string[];getType:(type:string)=>Promise<unknown>}[]>;writeText:(t:string)=>Promise<void>};
+/** Wraps the synchronous clipboard of Electron 43 and older in the async shape above (text only). */
+export function legacyClipboard(c:{readText:()=>string;writeText:(t:string)=>void;availableFormats:()=>string[]}):ElectronClipboardAPI{
+ return {
+  readText:async()=>c.readText(),
+  read:async()=>[{types:c.availableFormats(),getType:async(type:string)=>type==='text/plain'?new Blob([c.readText()],{type:'text/plain'}):undefined}],
+  writeText:async(t:string)=>{c.writeText(t);},
+ };
+}
 export function createClipboardPort(api:ElectronClipboardAPI):ClipboardPort {
  return {
   async readText(){try{return await api.readText();}catch{throw Error('Clipboard tidak dapat dibaca.');}},
