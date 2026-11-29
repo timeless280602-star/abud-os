@@ -72,6 +72,6 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - Not checked end to end: OS notifications being held (the check is one function, `osNotifyAllowed`, used by the monitor and task notifications).
 
 ## RC20 Free phrasing (P1.2 first step, 2026-11-29, Linux)
-- `tests/free-phrasing.test.ts`: 47 phrasings across Command Replay, SENTINEL, Ghost Mode, Context Switch, FORGE and mini mode, 13 of them ordinary chat that must not trigger a command; plus normalizer tests (slang, politeness, names with hyphens kept, run values kept as typed). Before this change 25 of the 39 positive phrasings first probed missed.
+- `tests/free-phrasing.test.ts`: 47 phrasings across Command Replay, SENTINEL, Ghost Mode, Context Switch, FORGE and mini mode, 13 of them ordinary chat that must not trigger a command; plus normalizer tests (slang, politeness, names with hyphens kept, run values kept as typed). Before this change 22 of the 39 phrasings first probed missed.
 - `npm run test:cloud-agent`: "lagi rapat nih" and "rapatnya udah selesai" work through the real chat path.
 - Known gap: "jalankan lagi belanja" (without the word "perintah") is not recognised on purpose, so "jalankan lagi spotify" is never mistaken for a saved command.
