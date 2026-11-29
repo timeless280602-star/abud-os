@@ -11,3 +11,18 @@ Per 2026-11-28, build CI dari commit 86bb18c. SHA256 artifact diverifikasi terha
 | macOS Apple Silicon (`ABUD-OS-macOS-AppleSilicon-arm64.dmg`) | **Dibangun di CI** (run 46162817328) | Native launch smoke test lulus di runner; belum diuji manusia di Mac | Ad-hoc signed, tanpa notarisasi |
 
 Perbaikan macOS di kode: entitlements (`build/entitlements.mac.plist`) dengan `device.audio-input`, hardened runtime, string izin dwibahasa, voice `say` memilih `id_ID`, nama artifact sesuai direktif (`scripts/rename-installers.mjs`).
+
+## Fitur RC6–RC12 per platform (per 2026-11-29)
+
+"Teruji otomatis" = unit test dan smoke Electron di Linux/X11 dengan model tiruan, kecuali disebut lain. "Belum di perangkat nyata" berarti belum dijalankan bara di PC Windows atau MacBook Air 2015.
+
+| Fitur | Windows | macOS 12 (Intel, MacBook Air 2015) | macOS 13+ | Bukti |
+|---|---|---|---|---|
+| Persetujuan Guardian dari HP (RC6) | Ya | Ya | Ya | `test:connect`; belum di HP nyata |
+| Kesehatan skill / manifest v2 (RC7) | Ya | Ya | Ya | `test:skill-health` |
+| OCR layar + penyamaran (RC8) | Windows.Media.Ocr | Vision (10.15+) | Vision | `ocr.yml` di runner Windows dan macOS 15 asli; macOS 12 belum |
+| Audio sistem Meeting Observer (RC9) | Ya (loopback) | **Tidak ada** API sistem: mikrofon atau BlackHole | ScreenCaptureKit, butuh izin Perekaman Layar | Belum di Mac nyata |
+| Approval Center di PC (RC10) | Ya | Ya | Ya | `test:cloud-agent` |
+| Mode mini (RC11) | Di atas tray | Di bawah ikon menu bar | Sama | `test:mini` (X11); posisi tray nyata belum dicek |
+| Avatar mengikuti kejadian (RC12) | Ya | Ya (tier grafis menyesuaikan) | Ya | `core3d.test.ts`, `test:cloud-agent` |
+| Uji ketahanan (soak) | — | — | — | `test:soak` di Linux/X11 saja |

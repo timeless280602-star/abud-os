@@ -50,11 +50,14 @@ try {
   // Guardian approval answered inside the mini window (the system dialog stays open until then).
   await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, guardianLevel: 0 } }); });
   await app.evaluate(({ dialog }) => { globalThis.__dlg = { shown: 0, closed: 0 }; dialog.showMessageBox = (w, o) => { const x = o ?? w; if (x.title !== "ABUD Guardian") return Promise.resolve({ response: 1, checkboxChecked: false }); globalThis.__dlg.shown++; return new Promise((res) => x.signal?.addEventListener("abort", () => { globalThis.__dlg.closed++; res({ response: 0, checkboxChecked: false }); })); }; });
+  // The main window is hidden (closed to tray) while mini mode works: its own "stop" must not cancel the mini turn.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() !== "ABUD Mini")?.hide());
   await mini.locator("input[aria-label='Tanya ABUD']").fill("tolong simpenin di notes: beli kopi");
   await mini.locator("button", { hasText: "Kirim" }).click();
   const card = mini.locator(".approval-bar li");
   await card.waitFor({ timeout: 20000 });
   assert.match(await card.textContent(), /create_note/);
+  await pc.evaluate(() => window.abud.call("stop"));
   if (process.env.MINI_SHOT) await mini.screenshot({ path: process.env.MINI_SHOT });
   await card.locator("button", { hasText: "Izinkan sekali" }).click();
   await mini.locator(".mini-answer").filter({ hasText: "Catatan mini tersimpan" }).waitFor({ timeout: 20000 });
@@ -62,8 +65,7 @@ try {
   // The conversation is a normal chat, visible in the main window's history.
   const convs = (await pc.evaluate(() => window.abud.call("snapshot"))).conversations;
   assert.ok(convs.some((c) => JSON.stringify(c.messages).includes("beli kopi")), "mini chat saved in history");
-  // Open full window, then close the mini window.
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() !== "ABUD Mini")?.hide());
+  // Open full window (still hidden from the step above), then close the mini window.
   await mini.locator("button[aria-label='Buka jendela penuh']").click();
   await pc.waitForFunction(() => document.visibilityState === "visible", null, { timeout: 8000 }).catch(() => undefined);
   assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() !== "ABUD Mini")?.isVisible()), true);
@@ -76,7 +78,7 @@ try {
   const again = app.waitForEvent("window");
   await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "mode mini" }); });
   await (await again).waitForSelector(".mini-shell");
-  console.log("PASS: mini mode in Electron: MINI opens a 380x232 always-on-top window, it answers through the chat path, refuses methods outside its list, a Guardian approval is answered inside it (system dialog closed), the chat lands in history, open-full and close work, and 'mode mini' reopens it. Mock model; Linux/X11 only (no real tray, Windows or macOS).");
+  console.log("PASS: mini mode in Electron: MINI opens a 380x232 always-on-top window, it answers through the chat path, refuses methods outside its list, a Guardian approval is answered inside it while the main window is hidden and sends its own stop (system dialog closed, turn not cancelled), the chat lands in history, open-full and close work, and 'mode mini' reopens it. Mock model; Linux/X11 only (no real tray, Windows or macOS).");
 } finally {
   await app?.close().catch(() => undefined);
   server.close();

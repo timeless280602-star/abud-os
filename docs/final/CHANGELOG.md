@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.13 (2026-11-29, Uji ketahanan dan dokumentasi)
+- Uji ketahanan baru `npm run test:soak` (roadmap P4): mengulang chat, izin Guardian (di jendela, ditolak, dari mode mini), mode mini dan Emergency Stop puluhan kali di Electron, mengukur memori, listener, timer dan DOM. Hasil 60 putaran di TEST_RESULTS.md: tanpa kebocoran yang terukur.
+- Perbaikan: jendela utama yang disembunyikan (tutup ke tray) tidak lagi membatalkan pertanyaan yang sedang dijawab mode mini.
+- Dokumentasi: Panduan Pengguna kini membahas Guardian dan Approval Center, persetujuan dari HP, Black Box, mode mini, baca tulisan di layar, audio rapat per OS, dan kesehatan skill. CROSS_PLATFORM_STATUS punya tabel fitur RC6–RC12 per OS, KNOWN_ISSUES diperbarui.
+
 ## 1.0.0-rc.12 (2026-11-29, Avatar mengikuti kejadian nyata)
 - Avatar/core 3D (roadmap P4) kini bereaksi pada kejadian nyata dari aplikasi, bukan animasi karangan: saat Guardian menunggu izinmu, partikel tertarik ke tengah dan label "Menunggu izinmu" menyala; permintaan level 4 (kirim/hapus/bayar) tampil lebih kuat; saat EMERGENCY STOP aktif, core berhenti, pudar, dan berlabel "Terkunci · Emergency Stop". Urutan prioritas: terkunci > izin level 4 > izin biasa > langkah tugas. Core tidak "tidur" selama ada izin yang menunggu.
 

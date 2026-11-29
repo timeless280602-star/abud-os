@@ -58,6 +58,32 @@ Cabut kapan saja dengan "cabut akses penuh" atau tombol **Cabut akses penuh**. H
 3. Atur izin per perangkat (chat, rumah, file, tugas, memori). Buka kunci pintu tidak pernah bisa dari HP.
 4. Di HP, "Lanjutkan di PC" mengirim percakapan ke PC; di PC, pilih HP lalu "Lanjutkan di HP".
 
+## Guardian: siapa yang boleh bertindak tanpa bertanya
+Setiap tindakan AI punya level: 0 baca saja, 1 buat sesuatu lokal (catatan, timer, dokumen), 2 buka aplikasi/file/web, 3 ketik/klik di aplikasi lain atau buat jadwal, 4 kirim/hapus/bayar. Di Pengaturan → AI → Guardian kamu memilih sampai level berapa ABUD boleh bertindak sendiri. Di atas itu ABUD bertanya dulu; level 4 selalu bertanya.
+
+Saat ABUD bertanya:
+- **Di PC:** muncul kartu "Guardian menunggu izinmu" di pojok kanan bawah jendela ABUD (dan dialog sistem). Kartu menampilkan tool, level, argumen (yang mirip rahasia disamarkan) dan hitung mundur 2 menit. Tanpa jawaban, permintaan otomatis ditolak.
+- **Di HP tepercaya** yang punya izin "Kontrol PC terbatas": Menu → Persetujuan Guardian. HP boleh menolak apa pun, tapi level 4 hanya bisa disetujui di PC.
+- Jawaban pertama yang berlaku; tempat lain menutup sendiri.
+
+**Black Box** mencatat setiap tindakan AI dengan rantai hash. Lihat tabelnya di Pengaturan → AI → Guardian (filter disetujui/ditolak/simulasi/gagal dan per level), atau ketik "black box". Kalau rantai hash putus, ABUD memberi peringatan: artinya file log diubah di luar ABUD. Mau tahu apa yang akan dilakukan tanpa menjalankannya? Ketik "simulasikan: <permintaan>".
+
+Core/avatar di layar utama ikut memberi tanda: "Menunggu izinmu" saat ada izin yang menunggu, lebih kuat untuk level 4, dan "Terkunci · Emergency Stop" saat semua tindakan dihentikan.
+
+## Mode mini
+Jendela kecil yang selalu di atas aplikasi lain. Buka lewat tombol **MINI** di atas, menu tray/menu bar "Mode mini (selalu di atas)", atau ketik "mode mini". Di Mac muncul di bawah ikon menu bar, di Windows di atas tray dekat jam.
+
+Di mode mini kamu bisa bertanya (jalur dan izin sama seperti chat biasa, percakapan masuk riwayat), menjawab kartu izin Guardian, menekan Stop atau EMERGENCY STOP, membuka jendela penuh (⤢) dan menutup mode mini (✕). Pengaturan, API key, file dan riwayat hanya bisa dibuka dari jendela penuh.
+
+## Membaca tulisan di layar
+"baca tulisan di layar" atau "teks apa yang ada di layar" memakai OCR bawaan sistem (Windows OCR, atau Vision di macOS 10.15+), di perangkat ini, tanpa Ollama. Password, PIN, OTP, nomor kartu, NIK, nomor rekening, token, email dan nomor telepon disamarkan sebelum teks dipakai model mana pun. Screenshot tidak pernah dikirim ke cloud. Butuh izin "Screen" aktif di Pengaturan, dan di Mac izin Perekaman Layar.
+
+## Audio rapat (Meeting Observer)
+Windows merekam suara sistem (Zoom, Meet, Teams) setelah kamu setuju. Di Mac, ini butuh macOS 13 atau lebih baru dan izin Perekaman Layar. macOS 12 (misalnya MacBook Air 2015) tidak punya fitur ini dari sistem: pakai mikrofon, atau pasang driver audio gratis BlackHole lalu jadikan perangkat keluaran.
+
+## Kesehatan skill
+Pengaturan → Skill Library menampilkan status tiap skill di perangkat ini: Siap, Perlu pengaturan, Perlu izin macOS, Tidak didukung (dengan alasannya), atau Diblokir Guardian. Penulis skill boleh menulis `os`, `arch`, `version` dan `min-abud` di SKILL.md; `/skill` menolak skill yang tidak cocok dengan perangkat ini.
+
 ## Pemakaian dan biaya
 Pengaturan → AI & Model → Pemakaian menampilkan token per provider dan model, waktu respons, dan sisa kuota Groq bila diketahui. ABUD hanya memakai tingkat gratis dan model lokal: biaya tercatat Rp0 dan tidak ada top-up otomatis. Kamu bisa mengatur batas harian panggilan Groq; setelah batas tercapai ABUD beralih ke Ollama.
 

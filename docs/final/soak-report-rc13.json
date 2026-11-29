@@ -1,0 +1,41 @@
+{
+  "rounds": 60,
+  "turns": 82,
+  "failures": [],
+  "modelCalls": 102,
+  "memoryMB": {
+    "mainHeapStart": 11.5,
+    "mainHeapEnd": 14.9,
+    "mainRssEnd": 208.3,
+    "rendererStart": 7.6,
+    "rendererEnd": 9,
+    "mainHeapGrowthLateVsEarly": 0.4,
+    "rendererGrowthLateVsEarly": 0.5
+  },
+  "leaks": {
+    "activeHandles": [
+      1,
+      1
+    ],
+    "windowListeners": [
+      6,
+      6
+    ],
+    "domNodes": [
+      286,
+      287
+    ]
+  },
+  "windowsEnd": 1,
+  "p95ms": {
+    "chat": 33,
+    "approval": 417,
+    "mini": 423,
+    "emergency": 40
+  },
+  "blackBox": {
+    "entries": 12,
+    "chainOk": true
+  },
+  "pendingApprovals": 0
+}
