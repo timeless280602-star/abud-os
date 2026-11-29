@@ -1081,7 +1081,7 @@ function routeDialogsToMini(){
   const d=dialog as unknown as Record<string,(...a:unknown[])=>unknown>;
   for(const k of ["showMessageBox","showOpenDialog","showSaveDialog"]){
     const orig=d[k].bind(dialog);
-    d[k]=(parent:unknown,...rest:unknown[])=>orig(parent===win&&win&&!win.isDestroyed()&&!win.isVisible()&&miniOpen()?mini:parent,...rest);
+    d[k]=(parent:unknown,...rest:unknown[])=>orig(parent===win&&win&&!win.isDestroyed()&&(!win.isVisible()||win.isMinimized())&&miniOpen()?mini:parent,...rest);
   }
 }
 let previous = cpus();
@@ -3949,13 +3949,13 @@ else {
     win.on("close", (event) => {
       if (!quitting && store.data.preferences.minimizeToTray) {
         event.preventDefault();
-        if (!phone?.enabled && !desktopTask && !scheduledActive) active?.abort();
+        if (!phone?.enabled && !desktopTask && !scheduledActive && !miniOpen()) active?.abort();
         win.webContents.send("abud:event", { type: "state", state: "idle" });
         win.hide();
       }
     });
     win.on("hide", () => {
-      if (!phone?.enabled && !desktopTask && !scheduledActive) active?.abort();
+      if (!phone?.enabled && !desktopTask && !scheduledActive && !miniOpen()) active?.abort();
       win.webContents.send("abud:event", { type: "state", state: "idle" });
     });
     // Review before the renderer starts its automatic greeting and microphone loop.
