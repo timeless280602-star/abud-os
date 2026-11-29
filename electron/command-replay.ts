@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { normalizeCommand } from '../shared/colloquial';
 
 /**
  * COMMAND REPLAY (roadmap P3, TASK FORCE module): a tool sequence that already worked once can be saved
@@ -27,17 +28,19 @@ export function replayName(raw: string): string | undefined {
 }
 
 export function replayCommand(raw: string): ReplayCommand | undefined {
-  const t = String(raw ?? '').trim().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/i, '').replace(/[.!?]+$/, '');
-  if (t.length > 600 || BAD.test(t)) return undefined;
-  let m = /^(?:simpan|rekam|save)\s+(?:(?:ini|itu|tadi|yang\s+tadi|langkah\s+tadi|perintah\s+tadi)\s+)?(?:sebagai|jadi|as)\s+(?:perintah|command|replay)\s+(.{2,40})$/i.exec(t);
+  if (String(raw ?? '').length > 600 || BAD.test(String(raw ?? ''))) return undefined;
+  const t = normalizeCommand(raw);
+  let m = /^(?:(?:simpan|rekam|save)\s+(?:(?:ini|itu|tadi|yang\s+tadi|langkah\s+(?:tadi|ini)|perintah\s+tadi|semua\s+(?:itu|tadi))\s+)?(?:sebagai|jadi|jadikan|as)|jadikan\s+(?:(?:ini|itu|yang\s+tadi)\s+)?)\s*(?:perintah|command|replay)\s+(.{2,40})$/i.exec(t);
   if (m) { const name = replayName(m[1]); return name ? { kind: 'save', name } : undefined; }
-  if (/^(?:(?:daftar|lihat|tampilkan)\s+)?perintah\s+(?:tersimpan|rekaman)$|^(?:daftar|lihat)\s+perintah$|^\/replay(?:\s+list)?$/i.test(t)) return { kind: 'list' };
+  if (/^(?:(?:daftar|lihat|tampilkan)\s+)?perintah\s+(?:tersimpan|rekaman)$|^(?:daftar|lihat)\s+perintah$|^\/replay(?:\s+list)?$|^perintah\s+apa\s+(?:saja\s+)?yang\s+(?:sudah\s+)?(?:di)?(?:simpan|rekam)$|^(?:ada\s+)?perintah\s+(?:apa\s+saja|tersimpan\s+apa\s+saja)$/i.test(t)) return { kind: 'list' };
   m = /^(?:hapus|delete)\s+perintah\s+(.{2,40})$|^\/replay\s+(?:hapus|delete)\s+(.{2,40})$/i.exec(t);
   if (m) { const name = replayName(m[1] ?? m[2]); return name ? { kind: 'delete', name } : undefined; }
   m = /^(?:jalankan|ulangi|putar|run)\s+(?:lagi\s+)?perintah\s+([a-z0-9-]{2,30})(?:\s+(?:dengan|pakai|untuk|with)\s+(.+))?$|^\/replay\s+([a-z0-9-]{2,30})(?:\s+(.+))?$/i.exec(t);
   if (m) {
     const name = replayName(m[1] ?? m[3]); if (!name) return undefined;
-    const rest = (m[2] ?? m[4] ?? '').trim();
+    // Values come from the owner's own words (case and slang kept), not from the normalized text.
+    const fromRaw = /\s(?:dengan|pakai|pake|untuk|with)\s+(.+?)[.!?]*$/i.exec(String(raw ?? ''))?.[1] ?? (m[4] ? /^\/replay\s+\S+\s+(.+?)$/i.exec(String(raw ?? '').trim())?.[1] : undefined);
+    const rest = (m[2] || m[4] ? fromRaw ?? m[2] ?? m[4] ?? '' : '').trim();
     const values = rest ? rest.split(/\s*[|;]\s*/).map((v) => v.trim()).filter(Boolean).slice(0, MAX_PARAMS) : [];
     return { kind: 'run', name, values };
   }

@@ -4,11 +4,13 @@
  * Guardian scan and size limits as importing a file, and asks on the PC. A forged skill can never call
  * tools: imported skills are answered as text only (see SkillLibrary.resolve and the chat turn).
  */
+import { normalizeCommand } from '../shared/colloquial';
 export type ForgeCommand = { kind: 'draft'; request: string } | { kind: 'install'; name?: string };
 
 export function forgeCommand(raw: string): ForgeCommand | undefined {
-  const t = String(raw ?? '').trim().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/i, '');
-  if (t.length > 1500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f‪-‮⁦-⁩]/.test(t)) return undefined;
+  if (String(raw ?? '').length > 1500) return undefined;
+  const t = normalizeCommand(raw);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f‪-‮⁦-⁩]/.test(t)) return undefined;
   if (/^(?:pasang|install|simpan)\s+skill\s+(?:ini|tadi|itu|yang\s+tadi|baru\s+itu)[.!]*$/i.test(t)) return { kind: 'install' };
   let m = /^(?:pasang|install)\s+skill\s+([a-z][a-z0-9-]{1,63})[.!]*$/i.exec(t);
   if (m) return { kind: 'install', name: m[1].toLowerCase() };

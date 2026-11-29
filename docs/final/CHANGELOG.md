@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.20 (2026-11-29, Kalimat bebas untuk perintah lokal)
+- Roadmap P1.2 (langkah pertama): perintah lokal kini mengerti bahasa sehari-hari. Kata gaul (simpenin, jalanin, ulangin, hapusin, nyalain, matiin, bikinin, udah, gak, gue/aku, kalo, pake, barusan, meeting) dan kata sopan/penutup (tolong, dong, ya, nih, deh, aja, dulu) diseragamkan sebelum dicocokkan. Contoh yang sekarang jalan: "simpen yang barusan jadi perintah belanja", "jalanin perintah belanja pakai beli roti", "pantau tokoku.com", "kabarin kalo tokoku.com down", "putusin internet abud", "lagi rapat nih", "rapatnya udah selesai", "pasang skill tadi ya".
+- Isian yang kamu ketik (misalnya "pakai Beli Roti gak pakai gula") tetap persis seperti ditulis, tidak ikut diubah.
+- Diuji dengan 47 kalimat (termasuk 13 kalimat biasa yang TIDAK boleh memicu perintah, misalnya "rapat jam berapa besok?" atau "pantau terus harga bitcoin"). Belum memakai klasifier embedding lokal; itu langkah berikutnya bila perlu.
+
 ## 1.0.0-rc.19 (2026-11-29, Mode situasi)
 - CONTEXT SWITCH (roadmap CORTEX): satu perintah mengubah beberapa pengaturan sekaligus sesuai situasi. "mode rapat" (suara ABUD mati, jawaban singkat, tidak dibacakan), "mode fokus" (jawaban singkat, tidak dibacakan, animasi dikurangi), "mode game" atau "gue mau main game dulu" (tampilan 3D statis supaya GPU/CPU lega, suara mati). Di semua mode ini notifikasi sistem dari pemantau dan tugas ditahan, tetapi tetap masuk Inbox. Pengingat yang kamu pasang tetap berbunyi.
 - "mode normal" mengembalikan pengaturan seperti sebelumnya, kecuali yang kamu ubah sendiri selama mode itu (ABUD menyebutkannya). Pindah dari satu mode ke mode lain selalu berangkat dari pengaturan asli. Mode yang aktif tampil di atas (MODE RAPAT ✕); klik untuk kembali normal. "mode apa sekarang" menampilkan statusnya.

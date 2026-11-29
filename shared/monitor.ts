@@ -104,6 +104,7 @@ function describe(field: string, v: unknown) {
 }
 
 /** "pantau folder Downloads, kabari kalau ada file PDF baru" → a folder rule (validated by the caller). */
+import { normalizeCommand } from './colloquial';
 export function parseMonitorRequest(raw: string): { kind: 'site'; url: string; everyMin: number } | { kind: 'folder'; folderHint: string; ext: string[] } | { kind: 'ram'; belowGiB: number } | { kind: 'power'; aboveW: number } | { kind: 'task_failed' } | { kind: 'device'; deviceHint: string; field: 'on' | 'locked' | 'position' | 'available'; equals: boolean | 'open' | 'closed' } | undefined {
   const t = raw.toLowerCase().replace(/\s+/g, ' ').trim();
   const site = siteRequest(raw);
@@ -135,9 +136,12 @@ export function parseMonitorRequest(raw: string): { kind: 'site'; url: string; e
  * Only http(s), no user:password in the link, and every 1–60 minutes (default 5).
  */
 export function siteRequest(raw: string): { kind: 'site'; url: string; everyMin: number } | undefined {
-  const t = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  if (t.length > 400) return undefined;
-  const m = /^(?:(?:abud|bud)[,\s]+)?(?:tolong\s+)?(?:pantau|awasi|monitor|cek\s+terus|jaga)\s+(?:(?:situs|website|web|server|vps|domain|url|link|halaman)\s+)+(\S+)(.*)$/i.exec(t);
+  if (String(raw ?? '').length > 400) return undefined;
+  const t = normalizeCommand(raw);
+  // "pantau tokoku.com", "monitor https://x.id" (a link or domain, no keyword) and "kabari kalau tokoku.com down".
+  const bare = /^(?:pantau|awasi|monitor|cek\s+terus|jaga)\s+((?:https?:\/\/)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?::\d+)?(?:\/\S*)?)(.*)$/i.exec(t)
+    ?? /^(?:kabari|kabarin|kasih\s+tahu|beri\s+tahu|ingatkan)\s+(?:saya\s+)?(?:kalau|jika|kapan)\s+((?:https?:\/\/)?\S+\.[a-z]{2,}\S*)\s+(?:down|mati|error|eror|tidak\s+bisa\s+(?:diakses|dibuka))(.*)$/i.exec(t);
+  const m = bare ?? /^(?:(?:abud|bud)[,\s]+)?(?:tolong\s+)?(?:pantau|awasi|monitor|cek\s+terus|jaga)\s+(?:(?:situs|website|web|server|vps|domain|url|link|halaman)\s+)+(\S+)(.*)$/i.exec(t);
   if (!m) return undefined;
   const url = normalizeSiteUrl(m[1].replace(/[,.;]+$/, ''));
   if (!url) return undefined;

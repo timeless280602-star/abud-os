@@ -167,6 +167,9 @@ try {
   for (const k of ["autoRead", "responseLength", "visualQuality", "animationIntensity", "reducedMotion", "bargeIn"]) assert.deepEqual(prefsNow[k], modeBefore[k], k);
   assert.equal(prefsNow.muted, false);
   await pc.locator("button.mode-chip").waitFor({ state: "detached", timeout: 8000 });
+  // P1.2 free phrasing reaches the same commands through the real chat path.
+  assert.match(String(await ask("lagi rapat nih")), /Mode Rapat aktif/);
+  assert.match(String(await ask("rapatnya udah selesai")), /Kembali ke mode normal/);
   console.log("PASS: CONTEXT SWITCH in Electron: 'mode rapat' and 'gue mau main game dulu' changed several settings at once with a header chip, switching modes started from the original values, 'mode normal' restored everything except the setting changed by hand.");
   // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
   await pc.locator("button[aria-label='Mission Control']").click();

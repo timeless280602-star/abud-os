@@ -4,6 +4,7 @@
  * restored, so a manual choice is never undone. Nothing here detects games or meetings by itself.
  */
 import type { Preferences } from './contracts';
+import { normalizeCommand } from './colloquial';
 
 export type ContextMode = 'rapat' | 'fokus' | 'game';
 type Overrides = Partial<Pick<Preferences, 'muted' | 'autoRead' | 'bargeIn' | 'responseLength' | 'reducedMotion' | 'visualQuality' | 'animationIntensity'>>;
@@ -18,10 +19,11 @@ export const PROFILES: Record<ContextMode, ModeProfile> = {
 export interface ModeState { mode: ContextMode; since: string; saved: Overrides }
 
 export function contextCommand(raw: string): { kind: 'enter'; mode: ContextMode } | { kind: 'exit' } | { kind: 'status' } | undefined {
-  const t = String(raw ?? '').trim().toLowerCase().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/, '').replace(/[.!?]+$/, '').replace(/\s+(?:dong|ya|sekarang)$/, '').trim();
+  const t = normalizeCommand(raw).toLowerCase();
+  if (/^(?:rapat(?:nya)?|game(?:nya)?|main\s+game(?:nya)?|fokus(?:nya)?)\s+sudah\s+selesai$|^sudah\s+selesai\s+(?:rapat|main\s+game|game|gaming|fokus)$|^balik\s+(?:ke\s+)?(?:mode\s+)?(?:normal|biasa)$/.test(t)) return { kind: 'exit' };
   if (/^(?:mode\s+(?:normal|biasa)|kembali\s+(?:ke\s+)?(?:mode\s+)?normal|keluar(?:\s+dari)?\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming|main\s+game)|(?:matikan|selesai)\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming))$/.test(t)) return { kind: 'exit' };
   if (/^(?:mode\s+apa(?:\s+sekarang)?|status\s+mode|lagi\s+mode\s+apa)$/.test(t)) return { kind: 'status' };
-  const m = /^(?:(?:aktifkan|nyalakan|masuk(?:\s+ke)?|pakai)\s+)?mode\s+(rapat|meeting|fokus|focus|game|gaming|main\s+game)$/.exec(t) ?? /^(?:aku|gue|saya|gw)\s+(?:mau\s+|lagi\s+|sedang\s+)?(rapat|meeting|fokus|main\s+game|gaming)(?:\s+dulu)?$/.exec(t);
+  const m = /^(?:(?:aktifkan|nyalakan|masuk(?:\s+ke)?|pakai)\s+)?mode\s+(rapat|meeting|fokus|focus|game|gaming|main\s+game)$/.exec(t) ?? /^(?:(?:saya\s+)?(?:mau|lagi|sedang|akan)\s+|saya\s+)(rapat|meeting|fokus(?:\s+kerja)?|main\s+game|gaming)(?:\s+dulu)?$/.exec(t);
   if (!m) return undefined;
   const w = m[1];
   return { kind: 'enter', mode: /rapat|meeting/.test(w) ? 'rapat' : /fokus|focus/.test(w) ? 'fokus' : 'game' };
