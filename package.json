@@ -38,6 +38,7 @@
     "patch": "npm run build && node scripts/make-patch.mjs",
     "test:abud-server": "node scripts/abud-server-smoke.mjs",
     "test:cloud-agent": "node scripts/cloud-agent-smoke.mjs",
+    "test:project": "node scripts/project-smoke.mjs",
     "test:server": "cd server && python -m pytest -q"
   },
   "dependencies": {

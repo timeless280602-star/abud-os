@@ -5,6 +5,7 @@
 - Hanya tool yang relevan dikirim (maks 12); `inspect_screen` dan memori lintas sesi tidak pernah dikirim; hasil tool dipotong 3.500 karakter dan disaring dari kredensial.
 - Tool baru: `open_installed_app` (aplikasi terinstal; aplikasi umum seperti Spotify/Chrome/Word tanpa akses penuh, lainnya perlu akses penuh) dan `open_file`. `open_app` dan `open_chrome` kini jalan di macOS (TextEdit/Calculator, Chrome atau browser bawaan).
 - Pengaturan → AI: "Agen cloud" (default aktif).
+- Workspace proyek + Memory Core (roadmap P1.3/P1.4): "mulai proyek <nama>", "keputusan: …", "langkah berikutnya: …", "checkpoint", "selesai: …", "daftar proyek", "cari di proyek …", "tutup proyek", dan "lanjutkan proyek yang kemarin" (ringkasan: checkpoint, keputusan, langkah terbuka, permintaan terakhir). Disimpan lokal di SQLite FTS5 (`abud-core.db`, bawaan Electron), cadangan JSON bila SQLite tidak tersedia. Proyek aktif diberikan sebagai konteks singkat ke AI.
 
 ## Unreleased (2026-11-29, ABUD Server)
 - ABUD Server opsional (`server/`, Python): API FastAPI kompatibel OpenAI dengan token, memori vektor PostgreSQL + pgvector, cache Redis, inferensi vLLM → transformers → 9Router dengan perpindahan otomatis, RAG lewat LangChain core, dan model hub (katalog sesuai RTX 3060 Ti 8 GB, unduh safetensors saja). Docker Compose dengan profil `gpu` untuk vLLM. Panduan: `server/README.md`, arsitektur: `docs/final/ABUD_SERVER.md`.
