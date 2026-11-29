@@ -72,4 +72,7 @@ describe('alarm sound', () => {
     expect(alarmCommand('linux', '/t/a.wav')?.exe).toBe('paplay');
     expect(alarmCommand('aix', '/t/a.wav')).toBeUndefined();
   });
+  it('windows.ps1 stays ASCII so PowerShell 5.1 parses it without a BOM', () => {
+    expect(readFileSync('electron/windows.ps1', 'utf8')).not.toMatch(/[^\x00-\x7F]/);
+  });
 });

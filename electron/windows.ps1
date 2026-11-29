@@ -47,7 +47,7 @@ public static class AbudInput {
   $asTask=@([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]
   function AwaitOp($op,[Type]$type){$t=$asTask.MakeGenericMethod($type).Invoke($null,@($op));if(-not $t.Wait(15000)){throw 'OCR Windows melewati batas waktu.'};$t.Result}
   $engine=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-  if($null -eq $engine){throw 'OCR Windows tidak tersedia: tambahkan bahasa yang punya OCR (misalnya English) di Settings → Time & Language → Language.'}
+  if($null -eq $engine){throw 'OCR Windows tidak tersedia: tambahkan bahasa yang punya OCR (misalnya English) di Settings > Time & Language > Language.'}
   $file=AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
   $stream=AwaitOp ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
   try {
