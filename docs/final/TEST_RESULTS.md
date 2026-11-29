@@ -60,3 +60,8 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - `tests/forge.test.ts`: 5 tests (draft and install commands, SKILL.md extraction with name and license clean-up, Skill Guardian flags a secret-asking draft).
 - `npm run test:cloud-agent`: "buatkan skill untuk …" drafted a SKILL.md with no tools offered (not even the delegation tool), "pasang skill ini" showed the PC confirmation and installed a text-only skill, a second install was refused, and a chat without a draft explains how to start.
 - Not checked: the quality of a real model's draft, and using the skill (`/skill`) needs a local model.
+
+## RC18 GHOST MODE (2026-11-29, Linux, mock model)
+- `tests/ghost.test.ts`: 6 tests (local vs internet hosts incl. look-alikes such as localhost.evil.com and 172.32.x, schemes, the fetch guard turns on and off live, chat commands, web tools and the browser skill group hidden).
+- `npm run test:cloud-agent`: "mode hantu" turned it on with a note that no local AI is available, no cloud chat call reached the mock, `fetch("https://example.com")` and `shell.openExternal` were refused in the main process while a local address was not, the header switch turned it off, and cloud chat answered again.
+- Not checked: other programs (Ollama, winget) are not covered by design; real Windows/macOS.

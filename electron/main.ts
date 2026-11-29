@@ -18,6 +18,7 @@ import { MonitorEngine, parseMonitorRequest, siteRequest, type MonitorRule, type
 import { probeSite, dueSites, describeProbe } from "./sentinel";
 import { PulseRecorder, buildPulse, type PulseSite } from "../shared/pulse";
 import { forgeCommand, FORGE_PROMPT, extractSkillMd } from "./forge";
+import { installGhostFetch, ghostAllows, ghostCommand, GHOST_ERROR } from "./ghost";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
@@ -731,7 +732,8 @@ function approvedFolder(hint:string){
 }
 async function monitorSnapshot():Promise<MonitorSnapshot>{
   const r=rules().filter(x=>x.enabled),snap:MonitorSnapshot={};
-  const due=dueSites(r,siteLast,Date.now());
+  // Ghost Mode: only sites on this computer or the home network are checked; others are simply skipped (no false "down").
+  const due=dueSites(r,siteLast,Date.now()).filter(u=>!ghostOn()||ghostAllows(u));
   if(due.length){snap.sites={};const got=await Promise.all(due.map(async url=>{siteLast.set(url,Date.now());return [url,await probeSite(url,{timeoutMs:10000})] as const;}));for(const [url,p] of got){snap.sites[url]=p;siteProbes.set(url,p);}}
   const folders=[...new Set(r.flatMap(x=>x.kind==="folder"?[x.folder]:[]))];
   if(folders.length){snap.files={};for(const f of folders){if(!store.data.preferences.skillFolders.includes(f))continue;try{snap.files[f]=readdirSync(f,{withFileTypes:true}).filter(d=>d.isFile()).slice(0,5000).map(d=>({name:d.name,size:0}));}catch{/* folder unavailable this tick */}}}
@@ -757,6 +759,7 @@ async function forgeInstall(chatId:string,name?:string):Promise<string>{
   return `Skill "${skill.name}" terpasang. Pakai dengan: /skill ${skill.name} <permintaanmu>. Kelola di Pengaturan → Skills.`;
 }
 async function firstSiteCheck(rule:Extract<MonitorRule,{kind:"site"}>):Promise<SiteProbe>{
+  if(ghostOn()&&!ghostAllows(rule.url))return {ok:false,error:"belum dicek, Mode Hantu aktif",at:Date.now()};
   const p=await probeSite(rule.url,{timeoutMs:10000});siteLast.set(rule.url,Date.now());siteProbes.set(rule.url,p);
   monitorEngine.evaluate([rule],{sites:{[rule.url]:p}});
   return p;
@@ -939,17 +942,20 @@ function macPorts():MacPermissionPorts{
   };
 }
 /** 9Router (owner-run OpenAI-compatible combo) is used first when enabled; Groq stays the fallback. */
+/** GHOST MODE: one switch for "nothing leaves this computer or the home network". */
+const ghostOn=()=>{try{return !!store?.data?.preferences?.ghostMode;}catch{return false;}};
+function setGhost(on:boolean){const old=store.data.preferences;if(!!old.ghostMode===on)return;store.data.preferences={...old,ghostMode:on};try{store.save();}catch(e){store.data.preferences=old;throw e;}store.log("Mode Hantu","success",on?"aktif":"mati");emit({type:"changed"});}
 function routerTarget():RouterTarget|undefined{
-  const p=store.data.preferences;if(!p.routerEnabled||!p.routerModel)return undefined;
+  const p=store.data.preferences;if(!p.routerEnabled||!p.routerModel||p.ghostMode)return undefined;
   const ep=routerEndpoint(p.routerBaseUrl);if(!("url" in ep))return undefined;
   let key="";try{key=store.key("router");}catch{return undefined;}
   return {endpoint:ep.url,model:p.routerModel,key};
 }
 const routerOn=()=>!!routerTarget();
 /** Cloud chat is allowed when the owner confirmed Groq Free Chat or turned on their own 9Router. */
-const cloudChat=(p:Preferences)=>p.groqFreeChat||(!!p.routerEnabled&&routerOn());
+const cloudChat=(p:Preferences)=>!p.ghostMode&&(p.groqFreeChat||(!!p.routerEnabled&&routerOn()));
 /** The Groq key is only used when Groq Free Chat itself is on; 9Router alone never falls back to Groq. */
-const groqKeyIf=()=>{if(!store.data.preferences.groqFreeChat)return "";try{return store.key("groq");}catch{return "";}};
+const groqKeyIf=()=>{if(!store.data.preferences.groqFreeChat||ghostOn())return "";try{return store.key("groq");}catch{return "";}};
 const cloudName=()=>groqChat().lastProvider==="router"?"9router" as const:"groq" as const;
 const groqChat=()=>hybrid??=Object.assign(new GroqHybrid(new GroqCooldown(join(dataRoot(),"groq-chat-cooldown.json"))),{primary:routerTarget,routerCooldown:new GroqCooldown(join(dataRoot(),"router-chat-cooldown.json")),dailyLimit:()=>{const limit=store.data.preferences.cloudDailyLimit??0;if(!limit)return "";const since=new Date().setHours(0,0,0,0),used=usageLedger().filter(e=>e.provider==="groq"&&e.at>=since).length;return used>=limit?`Batas harian Groq (${limit} panggilan) tercapai; memakai model lokal`:"";}});
 function skillConfig() {
@@ -1675,6 +1681,12 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         try{reply=rc.kind==="run"?await runReplay(rc.name,rc.values,chatId,!!shadowReq,signal):replayHandle(rc,chatId)??"";}
         catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}
         return localResult(reply);}}
+    // GHOST MODE from chat: "mode hantu" / "matikan mode hantu" / "status mode hantu". Desktop only.
+    {const g=remote||shadowReq?undefined:ghostCommand(text);
+      if(g){store.chat(chatId);
+        if(g!=="status")setGhost(g==="on");
+        const on=ghostOn();const local=on?await localAgentReady(signal).catch(()=>false):true;
+        return localResult(on?`Mode Hantu aktif. ABUD tidak terhubung ke internet: chat cloud (9Router/Groq), pencarian web, cuaca dan membuka link dimatikan; SENTINEL hanya mengecek situs di jaringan rumah. AI lokal dan semua data di PC ini tetap jalan.${local?"":"\nCatatan: AI lokal (Ollama) tidak tersedia di perangkat ini, jadi chat AI tidak bisa menjawab sampai Mode Hantu dimatikan. Perintah lokal (catatan, pengingat, kalkulator, perintah tersimpan) tetap jalan."}\nMatikan dengan "matikan mode hantu".`:"Mode Hantu mati. ABUD kembali boleh memakai internet sesuai Pengaturan.");}}
     // SENTINEL: "pantau situs x.com" adds a site watch, "status situs" reports the latest checks. Desktop only.
     if(!remote&&!shadowReq){
       if(/^(?:(?:abud|bud)[,\s]+)?(?:status|cek status|kondisi)\s+(?:situs|website|server|pemantauan situs)[?.!]*$/i.test(text.trim())){store.chat(chatId);return localResult(siteStatusText());}
@@ -3605,6 +3617,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       return store.snapshot(hotkeyError);
     case "metrics":
       return metrics();
+    case "ghostSet":{if(remote)throw Error("Hanya di PC.");setGhost(!!input?.on);return {on:ghostOn()};}
     case "pulse":{
       if(remote)throw Error("Hanya di PC.");
       const now=Date.now();
@@ -3893,6 +3906,9 @@ else {
     win?.show();
     win?.focus();
   });
+  // GHOST MODE: refuse internet fetches and web links before they leave, while the switch is on.
+  installGhostFetch(ghostOn);
+  {const open=shell.openExternal.bind(shell);shell.openExternal=((url:string,options?:Electron.OpenExternalOptions)=>ghostOn()&&!ghostAllows(url)?Promise.reject(new Error(GHOST_ERROR)):open(url,options)) as typeof shell.openExternal;}
   app.whenReady().then(async () => {
     // One rotating backup whenever the installed version changes (after an update or a downgrade).
     try{backupOnVersionChange(app.getPath("userData"),app.getVersion());}catch(e){console.error("Backup sebelum migrasi gagal",errorText(e));}
@@ -3992,6 +4008,8 @@ else {
       },
     });
     const trusted = (url: string) => url === rendererUrl;
+    // GHOST MODE network block for ABUD's own windows (page loads, images, sockets); ABUD's file:// UI is local.
+    session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:ghostOn()&&!ghostAllows(details.url)}));
     session.defaultSession.setPermissionRequestHandler(
       (wc, permission, callback, details) =>
         callback(
