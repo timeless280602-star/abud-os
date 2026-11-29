@@ -1,0 +1,1 @@
+PASS: startup greeting, real AudioWorklet + synthetic microphone, WAV STT, home chat + TTS, automatic re-listen, stop releases device, Settings pauses capture. No live API or hardware used.

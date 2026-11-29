@@ -10,6 +10,7 @@ for (const name of ["documents.py", "wake.py", "local_stt.py", "meeting_stt.py",
   copyFileSync(`python/${name}`, `dist-electron/python/${name}`);
 writeFileSync("dist-electron/build.txt", ABUD_BUILD + "\n");
 copyFileSync("electron/windows.ps1", "dist-electron/windows.ps1");
+copyFileSync("electron/macos.js", "dist-electron/macos.js");
 copyFileSync("electron/local-tts.ps1", "dist-electron/local-tts.ps1");
 await build({
   entryPoints: ["electron/main.ts"],

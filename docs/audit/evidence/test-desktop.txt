@@ -1,0 +1,8 @@
+locator.check: Timeout 30000ms exceeded.
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m    58 × waiting for element to be visible, enabled and stable[22m
+    '    2 × waiting for element to be visible, enabled and stable',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '    58 × waiting for element to be visible, enabled and stable',
+  name: 'TimeoutError'

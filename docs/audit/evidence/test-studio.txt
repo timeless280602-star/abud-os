@@ -1,0 +1,1 @@
+PASS: studio in Electron: template document (real .docx via python-docx) listed, edited in the UI, saved as v2 .md with live preview, v1 untouched, forget keeps files.

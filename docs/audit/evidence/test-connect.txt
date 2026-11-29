@@ -1,0 +1,2 @@
+PASS: handoff PC <-> phone (banner + inbox on PC, chat opened on phone after sync).
+PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, remote PC control gated by it

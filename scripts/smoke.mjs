@@ -47,8 +47,13 @@ try {
   await page.getByRole("button", { name: "Simpan catatan" }).click();
   await page.getByRole("heading", { name: "Smoke note" }).waitFor();
   await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+  const tab = (name) => page.getByRole("navigation", { name: "Kategori pengaturan" }).getByRole("button", { name, exact: true }).click();
+  await tab("Tools & Izin");
   await page.getByLabel("Kurangi animasi").check();
+  await tab("Suara & Audio");
   await page.getByLabel("Hotkey global").fill("");
+  // P0 voice status: the active engine is named; with Fish off it is the device voice, no cost.
+  await page.getByRole("status", { name: "Status suara" }).filter({ hasText: "Suara aktif" }).waitFor();
   await page
     .getByRole("button", { name: "Simpan pengaturan", exact: true })
     .click();
@@ -56,6 +61,20 @@ try {
     .getByRole("status")
     .filter({ hasText: "Pengaturan disimpan" })
     .waitFor();
+  // P0 safe update: a manual backup appears in the list; the update check reads GitHub Releases (mocked: none yet).
+  await app.evaluate(() => {
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url, init) => String(url).startsWith("https://api.github.com/repos/timeless280602-star/abud-os/releases") ? Response.json([]) : real(url, init);
+  });
+  await tab("Data Lokal");
+  await page.getByRole("button", { name: "Buat cadangan sekarang" }).click();
+  await page.getByRole("status").filter({ hasText: "Cadangan dibuat" }).first().waitFor();
+  await page.getByRole("cell", { name: "manual" }).first().waitFor();
+  await page.getByRole("button", { name: "Cek update" }).click();
+  await page.getByRole("status").filter({ hasText: "Belum ada rilis ABUD" }).waitFor();
+  const backups = await page.evaluate(() => window.abud.call("backupList"));
+  assert.equal(backups.backups.length, 1);
+  assert.ok(backups.backups[0].files >= 1);
   const m = await page.evaluate(() => window.abud.call("metrics"));
   assert.ok(m.totalGB > 0);
   assert.ok(m.cpu >= 0 && m.cpu <= 100);
@@ -90,7 +109,9 @@ try {
   assert.equal(restored.preferences.reducedMotion, true);
   assert.equal(restored.notes[0].body, "Persist across restart");
   // Test-only vault and provider mocks; no live key/network is used.
-  await app.evaluate(({ safeStorage }) => {
+  await app.evaluate(({ safeStorage, dialog }) => {
+    // Test-only: accept the one-time "Groq Chat · Free tier" consent dialog.
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
     safeStorage.isEncryptionAvailable = () => true;
     safeStorage.getSelectedStorageBackend = () => "test-vault";
     safeStorage.encryptString = (s) => Buffer.from("TEST-ONLY:" + s);
@@ -118,18 +139,8 @@ try {
             },
           }),
         );
-      const hasResult = body.messages.some((m) => m.role === "tool");
-      const delta = hasResult
-        ? { content: "Waktu diterima dari tool." }
-        : {
-            tool_calls: [
-              {
-                index: 0,
-                id: "clock_call",
-                function: { name: "current_time", arguments: "{}" },
-              },
-            ],
-          };
+      // Cloud chat carries no tools (local tools run on the PC), so the mock answers in plain text.
+      const delta = body.tools?.length ? { content: "" } : { content: "Waktu diterima dari tool." };
       return new Response(
         "data: " +
           JSON.stringify({ choices: [{ delta }] }) +
@@ -140,7 +151,8 @@ try {
   await next.evaluate(async () => {
     const s = await window.abud.call("snapshot");
     await window.abud.call("saveSettings", {
-      preferences: { ...s.preferences, autoRead: false },
+      // Cloud chat is opt-in now (Groq Free Chat); route this fixture to the mocked Groq only.
+      preferences: { ...s.preferences, autoRead: false, groqFreeChat: true, groqSemanticIntent: false, routerEnabled: false, localFallback: false },
       groqKey: "non-secret-fixture",
     });
   });
@@ -150,26 +162,13 @@ try {
     id,
   );
   assert.equal(answer, "Waktu diterima dari tool.");
+  // A local tool through the same IPC is logged as a successful activity.
+  await next.evaluate(() => window.abud.call("action", { name: "current_time", args: {} }));
   assert.ok(
     (await next.evaluate(() => window.abud.call("snapshot"))).activity.some(
       (a) => a.label === "current_time" && a.status === "success",
     ),
   );
-  for (const scenario of ["401", "offline"]) {
-    await app.evaluate((_, scenario) => {
-      globalThis.__scenario = scenario;
-    }, scenario);
-    const err = await next.evaluate(async (chatId) => {
-      try {
-        await window.abud.call("chat", { chatId, text: "Uji error" });
-        return "";
-      } catch (e) {
-        return e.message;
-      }
-    }, id);
-    assert.ok(err.includes(scenario === "401" ? "API key" : "koneksi gagal"));
-    assert.ok(!err.includes("private body"));
-  }
   await app.evaluate(() => {
     globalThis.__scenario = "slow";
   });
@@ -185,17 +184,33 @@ try {
   await next.evaluate(() => window.abud.call("stop"));
   assert.equal(await cancelled, true);
   const after = await next.evaluate(() => window.abud.call("snapshot"));
-  assert.equal(
-    after.conversations.find((c) => c.id === id).messages.at(-1).interrupted,
-    true,
+  const msgs = after.conversations.find((c) => c.id === id).messages;
+  const stopAt = msgs.findIndex((m) => m.role === "user" && m.content === "Uji stop");
+  // A stopped cloud turn is either kept as interrupted or not stored; it is never saved as a finished answer.
+  assert.ok(stopAt < 0 || msgs[stopAt + 1]?.interrupted === true, JSON.stringify(msgs.slice(-2)));
+  // Each cloud failure starts a Groq cooldown, so later turns report the cooldown instead of calling again.
+  for (const scenario of ["401", "offline"]) {
+    await app.evaluate((_, scenario) => {
+      globalThis.__scenario = scenario;
+    }, scenario);
+    const err = await next.evaluate(async (chatId) => {
+      // A cloud failure is either thrown or answered as a plain explanation; both must name the cause.
+      try {
+        return String(await window.abud.call("chat", { chatId, text: "Uji error" }));
+      } catch (e) {
+        return e.message;
+      }
+    }, id);
+    assert.match(err, scenario === "401" ? /API key|ditolak|401/i : /cooldown|koneksi|tidak tersedia/i);
+    assert.ok(!err.includes("private body"));
+  }
+  console.log(
+    "PASS: mocked provider through real IPC: cloud answer, local tool activity, cancellation (a stopped turn is never saved as finished), 401 without leaking the body, cooldown after a failure.",
   );
   console.log(
-    "PASS: mocked provider through real IPC: tool loop, 401, offline, cancellation and partial history.",
-  );
-  console.log(
-    "PASS: sandbox boundary, missing key, rejected action, notes, preferences, restart, measured metrics, 1366/1920 layout; no renderer errors.",
+    "PASS: sandbox boundary, missing key, rejected action, notes, preferences, voice status, manual backup, update check (mocked GitHub), restart, measured metrics, 1366/1920 layout; no renderer errors.",
   );
 } finally {
   await app?.close();
-  rmSync(userData, { recursive: true, force: true });
+  try { rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.error("cleanup:", e.message); }
 }

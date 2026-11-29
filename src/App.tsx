@@ -16,6 +16,8 @@ import { ReauthPrompt } from "./ReauthPrompt";
 import { MacSetup } from "./MacSetup";
 import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
+import { VoiceStatusPanel } from "./VoiceStatusPanel";
+import { SafeUpdatePanel } from "./SafeUpdatePanel";
 import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -1634,6 +1636,7 @@ function SettingsPanel({
         <UsagePanel api={api!}/>
         </div></Panel></div>
         <div className="workspace-group" hidden={category!=="voice"}><Panel title="VOICE / ORIGINAL & FREE"><div className="fields">
+        {api&&<VoiceStatusPanel api={api} saved={snapshot.preferences.fishVoiceProfile+String(snapshot.preferences.fishFreeVoice)}/>}
         <label className="checkbox"><input type="checkbox" checked={p.fishFreeVoice} onChange={e=>field("fishFreeVoice",e.target.checked)}/> Fish Audio</label>
         <label>Profil suara<select value={p.fishVoiceProfile==="original"?"original":"free"} onChange={e=>field("fishVoiceProfile",e.target.value as Preferences["fishVoiceProfile"])}><option value="original">Original · Drama 3 (kredit akun)</option><option value="free">Free · S2.1 Pro Free</option></select></label>
         <p className="help">Voice ID lama tetap digunakan. Original memakai kredit akun; matikan auto-recharge di Fish Audio. ABUD tidak melakukan top-up atau mengganti engine otomatis saat gagal.</p>
@@ -2162,6 +2165,7 @@ function SettingsPanel({
           <p className="help">
             Chat dan transkripsi dapat memakai Groq, dan suara dapat memakai Fish sesuai konfigurasi. Riwayat lokal tidak dienkripsi. Browser, Calendar dan cuaca mengakses jaringan bila digunakan. Hapus riwayat tidak menghapus catatan.
           </p>
+          {api&&<SafeUpdatePanel api={api} onNotice={onNotice}/>}
         </Panel></div>
       </div>
       </fieldset>
