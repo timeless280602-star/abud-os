@@ -96,6 +96,8 @@ import { parseNvidia, resourceAdvice, residentModels, gpuModelPlan, type GpuInfo
 import { actionOutcome, AgentLoopError, TaskGuard, DesktopSession, type WindowTarget, type ControlTarget } from "./agent";
 import { semanticRecall, recallPayload } from "./semantic-memory";
 import { AbudMemory, workingMemoryInstruction, type RecallThread } from "./memory";
+import { AbudServerClient, ServerBreaker, guardedEmbedder } from "./abud-server";
+import { abudServerBase } from "../shared/abud-server";
 import { FileRunStore } from "./workflows/engine";
 import { ConversationFlows, forgetAllWorkflow, forgetAllFinish } from "./workflows/conversation";
 import {planWorkspace,workspaceConfirmation,type WorkspaceInput} from "./google-workspace";
@@ -735,12 +737,21 @@ const flows=()=>flowsInstance??=new ConversationFlows(new FileRunStore(join(data
   describe:()=>{let n=memoryLayer().profileLines().length;try{n+=personalMemory().list().length;}catch{/* vault unavailable */}return n;},
   clear:()=>{let n=memoryLayer().clear();try{n+=personalMemory().clear();}catch{/* vault unavailable */}store.log("Memori","success","semua memori dihapus");return n;},
 }),forgetAllFinish);
+/** Optional ABUD Server (server/): real embeddings for cross-chat recall. Off, unreachable or without a token → BM25 recall as before. */
+const serverBreaker=new ServerBreaker();
+function abudServer():AbudServerClient|undefined{
+  const p=store.data.preferences;if(!p.abudServerEnabled)return undefined;
+  const b=abudServerBase(p.abudServerUrl);if(!("url" in b))return undefined;
+  let token="";try{token=store.key("abudServer");}catch{return undefined;}
+  return token?new AbudServerClient(b.url,token):undefined;
+}
+const serverEmbedder=()=>{const c=abudServer();return c?guardedEmbedder(c.embedder(),serverBreaker):undefined;};
 /** Working memory + recalled earlier turns for a cloud prompt. Only turns that already went to the cloud are recalled. Never throws. */
 async function memoryTurn(text:string,chatId:string,signal:AbortSignal):Promise<string>{
   const p=store.data.preferences;
   if(!p.workingMemory&&!p.crossChatRecall)return "";
   const threads:RecallThread[]=store.data.conversations.map(c=>({id:c.id,title:c.title,updated:c.updated,messages:c.messages.filter(m=>m.cloudChat===true&&!m.cloudPublicContext)}));
-  try{return await memoryLayer().context({query:text,threadId:chatId,threads,historyCount:12,workingMemory:p.workingMemory,semanticRecall:p.crossChatRecall,signal});}
+  try{return await memoryLayer().context({query:text,threadId:chatId,threads,historyCount:12,workingMemory:p.workingMemory,semanticRecall:p.crossChatRecall,embedder:serverEmbedder(),signal});}
   catch{signal.throwIfAborted();return "";}
 }
 /** Facts the owner asked ABUD to remember: who they are always, the rest only when relevant. Never throws. */
@@ -3199,6 +3210,20 @@ async function dispatch(method: Method, input: any, remote = false) {
         if(!("url" in ep))throw Error(ep.error+". Pengaturan tidak disimpan.");
         if(!input.preferences.routerModel)throw Error("Nama combo/model 9Router belum diisi. Pengaturan tidak disimpan.");
       }
+      if(input.preferences.abudServerEnabled){
+        const b=abudServerBase(input.preferences.abudServerUrl);
+        if(!("url" in b))throw Error(b.error+". Pengaturan tidak disimpan.");
+        if(!input.abudServerKey&&!store.snapshot().hasAbudServerKey)throw Error("Token ABUD Server belum diisi (lihat: abud-server --print-token). Pengaturan tidak disimpan.");
+        if(!store.data.preferences.abudServerEnabled||input.abudServerKey||input.preferences.abudServerUrl!==store.data.preferences.abudServerUrl){
+          const probe=new AbudServerClient(b.url,input.abudServerKey||(()=>{try{return store.key("abudServer");}catch{return "";}})());
+          const ok=await probe.health();
+          const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD Server",message:ok?"ABUD Server terhubung. Pakai untuk memori lintas percakapan?":"ABUD Server belum menjawab. Tetap simpan?",detail:`Untuk mencari percakapan lama yang relevan, potongan giliran yang memang sudah pernah dikirim ke AI cloud akan dikirim ke ${b.url} untuk dibuatkan embedding. Pesan lokal, file, layar dan memori pribadi tidak dikirim. Kalau server mati, ABUD otomatis memakai pencarian kata kunci seperti biasa.`,buttons:["Batal","Simpan"],defaultId:1,cancelId:0});
+          if(answer.response!==1)throw Error("Pengaturan tidak disimpan.");
+          safety.assert(safetyEpoch);
+          if(active)throw Error("Hentikan proses sebelum mengubah Settings");
+          serverBreaker.reset();
+        }
+      }
       if(input.preferences.routerEnabled && (!store.data.preferences.routerEnabled || input.routerKey || input.preferences.routerBaseUrl!==store.data.preferences.routerBaseUrl)){
         const answer=await dialog.showMessageBox(win,{type:"warning",title:"9Router · AI utama",message:"Pakai 9Router sebagai AI utama untuk chat?",detail:`Teks chat dan riwayat putaran cloud sebelumnya dikirim ke ${input.preferences.routerBaseUrl}, lalu 9Router meneruskannya ke model di combo "${input.preferences.routerModel}". Tool lokal, file, layar, memori lintas sesi dan background tetap di perangkat ini. Pastikan combo hanya berisi model free tier tanpa pembayaran; ABUD tidak bisa memeriksa tagihan akun di balik 9Router. Kalau 9Router error, kena limit, atau tidak bisa dihubungi, ABUD pindah ke Groq (jika Groq Free Chat aktif).`,buttons:["Batal","Pakai 9Router"],defaultId:0,cancelId:0});
         if(answer.response!==1)throw Error("Pengaturan tidak disimpan.");
@@ -3231,7 +3256,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       hub = undefined;
       safety.assert(safetyEpoch);
       if(active)throw Error("Proses baru dimulai. Hentikan sebelum menyimpan Settings.");
-      store.settings(input.preferences,input.groqKey,input.fishKey,undefined,undefined,undefined,input.routerKey);
+      store.settings(input.preferences,input.groqKey,input.fishKey,undefined,undefined,undefined,input.routerKey,input.abudServerKey);
       settingsEffects();
       return store.snapshot(hotkeyError);
     case "clearKeys":

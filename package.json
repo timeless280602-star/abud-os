@@ -35,7 +35,9 @@
     "test:assistant": "node scripts/assistant-smoke.mjs",
     "test:access": "node scripts/device-access-smoke.mjs",
     "test:memory": "node scripts/memory-smoke.mjs",
-    "patch": "npm run build && node scripts/make-patch.mjs"
+    "patch": "npm run build && node scripts/make-patch.mjs",
+    "test:abud-server": "node scripts/abud-server-smoke.mjs",
+    "test:server": "cd server && python -m pytest -q"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.5",

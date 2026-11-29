@@ -1,0 +1,40 @@
+name: ABUD Server tests
+# Python backend in server/: unit tests, then integration tests against real PostgreSQL+pgvector
+# and Redis service containers, then a Docker image build. Nothing is published.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['server/**', '.github/workflows/server.yml']
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/server.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: abud, POSTGRES_PASSWORD: abud, POSTGRES_DB: abud }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U abud" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+    env:
+      ABUD_TEST_DATABASE_URL: postgresql://abud:abud@127.0.0.1:5432/abud
+      ABUD_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -e "server[test]"
+      - run: python -m pytest -q -rs
+        working-directory: server
+      - name: Compose file is valid
+        working-directory: server
+        run: cp .env.example .env && docker compose config -q && docker compose --profile gpu config -q
+      - name: Image builds
+        run: docker build -t abud-server:ci server

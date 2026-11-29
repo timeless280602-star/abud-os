@@ -1493,6 +1493,7 @@ function SettingsPanel({
   const [fishKey,setFishKey]=useState("");
   const [groqKey,setGroqKey]=useState("");
   const [routerKey,setRouterKey]=useState("");
+  const [serverKey,setServerKey]=useState("");
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const field = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     setP((s) => ({ ...s, [key]: value }));
@@ -1503,14 +1504,14 @@ function SettingsPanel({
       onNotice(e instanceof Error ? e.message : "Gagal");
     }
   };
-  const dirty = JSON.stringify(p) !== JSON.stringify(snapshot.preferences) || !!fishKey || !!groqKey || !!routerKey;
+  const dirty = JSON.stringify(p) !== JSON.stringify(snapshot.preferences) || !!fishKey || !!groqKey || !!routerKey || !!serverKey;
   const save = async () => {
     if (saveLock.current) throw Error("Pengaturan sedang disimpan.");
     saveLock.current = true;
     setSaving(true);
     try {
-      await api!.call("saveSettings", { preferences: p, fishKey:fishKey||undefined,groqKey:groqKey||undefined,routerKey:routerKey||undefined });
-      setFishKey("");setGroqKey("");setRouterKey("");
+      await api!.call("saveSettings", { preferences: p, fishKey:fishKey||undefined,groqKey:groqKey||undefined,routerKey:routerKey||undefined,abudServerKey:serverKey||undefined });
+      setFishKey("");setGroqKey("");setRouterKey("");setServerKey("");
       const s = await onRefresh();
       if(s)setP(s.preferences);
       onNotice(s?.hotkeyError || "Pengaturan disimpan.");
@@ -1620,6 +1621,10 @@ function SettingsPanel({
         <label>Nama combo / model<input value={p.routerModel} placeholder="Abud-Combo" onChange={e=>field("routerModel",e.target.value)}/></label>
         <label>9Router API key<input type="password" autoComplete="off" value={routerKey} onChange={e=>setRouterKey(e.target.value)} placeholder={snapshot.hasRouterKey?"Key lama tersimpan":"Tempel API key dari dashboard 9Router"}/></label>
         <p className="help">Key disimpan terenkripsi di perangkat ini dan hanya dikirim ke URL 9Router di atas. Jangan tempel key di chat.</p>
+        <label className="checkbox"><input type="checkbox" checked={p.abudServerEnabled} onChange={e=>field("abudServerEnabled",e.target.checked)}/> ABUD Server (opsional) — memori vektor pgvector, cache Redis, model lokal vLLM</label>
+        <p className="help">Server Python milikmu sendiri (folder server/ di repo ABUD), dijalankan di PC lewat Docker/WSL2 atau di VPS. Kalau aktif, ingatan lintas percakapan memakai embedding dari server. Kalau server mati, ABUD otomatis kembali ke pencarian kata kunci. Untuk memakai model lokal server sebagai otak chat, isi URL 9Router dengan alamat server + /v1 dan model abud-local.</p>
+        <label>URL ABUD Server<input value={p.abudServerUrl} placeholder="http://127.0.0.1:8765" onChange={e=>field("abudServerUrl",e.target.value)}/></label>
+        <label>Token ABUD Server<input type="password" autoComplete="off" value={serverKey} onChange={e=>setServerKey(e.target.value)} placeholder={snapshot.hasAbudServerKey?"Token lama tersimpan":"Hasil perintah: abud-server --print-token"}/></label>
         <label>Batas panggilan Groq per hari (0 = tanpa batas)<input type="number" min={0} max={100000} step={10} value={p.cloudDailyLimit} onChange={e=>field("cloudDailyLimit",Math.max(0,Math.min(100000,Math.round(Number(e.target.value)||0))))}/></label>
         <p className="help">Kalau batas tercapai, percakapan hari itu memakai model lokal saja (jika ada). Tetap gratis; batas ini membantu menjaga kuota Free tier.</p>
         <UsagePanel api={api!}/>

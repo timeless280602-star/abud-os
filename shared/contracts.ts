@@ -64,6 +64,8 @@ export const preferencesSchema = z
     routerEnabled: z.boolean().default(false),
     routerBaseUrl: z.string().trim().max(300).default("http://127.0.0.1:20128/v1"),
     routerModel: z.string().trim().max(120).default("Abud-Combo"),
+    abudServerEnabled: z.boolean().default(false),
+    abudServerUrl: z.string().trim().max(300).default("http://127.0.0.1:8765"),
     greetOnStart: z.boolean().default(true),
     quietHours: z.boolean().default(false),
     quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),
@@ -157,6 +159,7 @@ export interface Snapshot {
   preferences: Preferences;
   hasGroqKey: boolean;
   hasRouterKey?: boolean;
+  hasAbudServerKey?: boolean;
   hasJanKey: boolean;
   hasGeminiKey: boolean;
   hasWebKey?: boolean;
@@ -336,6 +339,7 @@ export const ipcSchemas = {
       preferences: preferencesSchema,
       groqKey: z.string().trim().max(512).optional(),
       routerKey: z.string().trim().max(512).optional(),
+      abudServerKey: z.string().trim().max(512).optional(),
       fishKey: z.string().trim().max(512).optional(),
       janKey: z.string().trim().max(512).optional(),
       geminiKey: z.string().trim().max(512).optional(),

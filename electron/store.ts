@@ -24,7 +24,7 @@ export interface Vault {
 interface Data {
   version: 1;
   preferences: Preferences;
-  keys: { groq?: string; fish?: string; jan?: string; web?: string; gemini?: string; router?: string };
+  keys: { groq?: string; fish?: string; jan?: string; web?: string; gemini?: string; router?: string; abudServer?: string };
   conversations: Conversation[];
   notes: Note[];
   activity: Activity[];
@@ -88,7 +88,7 @@ export class Store {
   secure() {
     return this.vault.available();
   }
-  key(provider: "groq" | "fish" | "jan" | "web" | "gemini" | "router") {
+  key(provider: "groq" | "fish" | "jan" | "web" | "gemini" | "router" | "abudServer") {
     const k = this.data.keys[provider];
     if (!k) return "";
     try {
@@ -105,6 +105,7 @@ export class Store {
     webKey?: string,
     geminiKey?: string,
     routerKey?: string,
+    abudServerKey?: string,
   ) {
     const keys = { ...this.data.keys };
     for (const [name, value] of [
@@ -114,6 +115,7 @@ export class Store {
       ["web", webKey],
       ["gemini", geminiKey],
       ["router", routerKey],
+      ["abudServer", abudServerKey],
     ] as const) {
       if (value === undefined || value === "") continue;
       if (!this.secure())
@@ -183,6 +185,7 @@ export class Store {
       folders: folders.map(({ id, label }) => ({ id, label })),
       hasGroqKey: !!keys.groq,
       hasRouterKey: !!keys.router,
+      hasAbudServerKey: !!keys.abudServer,
       hasJanKey: !!keys.jan,
       hasGeminiKey: !!keys.gemini,
       hasWebKey: !!keys.web,
