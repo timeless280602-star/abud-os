@@ -1,5 +1,6 @@
 import type { Preferences } from '../shared/contracts';
 import { freeTools } from './free-policy';
+import { recipeHealth } from './skill-manifest';
 
 // Bundled recipes are guidance, never executable code or authorization grants.
 type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'>;
@@ -31,10 +32,14 @@ const recipes=[
  {id:'reminders',title:'Reminder lokal',match:/\b(timer|alarm|reminder|ingatkan|pengingat|jadwal|schedule)\b/i,tools:['current_time','set_timer','set_reminder','list_reminders'],guide:'Pakai current_time untuk offset waktu, set_timer untuk durasi, set_reminder untuk tanggal/jam eksplisit. Jangan klaim sinkronisasi eksternal.'},
  {id:'notes',title:'Catatan lokal',match:/\b(catatan|note|notes|notulen)\b/i,tools:['create_note','search_notes','read_note'],guide:'Cari catatan dengan search_notes, gunakan ID hasil untuk read_note. Buat catatan hanya bila diminta; jangan mengarang hasil pencarian.'},
 ] as const;
-export function catalog(p:Policy,remote:boolean) {
- return recipes.map(r=>({id:r.id,title:r.title,available:r.tools.every(t=>toolEnabled(t,p,remote))&&(!('group' in r)||allowedSkillGroups(p).some(g=>g===r.group)),tools:[...r.tools]}));
+/** Manifest v2: every recipe reports its health on this OS (settings, macOS permission, OS support). */
+export function catalog(p:Policy,remote:boolean,platform:NodeJS.Platform=process.platform) {
+ return recipes.map(r=>{
+  const health=recipeHealth(r.tools,platform,t=>toolEnabled(t,p,remote));
+  return {id:r.id,title:r.title,available:health.status!=='tidak-didukung'&&r.tools.every(t=>toolEnabled(t,p,remote))&&(!('group' in r)||allowedSkillGroups(p).some(g=>g===r.group)),tools:[...r.tools],health};
+ });
 }
-export function recipeContext(text:string,p:Policy,remote:boolean) {
- const available=new Set(catalog(p,remote).filter(r=>r.available).map(r=>r.id));
+export function recipeContext(text:string,p:Policy,remote:boolean,platform:NodeJS.Platform=process.platform) {
+ const available=new Set(catalog(p,remote,platform).filter(r=>r.available).map(r=>r.id));
  return recipes.filter(r=>available.has(r.id)&&r.match.test(text.slice(0,12000))).slice(0,3).map(r=>`${r.title}: ${r.guide}${r.id==='reminders'&&toolEnabled('create_routine',p,remote)?' Untuk rutinitas berulang atau briefing lokal gunakan create_routine dengan jadwal eksplisit dan konfirmasi desktop.':''}`).join('\n');
 }

@@ -1,6 +1,6 @@
 {
   "name": "abud-os",
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "description": "ABUD personal desktop assistant",
   "author": "ABUD",
   "private": true,
@@ -39,6 +39,7 @@
     "test:abud-server": "node scripts/abud-server-smoke.mjs",
     "test:cloud-agent": "node scripts/cloud-agent-smoke.mjs",
     "test:project": "node scripts/project-smoke.mjs",
+    "test:skill-health": "node scripts/skill-health-smoke.mjs",
     "test:server": "cd server && python -m pytest -q"
   },
   "dependencies": {

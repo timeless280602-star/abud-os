@@ -439,6 +439,7 @@ const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
 const approvals=new ApprovalCenter();
+const skillRuntime=()=>({platform:process.platform,arch:process.arch,abudVersion:app.getVersion()});
 const handoffs=new HandoffQueue();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
 let inboxSingleton:Inbox|undefined;
@@ -2123,7 +2124,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     const planning=planningCommand(text);
     if(planning&&(remote||!store.data.preferences.enableTools))throw Error("Planner hanya tersedia di desktop dengan Tools aktif dan pairing HP mati.");
     if(planning?.kind==="plan"&&sensitiveClipboard(planning.request))throw Error("Jangan masukkan kredensial ke workflow.");
-    const imported=new SkillLibrary(join(dataRoot(),"imported-skills.json")).resolve(text,remote);
+    const imported=new SkillLibrary(join(dataRoot(),"imported-skills.json")).resolve(text,remote,skillRuntime());
     const specialist=resolveAgent(text,remote);
     if(specialist&&(inputMode!=="text"||store.data.preferences.localBackend!=="ollama"))throw Error("Profil agent memerlukan teks desktop, Ollama lokal dan pairing HP mati.");
     const profile=specialist?.profile;
@@ -3189,7 +3190,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       const gpus=await gpuTelemetry(new AbortController().signal);
       return {freeGiB,totalGiB,mainRssMiB:process.memoryUsage().rss/2**20,gpus,advice:resourceAdvice(freeGiB,gpus)};
     }
-    case "importedSkillList":return new SkillLibrary(join(dataRoot(),"imported-skills.json")).list().map(({name,description,license})=>({name,description,license}));
+    case "importedSkillList":return new SkillLibrary(join(dataRoot(),"imported-skills.json")).health(skillRuntime()).map(({name,description,license,manifest,health})=>({name,description,license,...(manifest?{manifest}:{}),health}));
     case "importedSkillAdd":return exclusive(async signal=>{
       
       const file=await dialog.showOpenDialog(win,{properties:["openFile"],filters:[{name:"Markdown skill",extensions:["md"]}]});
