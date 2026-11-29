@@ -4,6 +4,7 @@ export const preferencesSchema = z
     webEnabled: z.boolean().default(false),
     localFallback: z.boolean().default(true),
     cloudAgent: z.boolean().default(true),
+    guardianLevel: z.number().int().min(0).max(3).default(3),
     localStt: z.boolean().default(true),
     localTts: z.boolean().default(true),
     fishFreeVoice: z.boolean().default(false),

@@ -68,6 +68,27 @@ try {
   const chatBefore = seen.length;
   assert.match(String(await ask("halo bud, apa kabar?")), /Baik/);
   assert.ok(seen.slice(chatBefore).every((b) => !(b.tools ?? []).some((t) => t.function.name !== "local_task")), "small talk sends no ABUD tools");
+  // Guardian Shadow Run: the model asks for create_note, ABUD simulates it and stores nothing.
+  const notesBefore = JSON.stringify((await pc.evaluate(() => window.abud.call("snapshot"))).notes ?? []);
+  const shBefore = seen.length;
+  const shadow = String(await ask("simulasikan: tolong simpenin di notes beli roti"));
+  assert.match(shadow, /^Shadow Run/, shadow);
+  const simulated = seen.slice(shBefore).find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(simulated && /simulated/.test(simulated.messages.at(-1).content), "tool result is marked simulated");
+  assert.equal(JSON.stringify((await pc.evaluate(() => window.abud.call("snapshot"))).notes ?? []), notesBefore, "shadow run stored nothing");
+  // Guardian level 0: a level-1 tool needs approval; the owner refuses, nothing runs.
+  await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, guardianLevel: 0 } }); });
+  await app.evaluate(({ dialog }) => { globalThis.__guardian = []; dialog.showMessageBox = async (_w, o) => { const x = o ?? _w; globalThis.__guardian.push(x.title); return { response: x.title === "ABUD Guardian" ? 0 : 1, checkboxChecked: false }; }; });
+  const gBefore = seen.length;
+  await ask("eh bud, simpenin di notes ya: bayar listrik");
+  const asked = await app.evaluate(() => globalThis.__guardian);
+  assert.ok(asked.includes("ABUD Guardian"), "Guardian asked: " + asked.join(","));
+  const refused = seen.slice(gBefore).find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(refused && /ditolak pemilik/.test(refused.messages.at(-1).content), "refusal goes back to the model");
+  // Black Box lists the actions and its hash chain is intact.
+  const box = String(await ask("black box"));
+  assert.match(box, /create_note/); assert.match(box, /simulasi/); assert.match(box, /ditolak/); assert.match(box, /Rantai hash utuh/);
+  console.log("PASS: Guardian in Electron: Shadow Run simulated create_note and stored nothing; at level 0 the approval dialog appeared and the refusal went back to the model; the Black Box lists all actions with an intact hash chain.");
   console.log("PASS: without Ollama, the cloud model executed create_note through ABUD's tool path (" + names.length + " tools: " + names.join(", ") + "), the result went back to the model, and the owner got the model's answer instead of a command to say.");
 } finally {
   await app?.close();
