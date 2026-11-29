@@ -20,6 +20,7 @@ const server = createServer((req, res) => {
     const tools = (b.tools ?? []).map((t) => t.function.name);
     const last = b.messages.at(-1);
     res.writeHead(200, { "content-type": "text/event-stream" });
+    if (JSON.stringify(b.messages).includes("rancang satu skill ABUD")) return res.end(sse({ content: (tools.length ? "TOOLS[" + tools.join(",") + "] " : "") + "Rancangan:\n```markdown\n---\nname: notulen-aksi (huruf kecil)\ndescription: Merangkum notulen rapat menjadi daftar tindakan.\nlicense: Dibuat dengan ABUD Forge\n---\n# Notulen ke aksi\n1. Baca notulen.\n2. Tulis siapa melakukan apa dan kapan.\n```\nKetik pasang skill ini." }));
     if (/apa kabar/.test(JSON.stringify(b.messages.filter((m) => m.role === "user").at(-1) ?? ""))) return res.end(sse({ content: "Baik, Bos!" }));
     if (last.role === "tool") return res.end(sse({ content: "Beres, sudah gue catat: beli susu." }));
     if (tools.includes("create_note")) return res.end(call("create_note", { title: "Belanja", body: "beli susu" }));
@@ -122,6 +123,20 @@ try {
   const siteStatus = String(await ask("status situs"));
   assert.match(siteStatus, /Status situs \(2\)/, siteStatus); assert.match(siteStatus, /\/health: ✓ HTTP 200/); assert.match(siteStatus, /\/hilang: ✗ HTTP 404/);
   assert.equal((await pc.evaluate(() => window.abud.call("monitorList"))).rules.filter((r) => r.kind === "site").length, 2);
+  // FORGE: a skill drafted from a description (no tools offered), then installed after the PC confirmation.
+  const forgeId = await pc.evaluate(() => window.abud.call("newChat"));
+  const draft = String(await pc.evaluate(({ id }) => window.abud.call("chat", { chatId: id, text: "buatkan skill untuk merangkum notulen rapat jadi poin aksi" }), { id: forgeId }));
+  assert.match(draft, /name: notulen-aksi/, draft); assert.doesNotMatch(draft, /TOOLS/, "no tools offered while drafting a skill");
+  await app.evaluate(({ dialog }) => { globalThis.__forge = []; const prev = dialog.showMessageBox; dialog.showMessageBox = async (w, o) => { const x = o ?? w; if (x.title === "ABUD Forge") { globalThis.__forge.push(x.message + " | " + x.detail); return { response: 1, checkboxChecked: false }; } return prev(w, o); }; });
+  const installed = String(await pc.evaluate(({ id }) => window.abud.call("chat", { chatId: id, text: "pasang skill ini" }), { id: forgeId }));
+  assert.match(installed, /Skill "notulen-aksi" terpasang/, installed);
+  const forgeDlg = await app.evaluate(() => globalThis.__forge);
+  assert.equal(forgeDlg.length, 1); assert.match(forgeDlg[0], /hanya panduan teks/);
+  const skills = await pc.evaluate(() => window.abud.call("importedSkillList"));
+  assert.ok(skills.some((x) => x.name === "notulen-aksi" && x.license === "Dibuat dengan ABUD Forge"), JSON.stringify(skills));
+  assert.match(String(await pc.evaluate(({ id }) => window.abud.call("chat", { chatId: id, text: "pasang skill ini" }), { id: forgeId })), /sudah ada/);
+  assert.match(String(await ask("pasang skill ini")), /Belum ada rancangan skill/);
+  console.log("PASS: FORGE in Electron: 'buatkan skill untuk …' drafted a SKILL.md without tools, 'pasang skill ini' showed the PC confirmation and installed it as a text-only skill, a second install was refused, and a chat without a draft explains how to start.");
   // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
   await pc.locator("button[aria-label='Mission Control']").click();
   await pc.locator(".pulse polyline").first().waitFor({ timeout: 15000 });

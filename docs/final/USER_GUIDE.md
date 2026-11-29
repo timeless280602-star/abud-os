@@ -87,6 +87,9 @@ Ketik **pantau situs tokoku.com** atau **awasi server https://api.contoh.id/heal
 ## Angka langsung (PULSE)
 Buka **Mission Control**. Di atas ada CPU PC, RAM bebas, memori ABUD, kecepatan AI 15 menit terakhir, dan status situs yang kamu pantau. Garisnya diperbarui tiap 2 detik selama layar ini terbuka; arahkan kursor ke garis untuk melihat nilai di titik itu, atau buka "Lihat angka" untuk tabelnya. Kalau memori ABUD terus naik selama berjam-jam, catat angkanya untuk laporan.
 
+## Buat skill sendiri (FORGE)
+Ketik **buatkan skill untuk …** lalu jelaskan kebiasaan kerja yang ingin diulang, misalnya "merangkum notulen rapat jadi poin aksi". ABUD menampilkan rancangan SKILL.md. Kalau cocok, ketik **pasang skill ini**; ABUD memeriksanya dengan Skill Guardian dan meminta konfirmasi di PC. Setelah terpasang, pakai dengan **/skill nama-skill permintaanmu**. Skill seperti ini hanya mengatur cara ABUD menjawab; ia tidak bisa menjalankan apa pun di komputer. Catatan: menjalankan skill impor memakai AI lokal (Ollama), jadi di Mac tanpa Ollama skill bisa dibuat tetapi belum bisa dipakai.
+
 ## Audio rapat (Meeting Observer)
 Windows merekam suara sistem (Zoom, Meet, Teams) setelah kamu setuju. Di Mac, ini butuh macOS 13 atau lebih baru dan izin Perekaman Layar. macOS 12 (misalnya MacBook Air 2015) tidak punya fitur ini dari sistem: pakai mikrofon, atau pasang driver audio gratis BlackHole lalu jadikan perangkat keluaran.
 
