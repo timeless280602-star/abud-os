@@ -10,17 +10,25 @@ export type MonitorRule =
   | { id: string; kind: 'device'; deviceId: string; field: 'on' | 'locked' | 'position' | 'available'; equals: boolean | 'open' | 'closed'; label: string; enabled: boolean }
   | { id: string; kind: 'power'; aboveW: number; label: string; enabled: boolean }
   | { id: string; kind: 'ram'; belowGiB: number; label: string; enabled: boolean }
-  | { id: string; kind: 'task_failed'; label: string; enabled: boolean };
+  | { id: string; kind: 'task_failed'; label: string; enabled: boolean }
+  | { id: string; kind: 'site'; url: string; everyMin: number; label: string; enabled: boolean };
+
+/** One HTTP(S) check of a watched site or server (SENTINEL). */
+export interface SiteProbe { ok: boolean; status?: number; ms?: number; certDays?: number; error?: string; at: number }
+/** A site is reported down after this many failed checks in a row, so one dropped packet is not an alarm. */
+export const SITE_DOWN_AFTER = 2;
+export const CERT_WARN_DAYS = 14;
 
 export interface MonitorSnapshot {
   files?: Record<string, { name: string; size: number }[]>; // folder → entries
   devices?: { id: string; name: string; available: boolean; state: { on?: boolean; locked?: boolean; position?: number; powerW?: number } }[];
   freeRamGiB?: number;
   tasks?: { id: string; title: string; status: string; error?: string }[];
+  sites?: Record<string, SiteProbe>; // url → latest check (only sites that were due this tick)
 }
 export interface MonitorEvent { ruleId: string; title: string; detail: string; at: number }
 
-type Memory = { files?: Set<string>; armed?: boolean; match?: boolean; failed?: Set<string> };
+type Memory = { files?: Set<string>; armed?: boolean; match?: boolean; failed?: Set<string>; fails?: number; down?: boolean; certArmed?: boolean };
 
 export class MonitorEngine {
   private mem = new Map<string, Memory>();
@@ -67,6 +75,20 @@ export class MonitorEngine {
         const failed = new Set(s.tasks.filter((t) => t.status === 'failed' || t.status === 'interrupted').map((t) => t.id));
         if (m?.failed) for (const t of s.tasks) if (failed.has(t.id) && !m.failed.has(t.id)) ev(r, 'Tugas gagal: ' + t.title, t.error?.slice(0, 200) || t.status);
         this.mem.set(r.id, { failed });
+      } else if (r.kind === 'site') {
+        const p = s.sites?.[r.url];
+        if (!p) continue;
+        const fails = p.ok ? 0 : (m?.fails ?? 0) + 1;
+        let down = m?.down ?? false;
+        if (!down && fails >= SITE_DOWN_AFTER) { down = true; ev(r, `Situs tidak bisa diakses: ${r.label}`, `${SITE_DOWN_AFTER}× gagal berturut-turut. Terakhir: ${p.error ?? 'HTTP ' + p.status}.`); }
+        else if (down && p.ok) { down = false; ev(r, `Situs pulih: ${r.label}`, `HTTP ${p.status}${p.ms !== undefined ? ` dalam ${p.ms} ms` : ''}.`); }
+        // Certificate expiry warns once, and again only after a renewal pushed it back above the line.
+        let certArmed = m?.certArmed ?? true;
+        if (p.certDays !== undefined) {
+          if (certArmed && p.certDays <= CERT_WARN_DAYS) { certArmed = false; ev(r, `Sertifikat SSL hampir habis: ${r.label}`, p.certDays < 0 ? `Sudah kedaluwarsa ${-p.certDays} hari lalu.` : `Berlaku ${p.certDays} hari lagi.`); }
+          else if (p.certDays > CERT_WARN_DAYS) certArmed = true;
+        }
+        this.mem.set(r.id, { fails, down, certArmed });
       }
     }
     return out;
@@ -82,8 +104,10 @@ function describe(field: string, v: unknown) {
 }
 
 /** "pantau folder Downloads, kabari kalau ada file PDF baru" → a folder rule (validated by the caller). */
-export function parseMonitorRequest(raw: string): { kind: 'folder'; folderHint: string; ext: string[] } | { kind: 'ram'; belowGiB: number } | { kind: 'power'; aboveW: number } | { kind: 'task_failed' } | { kind: 'device'; deviceHint: string; field: 'on' | 'locked' | 'position' | 'available'; equals: boolean | 'open' | 'closed' } | undefined {
+export function parseMonitorRequest(raw: string): { kind: 'site'; url: string; everyMin: number } | { kind: 'folder'; folderHint: string; ext: string[] } | { kind: 'ram'; belowGiB: number } | { kind: 'power'; aboveW: number } | { kind: 'task_failed' } | { kind: 'device'; deviceHint: string; field: 'on' | 'locked' | 'position' | 'available'; equals: boolean | 'open' | 'closed' } | undefined {
   const t = raw.toLowerCase().replace(/\s+/g, ' ').trim();
+  const site = siteRequest(raw);
+  if (site) return site;
   if (!/\b(?:pantau|awasi|monitor|kabar(?:i|in)|beri ?tahu|kasih ?tau|kasih ?tahu|notif(?:ikasi)?|ingatkan|inget(?:in)?)\b/.test(t)) return undefined;
   const folder = /\bfolder\s+([^\s,.;]+(?:\s[^\s,.;]+)?)/.exec(raw);
   if (folder && /\b(?:file|berkas|dokumen|pdf|docx?|xlsx?|pptx?|csv|txt|png|jpe?g|zip|mp4|mp3)\b/.test(t)) {
@@ -104,4 +128,32 @@ export function parseMonitorRequest(raw: string): { kind: 'folder'; folderHint: 
     if (/\b(?:offline|putus|tidak terhubung)\b/.test(t)) return { kind: 'device', deviceHint: hint, field: 'available', equals: false };
   }
   return undefined;
+}
+
+/**
+ * "pantau situs tokoku.com", "awasi server https://api.x.id/health tiap 10 menit" → a site rule.
+ * Only http(s), no user:password in the link, and every 1–60 minutes (default 5).
+ */
+export function siteRequest(raw: string): { kind: 'site'; url: string; everyMin: number } | undefined {
+  const t = String(raw ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length > 400) return undefined;
+  const m = /^(?:(?:abud|bud)[,\s]+)?(?:tolong\s+)?(?:pantau|awasi|monitor|cek\s+terus|jaga)\s+(?:(?:situs|website|web|server|vps|domain|url|link|halaman)\s+)+(\S+)(.*)$/i.exec(t);
+  if (!m) return undefined;
+  const url = normalizeSiteUrl(m[1].replace(/[,.;]+$/, ''));
+  if (!url) return undefined;
+  const every = /\b(?:tiap|setiap|per)\s+(\d{1,3})\s*(?:menit|mnt|min)/i.exec(m[2]);
+  const everyMin = every ? Math.min(60, Math.max(1, Number(every[1]))) : 5;
+  return { kind: 'site', url, everyMin };
+}
+
+export function normalizeSiteUrl(raw: string): string | undefined {
+  const s = String(raw ?? '').trim();
+  if (!s || s.length > 300 || /[\s<>"'`\u0000-\u001f\u007f]/.test(s)) return undefined;
+  let u: URL;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : 'https://' + s); } catch { return undefined; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined;
+  if (u.username || u.password || !u.hostname || !/^[a-z0-9.-]+$|^\[[0-9a-f:.]+\]$/i.test(u.hostname)) return undefined;
+  if (!u.hostname.includes('.') && u.hostname !== 'localhost' && !u.hostname.startsWith('[')) return undefined;
+  u.hash = '';
+  return u.toString();
 }

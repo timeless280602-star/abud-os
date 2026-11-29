@@ -45,3 +45,9 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - `tests/command-replay.test.ts`: 8 tests (parsing, slots, fill limits, no template injection, store limits, tampered file rejected, file mode 600).
 - `npm run test:cloud-agent`: a successful create_note turn saved as "belanja", replayed with a new value without a model call, Black Box via "replay belanja", list with run count, Shadow Run simulation, Guardian level 0 asks and a refusal stops the step, delete.
 - vitest 932/933 (the one known markitdown docx environment failure), all `scripts/*-test.cjs` harnesses, `test:desktop`, `test:mini` pass.
+
+## RC15 SENTINEL (2026-11-29, Linux/X11, local HTTP servers)
+- `tests/sentinel.test.ts`: 13 tests (request parsing and URL safety, down after 2 failures, single recovery, certificate warning and re-arm, per-rule intervals, real HTTP probes: 200, 503, redirect not followed, timeout, refused, abort).
+- `npm run test:cloud-agent`: "pantau server <url> tiap 2 menit" checks at once (HTTP 200 with time), duplicate refused, a 404 site from the Inbox form reported failing, "status situs" lists both.
+- `npm run test:sentinel` (about 3 minutes): the real 30 s monitor timer reported the server down after 2 failed checks (150 s) and its recovery, both in the Inbox.
+- One-off probe of https://github.com/ from the cloud container: HTTP 200, 70 ms, certificate days read (26). This container's network goes through a TLS-inspecting proxy, so the days shown are the proxy's certificate, not GitHub's. Not checked: a real site's own certificate from a home PC, and notifications on a real Mac or Windows PC.

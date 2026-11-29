@@ -5,7 +5,7 @@ type Source = 'monitor' | 'reminder' | 'task' | 'home' | 'connect' | 'gmail';
 type Item = { id: string; source: Source; title: string; detail: string; at: number; read: boolean };
 type Rule = { id: string; kind: string; label: string; enabled: boolean };
 const SOURCE_LABEL: Record<Source, string> = { monitor: 'Pemantau', reminder: 'Pengingat', task: 'Tugas', home: 'ABUD Home', connect: 'Perangkat', gmail: 'Gmail' };
-const KIND_LABEL: Record<string, string> = { folder: 'Folder', device: 'Perangkat rumah', power: 'Daya listrik', ram: 'RAM PC', task_failed: 'Tugas gagal' };
+const KIND_LABEL: Record<string, string> = { folder: 'Folder', device: 'Perangkat rumah', power: 'Daya listrik', ram: 'RAM PC', task_failed: 'Tugas gagal', site: 'Situs/server' };
 
 export function InboxPanel({ api }: { api: API }) {
   const [items, setItems] = useState<Item[]>([]);
@@ -60,8 +60,8 @@ export function InboxPanel({ api }: { api: API }) {
 
         <h3>Pemantauan</h3>
         <p className="help">Pemantau hanya memberi tahu, tidak pernah menjalankan tindakan. Folder harus sudah diizinkan di Pengaturan → Skills. Dicek setiap 30 detik saat ABUD terbuka.</p>
-        <form className="monitor-add" onSubmit={(e) => { e.preventDefault(); void run(async () => { const r = await api.call<{ added: Rule }>('monitorFromText', request); setNote('Pemantauan ditambah: ' + r.added.label); setRequest(''); }); }}>
-          <label>Tambah pemantauan<input value={request} onChange={(e) => setRequest(e.target.value)} maxLength={300} placeholder='Contoh: pantau folder Downloads, kabari kalau ada file PDF baru' /></label>
+        <form className="monitor-add" onSubmit={(e) => { e.preventDefault(); void run(async () => { const r = await api.call<{ added: Rule; probe?: string }>('monitorFromText', request); setNote('Pemantauan ditambah: ' + r.added.label + (r.probe ? '. Cek pertama ' + r.probe.replace(/^- /, '') : '')); setRequest(''); }); }}>
+          <label>Tambah pemantauan<input value={request} onChange={(e) => setRequest(e.target.value)} maxLength={300} placeholder='Contoh: pantau folder Downloads, kabari kalau ada file PDF baru · pantau situs tokoku.com' /></label>
           <button disabled={working || request.trim().length < 5}>Tambah</button>
         </form>
         <ul className="monitor-list">
