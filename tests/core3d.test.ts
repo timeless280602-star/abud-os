@@ -51,6 +51,27 @@ describe('visual state mapping (real runtime state only)', () => {
   });
 });
 
+describe('avatar signals from real owner-facing events (P4)', () => {
+  it('a waiting Guardian approval outranks the running step and draws particles in', () => {
+    const t = visualTargets('executing', 'tool', false, { approval: 'waiting' });
+    expect(t.label).toBe('Menunggu izinmu');
+    expect(t.attract).toBeGreaterThan(visualTargets('executing', 'tool').attract);
+    expect(t.audioGain).toBe(0);
+  });
+  it('level 4 is stronger than an ordinary approval', () => {
+    const w = visualTargets('idle', 'none', false, { approval: 'waiting' }), c = visualTargets('idle', 'none', false, { approval: 'critical' });
+    expect(c.energy).toBeGreaterThan(w.energy); expect(c.tint).toBeGreaterThan(w.tint); expect(c.label).toMatch(/level 4/);
+  });
+  it('Emergency Stop outranks everything, even a waiting approval and sleep', () => {
+    const t = visualTargets('speaking', 'research', true, { approval: 'critical', locked: true });
+    expect(t).toMatchObject({ spin: 0, flow: 0, pathways: 0, tint: -1, fps: 10 });
+    expect(t.label).toMatch(/Emergency Stop/);
+  });
+  it('without signals nothing changes', () => {
+    for (const s of ['idle', 'thinking', 'error'] as const) expect(visualTargets(s, 'none', false, {})).toEqual(visualTargets(s));
+  });
+});
+
 describe('adaptive quality', () => {
   it('falls back to static without WebGL or when requested', () => {
     expect(pickQuality('auto', cap({ webgl: false, webgl2: false }), false).tier).toBe('static');

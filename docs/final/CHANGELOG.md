@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.0-rc.12 (2026-11-29, Avatar mengikuti kejadian nyata)
+- Avatar/core 3D (roadmap P4) kini bereaksi pada kejadian nyata dari aplikasi, bukan animasi karangan: saat Guardian menunggu izinmu, partikel tertarik ke tengah dan label "Menunggu izinmu" menyala; permintaan level 4 (kirim/hapus/bayar) tampil lebih kuat; saat EMERGENCY STOP aktif, core berhenti, pudar, dan berlabel "Terkunci · Emergency Stop". Urutan prioritas: terkunci > izin level 4 > izin biasa > langkah tugas. Core tidak "tidur" selama ada izin yang menunggu.
+
 ## 1.0.0-rc.11 (2026-11-29, Mode mini)
 - Mode mini (roadmap P4): jendela kecil ABUD 380×232 yang selalu di atas. Bisa dibuka lewat tombol MINI di atas, menu tray/menu bar "Mode mini (selalu di atas)", atau chat "mode mini". Di macOS jendelanya turun tepat di bawah ikon menu bar; di Windows muncul di atas tray dekat jam. Kalau taskbar ada di atas atau samping, posisinya menyesuaikan.
 - Di mode mini bisa bertanya ke ABUD lewat jalur chat biasa (tool, izin dan Guardian tetap sama), dan percakapannya masuk riwayat. Ada tombol Stop, EMERGENCY STOP, buka jendela penuh, dan tutup. Permintaan izin Guardian juga muncul dan bisa dijawab di mode mini.

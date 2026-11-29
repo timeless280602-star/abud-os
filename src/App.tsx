@@ -161,6 +161,14 @@ export default function App() {
   const [state, setState] = useState<State>("idle");
   const [activeProvider,setActiveProvider]=useState<string>("");
   const [taskStep,setTaskStep]=useState<{chatId:string;count:number;max:number;label:string;status:string}|null>(null);
+  // P4 avatar: a Guardian request waiting for the owner changes the core; level 4 (send/delete/pay) more strongly.
+  const [approvalSignal,setApprovalSignal]=useState<"none"|"waiting"|"critical">("none");
+  useEffect(()=>{
+    if(!api)return;
+    const load=()=>void api.call<{items:{level:number}[]}>("approvals").then(r=>setApprovalSignal(r.items.some(i=>i.level>=4)?"critical":r.items.length?"waiting":"none")).catch(()=>undefined);
+    load();
+    return api.subscribe(e=>{if(e.type==="approvals")load();});
+  },[]);
   const [stepLog,setStepLog]=useState<{at:number;chatId:string;label:string;status:string}[]>([]);
   const [lastFinished,setLastFinished]=useState<{label:string;status:string}|null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -789,7 +797,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC11</span>
+          <span className="version">PERSONAL AI / V1.0 RC12</span>
         </div>
         <div className="top-status">
           {api&&<button className="diagnostics-control" title="Mode mini: jendela kecil selalu di atas" onClick={()=>void api.call("miniToggle").catch(()=>{})}>MINI</button>}
@@ -1027,7 +1035,7 @@ export default function App() {
                 <div className="stage-controls" role="group" aria-label="Mode visual">
                   {(["core","avatar"] as const).map(m=><button key={m} type="button" aria-pressed={p.visualMode===m} disabled={!api||working} onClick={()=>void run(async()=>{if(!snapshot)return;await api!.call("saveSettings",{preferences:{...snapshot.preferences,visualMode:m}});await refresh();})}>{m==="core"?"Core":"Avatar"}</button>)}
                 </div>
-                <Core3D state={state} bins={bins} mode={p.visualMode} quality={p.visualQuality} intensity={p.animationIntensity} reducedMotion={p.reducedMotion} step={taskStep&&taskStep.chatId===chatId?taskStep:lastFinished} fallback={<Core state={state} reduced={p.reducedMotion} bins={bins} />} />
+                <Core3D state={state} bins={bins} mode={p.visualMode} quality={p.visualQuality} intensity={p.animationIntensity} reducedMotion={p.reducedMotion} step={taskStep&&taskStep.chatId===chatId?taskStep:lastFinished} signals={{approval:approvalSignal,locked:!!safetyStatus?.locked}} fallback={<Core state={state} reduced={p.reducedMotion} bins={bins} />} />
               </div>
               <div className="greeting">
                 <span className="eyebrow">{labels[state].toUpperCase()}</span>

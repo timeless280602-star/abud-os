@@ -39,7 +39,17 @@ const BASE: Record<AppState, VisualTargets> = {
   error:        { energy: 0.3,  spin: 0.12, flow: 0.1,  attract: 0,   expand: 0,   audioGain: 0,   tint: -1,   pathways: 0,    fps: 30, label: 'Perlu perhatian' },
 };
 
-export function visualTargets(state: AppState, activity: Activity = 'none', sleeping = false): VisualTargets {
+/**
+ * Real owner-facing conditions that outrank the task step (roadmap P4 avatar refinement):
+ * `approval` is a Guardian request waiting for the owner (critical = level 4: send/delete/pay),
+ * `locked` is Emergency Stop. Both come from the app's own events, never guessed.
+ */
+export interface Signals { approval?: 'none' | 'waiting' | 'critical'; locked?: boolean }
+
+export function visualTargets(state: AppState, activity: Activity = 'none', sleeping = false, signals: Signals = {}): VisualTargets {
+  if (signals.locked) return { energy: 0.08, spin: 0, flow: 0, attract: 0, expand: 0, audioGain: 0, tint: -1, pathways: 0, fps: 10, label: 'Terkunci · Emergency Stop' };
+  if (signals.approval === 'critical') return { energy: 0.78, spin: 0.1, flow: 0.25, attract: 0.9, expand: 0, audioGain: 0, tint: 0.9, pathways: 0.15, fps: 60, label: 'Menunggu izinmu · level 4' };
+  if (signals.approval === 'waiting') return { energy: 0.52, spin: 0.15, flow: 0.2, attract: 0.75, expand: 0, audioGain: 0, tint: 0.6, pathways: 0.15, fps: 60, label: 'Menunggu izinmu' };
   const t = { ...BASE[state] ?? BASE.idle };
   if (activity === 'research' && (state === 'executing' || state === 'thinking' || state === 'idle')) {
     t.expand = 0.85; t.pathways = 1; t.flow = Math.max(t.flow, 0.6); t.label = 'Meriset'; t.fps = 60;
