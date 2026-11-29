@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.11 (2026-11-29, Mode mini)
+- Mode mini (roadmap P4): jendela kecil ABUD 380×232 yang selalu di atas. Bisa dibuka lewat tombol MINI di atas, menu tray/menu bar "Mode mini (selalu di atas)", atau chat "mode mini". Di macOS jendelanya turun tepat di bawah ikon menu bar; di Windows muncul di atas tray dekat jam. Kalau taskbar ada di atas atau samping, posisinya menyesuaikan.
+- Di mode mini bisa bertanya ke ABUD lewat jalur chat biasa (tool, izin dan Guardian tetap sama), dan percakapannya masuk riwayat. Ada tombol Stop, EMERGENCY STOP, buka jendela penuh, dan tutup. Permintaan izin Guardian juga muncul dan bisa dijawab di mode mini.
+- Batas keamanan: mode mini hanya boleh memanggil daftar perintah pendek. Pengaturan, API key, file, riwayat dan Black Box hanya bisa dibuka dari jendela penuh. Saat hanya mode mini yang terlihat, dialog konfirmasi menempel ke mode mini supaya tidak tersembunyi di macOS.
+- Ringan untuk Mac lama: tanpa 3D, hanya orb CSS yang mengikuti status (diam kalau "kurangi gerakan" aktif).
+
 ## 1.0.0-rc.10 (2026-11-29, Approval Center di PC)
 - Approval Center UI (roadmap P4): permintaan izin Guardian kini juga muncul sebagai kartu di pojok kanan bawah jendela ABUD, dengan nama tool, level, argumen (rahasia disamarkan) dan hitung mundur 2 menit. "Izinkan sekali" atau "Tolak" di kartu itu menutup dialog sistem dan HP; jawaban pertama yang berlaku. Kartu selalu tampil di atas HUD.
 - Pengaturan → AI → Guardian menampilkan Black Box sebagai tabel: tindakan terbaru dulu, filter disetujui / ditolak / simulasi / gagal dan per level, jumlah per jenis, dan cek rantai hash. Penolakan tidak dihitung sebagai kegagalan. Hash tidak dikirim ke jendela; Black Box tidak bisa dibuka dari HP.

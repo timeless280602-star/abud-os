@@ -29,7 +29,7 @@ const allowed = new Set([
   "phoneStatus",
   "snapshot",
   "connectDevices",
-  "usageReport", "approvals", "approvalDecide", "guardianLog", "macSetupStatus", "macSetupRequest", "macSetupFinish", "missionStatus", "handoffToPhone", "handoffTargets", "skillGalleryList", "skillGalleryInstall", "skillPackExport", "skillPackImport", "studioList", "studioHistory", "studioSave", "studioReveal", "studioOpen", "studioForget", "fileIndexBuild", "fileSearch", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "deviceAccessStatus", "deviceAccessGrant", "deviceAccessRevoke", "monitorFromText", "monitorToggle", "monitorRemove",
+  "usageReport", "approvals", "approvalDecide", "guardianLog", "miniToggle", "miniStatus", "miniOpenMain", "miniClose", "miniAsk", "macSetupStatus", "macSetupRequest", "macSetupFinish", "missionStatus", "handoffToPhone", "handoffTargets", "skillGalleryList", "skillGalleryInstall", "skillPackExport", "skillPackImport", "studioList", "studioHistory", "studioSave", "studioReveal", "studioOpen", "studioForget", "fileIndexBuild", "fileSearch", "usageClear", "inboxList", "inboxMark", "inboxClearRead", "inboxGmail", "monitorList", "deviceAccessStatus", "deviceAccessGrant", "deviceAccessRevoke", "monitorFromText", "monitorToggle", "monitorRemove",
   "connectPairStart",
   "connectPairCancel",
   "connectDevice",

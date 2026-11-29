@@ -141,6 +141,7 @@ import {
 } from "electron";
 import { agendaQuestion, parseAgenda, merge as mergeAgenda, nextQuestion, draftTimes, describeDraft, type AgendaDraft } from "../shared/agenda";
 import { windowsTaskXml, windowsCreateArgs, windowsDeleteArgs, macReminderArgs, MAC_DELETE_SCRIPT, systemQuestion, formatSystem, parseBattery, type SystemSnapshot } from "./os-integration";
+import { miniBounds, miniCommand, MINI_METHODS, MINI_EVENTS, MINI_SIZE } from "./mini-window";
 import { macStatus, requestMac, MAC_ORDER, type MacPermission, type MacPermissionPorts, type PermState } from "./mac-permissions";
 import { join, dirname, basename, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -308,6 +309,7 @@ import {
   type Metrics,
   type SetupProgress,
   type Preferences,
+  type State,
 } from "../shared/contracts";
 import { validateAction, toolDefinitions, boundedContext } from "./actions";
 import {
@@ -478,7 +480,7 @@ const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
 const approvals=new ApprovalCenter();
-approvals.onChange(()=>{try{if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"approvals"});}catch{/* window closing */}});
+approvals.onChange(()=>emit({type:"approvals"}));
 const skillRuntime=()=>({platform:process.platform,arch:process.arch,abudVersion:app.getVersion()});
 const handoffs=new HandoffQueue();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
@@ -1046,9 +1048,42 @@ let active: AbortController | null = null;
 let activeDone: Promise<void> = Promise.resolve();
 let hotkeyError = "";
 const rendererUrl = pathToFileURL(join(__dirname, "../dist/index.html")).href;
+let lastState:State="idle";
 const emit = (e: AppEvent) => {
+  if(e.type==="state")lastState=e.state;
   if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) {try{win.webContents.send("abud:event", e);}catch{/* renderer may have exited */}}
+  // Mini mode only hears what it shows: state, provider, approvals, and its own chat's text.
+  if(mini&&!mini.isDestroyed()&&MINI_EVENTS.has(e.type)&&(e.type!=="delta"||e.chatId===miniChatId)){try{mini.webContents.send("abud:event",e);}catch{/* closing */}}
 };
+/* ---------- Mini mode (roadmap P4) ---------- */
+let mini:BrowserWindow|undefined;
+let miniChatId:string|undefined;
+const miniUrl=pathToFileURL(join(__dirname,"../dist/mini.html")).href;
+function openMini(){
+  if(mini&&!mini.isDestroyed()){mini.show();mini.focus();return;}
+  const point=tray&&!tray.isDestroyed()?tray.getBounds():undefined;
+  const display=point&&point.width>0?screen.getDisplayNearestPoint({x:point.x,y:point.y}):screen.getPrimaryDisplay();
+  const b=miniBounds(display.workArea,point,process.platform,MINI_SIZE);
+  mini=new BrowserWindow({...b,frame:false,resizable:false,minimizable:false,maximizable:false,fullscreenable:false,skipTaskbar:true,alwaysOnTop:true,show:false,backgroundColor:"#0b0306",title:"ABUD Mini",
+    webPreferences:{preload:join(__dirname,"preload.cjs"),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}});
+  mini.setAlwaysOnTop(true,"floating");
+  if(process.platform==="darwin")mini.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true});
+  mini.webContents.setWindowOpenHandler(()=>({action:"deny"}));
+  mini.webContents.on("will-navigate",e=>e.preventDefault());
+  mini.once("ready-to-show",()=>{mini?.show();});
+  mini.on("closed",()=>{mini=undefined;});
+  void mini.loadURL(miniUrl);
+}
+function closeMini(){if(mini&&!mini.isDestroyed())mini.close();}
+const miniOpen=()=>!!mini&&!mini.isDestroyed()&&mini.isVisible();
+/** A sheet on a hidden main window never shows on macOS: while only mini mode is visible, dialogs attach to it. */
+function routeDialogsToMini(){
+  const d=dialog as unknown as Record<string,(...a:unknown[])=>unknown>;
+  for(const k of ["showMessageBox","showOpenDialog","showSaveDialog"]){
+    const orig=d[k].bind(dialog);
+    d[k]=(parent:unknown,...rest:unknown[])=>orig(parent===win&&win&&!win.isDestroyed()&&!win.isVisible()&&miniOpen()?mini:parent,...rest);
+  }
+}
 let previous = cpus();
 function metrics(): Metrics {
   const now = cpus();
@@ -1587,6 +1622,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
     }
     let direct=directIntent(text);let followUrl:string|undefined;
+    if(!remote&&miniCommand(text)){openMini();return localResult("Mode mini dibuka: jendela kecil ABUD selalu di atas. Buka lagi jendela penuh dari tombol ⤢ di mode mini.");}
     if(/^(?:buka\s+)?(?:setup|atur|siapkan)\s+izin(?:\s+(?:mac|macos))?$/i.test(text.trim().replace(/[.!?]+$/,""))){
       if(process.platform!=="darwin"||remote)return localResult("Setup izin ini khusus ABUD di Mac. Di Windows, izin diatur di Pengaturan → Layar & kontrol PC.");
       try{rmSync(join(dataRoot(),"mac-setup.json"),{force:true});}catch{/* the screen still opens */}
@@ -2787,6 +2823,16 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};
     case "ownerPinSet":{if(remote)throw Error("Hanya di PC.");ownerPin().set(input.pin,input.current);store.log("ABUD Home PIN","success","PIN diatur");return {configured:true,encryption:osVault.available()};}
     case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
+    case "miniToggle":{if(remote)throw Error("Hanya di PC.");if(miniOpen())closeMini();else openMini();return {open:miniOpen()||!!mini};}
+    case "miniStatus":{if(remote)throw Error("Hanya di PC.");return {state:lastState,locked:safety.view().locked,version:app.getVersion(),chatId:miniChatId??null};}
+    case "miniOpenMain":{if(remote)throw Error("Hanya di PC.");win.show();win.focus();if(miniChatId)emit({type:"changed"});return true;}
+    case "miniClose":{if(remote)throw Error("Hanya di PC.");closeMini();return true;}
+    case "miniAsk":{
+      if(remote)throw Error("Hanya di PC.");
+      if(!miniChatId||!store.data.conversations.some(c=>c.id===miniChatId))miniChatId=await dispatch("newChat",undefined as never) as string;
+      const reply:unknown=await dispatch("chat",{chatId:miniChatId,text:(input as {text:string}).text});
+      return {chatId:miniChatId,text:String(plainReply(reply)??"")};
+    }
     case "approvals":
     case "approvalDecide":{
       // P4 Approval Center UI: the PC window answers as "pc"; a phone needs its own Kontrol PC permission.
@@ -3855,12 +3901,16 @@ else {
     );
     ipcMain.handle("abud:call", async (event, method, input) => {
       try {
+        // The mini window is a second trusted page with a short method list of its own.
+        const fromMini=!!mini&&!mini.isDestroyed()&&event.sender===mini.webContents&&event.senderFrame===mini.webContents.mainFrame&&event.senderFrame.url===miniUrl;
         if (
+          !fromMini&&(
           event.sender !== win.webContents ||
           event.senderFrame !== win.webContents.mainFrame ||
-          !trusted(event.senderFrame.url)
+          !trusted(event.senderFrame.url))
         )
           throw Error("Sumber tidak diizinkan");
+        if(fromMini&&!MINI_METHODS.has(String(method)))throw Error("Operasi tidak diizinkan di mode mini");
         if (typeof method !== "string" || !Object.hasOwn(ipcSchemas, method))
           throw Error("Operasi tidak diizinkan");
         const m = method as Method;
@@ -3880,6 +3930,7 @@ else {
       tray.setContextMenu(
         Menu.buildFromTemplate([
           { label: "Buka ABUD", click: () => win.show() },
+          { label: "Mode mini (selalu di atas)", click: () => openMini() },
           { label: "EMERGENCY STOP", click: () => {void emergencyStop().catch(e=>console.error(errorText(e)));} },
           { label: "Hentikan bunyi alarm", click: () => alarmPlayer.stop() },
           {
@@ -3923,6 +3974,7 @@ else {
         store.settings(quickStartPreferences(p,plan,accepted));
       });}catch(e){console.error("Quick Start",errorText(e));}
     }
+    routeDialogsToMini();
     await win.loadURL(rendererUrl);
     settingsEffects();
     // After the UI is visible: check Ollama / chat model / vision model and offer consented setup.
@@ -3945,6 +3997,7 @@ else {
     active?.abort();
     globalShortcut.unregisterAll();
     try{safety?.close();}catch(e){console.error("Safety shutdown",errorText(e));}
+    closeMini();
     tray?.destroy();
   });
 }

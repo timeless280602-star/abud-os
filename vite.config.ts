@@ -7,6 +7,6 @@ export default defineConfig({
   build: {
     // Never inline assets as data: URIs: the renderer CSP (default-src 'self') blocks them.
     assetsInlineLimit: 0,
-    rollupOptions: { output: { manualChunks: { three: ["three"] } } },
+    rollupOptions: { input: { main: "index.html", mini: "mini.html" }, output: { manualChunks: { three: ["three"] } } },
   },
 });

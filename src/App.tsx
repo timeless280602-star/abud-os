@@ -789,9 +789,10 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC10</span>
+          <span className="version">PERSONAL AI / V1.0 RC11</span>
         </div>
         <div className="top-status">
+          {api&&<button className="diagnostics-control" title="Mode mini: jendela kecil selalu di atas" onClick={()=>void api.call("miniToggle").catch(()=>{})}>MINI</button>}
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}
           {api&&<button className="diagnostics-control" onClick={()=>void run(async()=>{setDiagnostics(JSON.stringify(await api.call("diagnostics"),null,2));})}>DIAG</button>}
           <span className={online ? "dot" : "dot off"} />
