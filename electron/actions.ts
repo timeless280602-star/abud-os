@@ -88,6 +88,7 @@ export const actionSchemas = {
       language: z.enum(["auto", "id", "en", "ar"]).default("auto"),
     })
     .strict(),
+  read_screen_text: z.object({}).strict(),
   inspect_screen: z
     .object({ question: z.string().trim().min(1).max(1500) })
     .strict(),
@@ -234,6 +235,11 @@ export const toolDefinitions = [
       language: { type: "string", enum: ["auto", "id", "en", "ar"] },
     },
     ["path"],
+  ),
+  definition(
+    "read_screen_text",
+    "Baca TEKS yang terlihat di layar PC saat ini dengan OCR bawaan OS (Windows OCR / macOS Vision), di perangkat, tanpa AI vision. Password, OTP, nomor kartu/rekening, NIK, token, email dan nomor telepon disamarkan sebelum hasilnya dikirim. Pakai untuk membaca pesan error, teks dokumen, atau isi jendela. Tidak melihat gambar/warna; untuk itu pakai inspect_screen bila tersedia.",
+    {},
   ),
   definition(
     "inspect_screen",

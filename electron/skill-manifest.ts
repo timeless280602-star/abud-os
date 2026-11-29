@@ -67,7 +67,7 @@ export function importedHealth(m: Manifest | undefined, rt: Runtime, blocked = f
 /** OS capability each bundled tool relies on. Tools not listed are plain local code on every OS. */
 export const TOOL_CAPABILITY: Readonly<Record<string, Capability>> = {
   window_list: 'windowControl', window_find: 'windowControl', window_inspect: 'windowControl', window_focus: 'windowControl', window_click: 'windowControl',
-  type_text: 'typing', inspect_screen: 'visionAnalysis', capture_screenshot: 'screenCapture',
+  type_text: 'typing', inspect_screen: 'visionAnalysis', capture_screenshot: 'screenCapture', read_screen_text: 'screenOcr',
 };
 const MAC_PERMISSION_LABEL: Record<string, string> = { accessibility: 'Aksesibilitas', screen: 'Perekaman Layar', microphone: 'Mikrofon', automation: 'Otomatisasi' };
 

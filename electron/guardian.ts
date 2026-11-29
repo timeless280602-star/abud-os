@@ -15,7 +15,7 @@ export type Level = 0 | 1 | 2 | 3 | 4;
 const LEVELS: Record<string, Level> = {
   current_time: 0, system_info: 0, list_reminders: 0, search_notes: 0, read_note: 0, calendar_upcoming: 0, skill_catalog: 0, skill_list: 0,
   window_list: 0, window_find: 0, window_inspect: 0, document_read: 0, analyze_dataset: 0, analyze_numbers: 0, recall_history: 0,
-  create_note: 1, set_timer: 1, set_reminder: 1, document_create: 1, capture_screenshot: 1, upscale_image: 1, transcribe_file: 1, inspect_screen: 1,
+  create_note: 1, set_timer: 1, set_reminder: 1, document_create: 1, capture_screenshot: 1, upscale_image: 1, transcribe_file: 1, inspect_screen: 1, read_screen_text: 1,
   open_app: 2, open_installed_app: 2, open_file: 2, open_url: 2, open_folder: 2, open_chrome: 2, search_web: 2, web_research: 2, current_weather: 2,
   type_text: 3, window_focus: 3, window_click: 3, skill_run: 3, create_routine: 3, calendar_create: 3,
 };

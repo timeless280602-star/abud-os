@@ -1,5 +1,5 @@
 // ABUD macOS helper (JavaScript for Automation). Run: /usr/bin/osascript -l JavaScript macos.js '<json request>'
-// Mirrors the read-only and typing modes of windows.ps1: list, context-foreground, type. Prints {ok,value|error}.
+// Mirrors the read-only and typing modes of windows.ps1: list, context-foreground, type, ocr. Prints {ok,value|error}.
 // Frontmost app identity needs no permission; window titles and typing need Accessibility for ABUD OS.
 ObjC.import('AppKit');
 ObjC.import('ApplicationServices');
@@ -86,12 +86,36 @@ function typeText(target, text) {
   return { status: 'Input teks dikirim ke jendela terpilih tanpa Enter; periksa hasil pada layar.', characters: text.length, app: TYPING[str(app.bundleIdentifier)] };
 }
 
+// On-device text recognition (Vision, macOS 10.15+) of an image file ABUD wrote itself. Nothing leaves the Mac.
+function ocr(path) {
+  if (typeof path !== 'string' || !/^\/.{1,1000}\.png$/.test(path)) throw new Error('Path gambar OCR tidak valid.');
+  ObjC.import('Vision');
+  if (typeof $.VNRecognizeTextRequest === 'undefined' || !$.VNRecognizeTextRequest) throw new Error('OCR Vision butuh macOS 10.15 atau lebih baru.');
+  var url = $.NSURL.fileURLWithPath(path);
+  var request = $.VNRecognizeTextRequest.alloc.init;
+  request.setRecognitionLevel(0); // accurate
+  request.setUsesLanguageCorrection(true);
+  var handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $.NSDictionary.dictionary);
+  var error = $();
+  if (!handler.performRequestsError($.NSArray.arrayWithObject(request), error)) throw new Error('Vision gagal membaca gambar: ' + str(error.localizedDescription));
+  var results = request.results, lines = [];
+  for (var i = 0; results && i < results.count && lines.length < 400; i++) {
+    var obs = results.objectAtIndex(i), cand = obs.topCandidates(1).firstObject;
+    if (!cand || cand.isNil()) continue;
+    var b = obs.boundingBox;
+    // Vision boxes are normalised with the origin bottom-left; report top-left like Windows.
+    lines.push({ text: str(cand.string), confidence: Math.round(Number(cand.confidence) * 100) / 100, box: [b.origin.x, 1 - b.origin.y - b.size.height, b.size.width, b.size.height].map(function (v) { return Math.round(v * 1000) / 1000; }) });
+  }
+  return { engine: 'macOS Vision', lines: lines };
+}
+
 function run(argv) {
   try {
     var request = JSON.parse(argv[0] || '{}'), value;
     if (request.mode === 'list') value = list();
     else if (request.mode === 'context-foreground') value = contextForeground(request.includeTitle === true);
     else if (request.mode === 'type') value = typeText(request.target, request.text);
+    else if (request.mode === 'ocr') value = ocr(request.path);
     else throw new Error('Operasi ini belum tersedia di macOS.');
     return JSON.stringify({ ok: true, value: value === undefined ? null : value });
   } catch (e) {

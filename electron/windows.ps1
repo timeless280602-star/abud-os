@@ -36,6 +36,33 @@ public static class AbudInput {
    @{handle=$_.MainWindowHandle.ToInt64().ToString();pid=$_.Id;started=$_.StartTime.ToUniversalTime().Ticks.ToString();title=$_.MainWindowTitle;app=$_.ProcessName}
   })
   @{ok=$true;value=$items} | ConvertTo-Json -Depth 6 -Compress
+ } elseif($request.mode -eq 'ocr') {
+  # On-device text recognition (Windows.Media.Ocr, Windows 10+) of a PNG that ABUD wrote itself. Nothing leaves the PC.
+  $path=[string]$request.path
+  if($path -notmatch '^[A-Za-z]:\\.{1,1000}\.png$' -or -not (Test-Path -LiteralPath $path -PathType Leaf)){throw 'Path gambar OCR tidak valid.'}
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $null=[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
+  $null=[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]
+  $null=[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
+  $asTask=@([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]
+  function AwaitOp($op,[Type]$type){$t=$asTask.MakeGenericMethod($type).Invoke($null,@($op));if(-not $t.Wait(15000)){throw 'OCR Windows melewati batas waktu.'};$t.Result}
+  $engine=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+  if($null -eq $engine){throw 'OCR Windows tidak tersedia: tambahkan bahasa yang punya OCR (misalnya English) di Settings > Time & Language > Language.'}
+  $file=AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($path)) ([Windows.Storage.StorageFile])
+  $stream=AwaitOp ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+  try {
+   $decoder=AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+   $bitmap=AwaitOp ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+   $w=[double]$bitmap.PixelWidth;$h=[double]$bitmap.PixelHeight
+   if($w -gt [Windows.Media.Ocr.OcrEngine]::MaxImageDimension -or $h -gt [Windows.Media.Ocr.OcrEngine]::MaxImageDimension){throw 'Gambar terlalu besar untuk OCR Windows.'}
+   $result=AwaitOp ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+   $lines=@(foreach($line in @($result.Lines)|Select-Object -First 400){
+    $x1=1e9;$y1=1e9;$x2=0;$y2=0
+    foreach($word in $line.Words){$r=$word.BoundingRect;$x1=[Math]::Min($x1,$r.X);$y1=[Math]::Min($y1,$r.Y);$x2=[Math]::Max($x2,$r.X+$r.Width);$y2=[Math]::Max($y2,$r.Y+$r.Height)}
+    @{text=$line.Text;box=@([Math]::Round($x1/$w,3),[Math]::Round($y1/$h,3),[Math]::Round(($x2-$x1)/$w,3),[Math]::Round(($y2-$y1)/$h,3))}
+   })
+   @{ok=$true;value=@{engine='Windows.Media.Ocr ('+$engine.RecognizerLanguage.LanguageTag+')';lines=$lines}} | ConvertTo-Json -Depth 6 -Compress
+  } finally { $stream.Dispose() }
  } elseif($request.mode -in @('network-gateway','network-public','network-dns')) {
   # Fixed read-only probes. Never return adapter identifiers, IPs or DNS answers.
   if($request.mode -eq 'network-dns') {

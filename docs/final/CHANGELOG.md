@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.8 (2026-11-29, OCR layar di perangkat)
+- Vision lanjutan (roadmap P2.1): tool baru `read_screen_text` membaca TEKS di layar dengan OCR bawaan OS, di perangkat: Windows.Media.Ocr di Windows, Vision di macOS (10.15+, jadi jalan di MacBook Air 2015 dengan macOS 12). Tidak butuh Ollama atau AI vision.
+- Masking: password, PIN, OTP/kode verifikasi, nomor kartu (cek Luhn), NIK 16 digit, nomor rekening, API key/token/JWT, email, dan nomor telepon disamarkan sebelum teks dipakai model mana pun. Agen cloud boleh memakai tool ini karena yang dikirim hanya teks yang sudah disamarkan; screenshot tidak pernah dikirim.
+- Kalau `inspect_screen` gagal karena tidak ada AI vision lokal, ABUD diarahkan memakai `read_screen_text`.
+- CI baru `ocr.yml`: OCR dijalankan di Windows, Mac Intel dan Mac Apple Silicon sungguhan pada gambar uji.
+
 ## 1.0.0-rc.7 (2026-11-29, Skills manifest v2)
 - Skills manifest v2 (roadmap P2.5): SKILL.md boleh menyebut `os`, `arch`, `version` dan `min-abud`. Pengaturan → Skill Library menampilkan kesehatan tiap skill di perangkat ini (siap / tidak didukung + alasan / diblokir Guardian); `/skill` menolak skill yang tidak cocok dengan OS, prosesor atau versi ABUD. Paket skill membawa manifest.
 - Resep bawaan melaporkan kesehatannya per OS (dukungan OS, pengaturan yang perlu dinyalakan, izin macOS). Resep yang tidak bisa jalan di OS ini (misalnya kontrol jendela di macOS) tidak lagi ditawarkan ke AI.
