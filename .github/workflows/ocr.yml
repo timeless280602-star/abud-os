@@ -51,6 +51,8 @@ jobs:
           $b = (@{mode='ocr';path='relative.png'} | ConvertTo-Json -Compress) | & $ps -NoProfile -NonInteractive -ExecutionPolicy Bypass -File electron/windows.ps1
           if ($b -notmatch 'tidak valid') { Write-Output $b; exit 1 }
           Set-Content -Path "$env:RUNNER_TEMP/ocr.json" -Value $r -Encoding utf8
+          # The bad-path call exits 1 by design; the step result comes from the checks above.
+          exit 0
       - name: Masking hides the password
         shell: bash
         run: |
