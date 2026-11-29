@@ -125,6 +125,7 @@ import {
   dialog,
   shell,
   Tray,
+  nativeImage,
   Menu,
   globalShortcut,
   session,
@@ -3733,7 +3734,9 @@ else {
       }
     });
     if (!headlessTest) {
-      tray = new Tray(join(__dirname, process.platform === "win32" ? "../dist/abud-brand.ico" : "../dist/abud-brand.png"));
+      // macOS menu bar wants a ~18 pt icon; the full-size brand PNG would fill the bar.
+      const trayIcon=process.platform==="darwin"?nativeImage.createFromPath(join(__dirname,"../dist/abud-brand.png")).resize({width:18,height:18,quality:"best"}):join(__dirname, process.platform === "win32" ? "../dist/abud-brand.ico" : "../dist/abud-brand.png");
+      tray = new Tray(trayIcon);
       tray.setToolTip("ABUD OS");
       tray.setContextMenu(
         Menu.buildFromTemplate([
