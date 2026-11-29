@@ -21,6 +21,11 @@ def _text(content: Any) -> str:
     return ""
 
 
+def _stops(value: Any) -> list[str]:
+    items = [value] if isinstance(value, str) else value if isinstance(value, list) else []
+    return [s for s in items if isinstance(s, str) and s][:4]
+
+
 def to_plain_messages(messages: list[dict[str, Any]]) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     for m in messages:
@@ -95,7 +100,7 @@ class TransformersChatBackend:
             worker = threading.Thread(target=run, daemon=True)
             worker.start()
             try:
-                async for c in self._relay(streamer, inputs, max_new, errors):
+                async for c in self._relay(streamer, inputs, max_new, errors, _stops(request.get("stop")), stop):
                     yield c
             finally:
                 # Hold the lock until generate() has really returned, even when the client went away,
@@ -103,24 +108,43 @@ class TransformersChatBackend:
                 stop.set()
                 await asyncio.shield(asyncio.to_thread(worker.join))
 
-    async def _relay(self, streamer, inputs, max_new: int, errors: list[BaseException]) -> AsyncIterator[dict[str, Any]]:
+    async def _relay(self, streamer, inputs, max_new: int, errors: list[BaseException], stops: list[str],
+                     stop: threading.Event) -> AsyncIterator[dict[str, Any]]:
         cid = None
         prompt_tokens = int(inputs["input_ids"].shape[-1])
-        produced = ""
+        produced = ""   # text sent to the client
+        pending = ""    # held back while it could still be the start of a stop sequence
+        hold = max((len(s) for s in stops), default=1) - 1
+        hit = False
         it = iter(streamer)
         while True:
             piece = await asyncio.to_thread(next, it, None)
             if piece is None:
                 break
-            if piece:
-                produced += piece
-                c = chunk(self.model, {"content": piece}, cid=cid)
+            pending += piece
+            cut = min((i for i in (pending.find(s) for s in stops) if i >= 0), default=-1)
+            if cut >= 0:
+                out, hit = pending[:cut], True
+                stop.set()
+            else:
+                out = pending[: len(pending) - hold] if hold else pending
+            pending = pending[len(out):]
+            if out:
+                produced += out
+                c = chunk(self.model, {"content": out}, cid=cid)
                 cid = c["id"]
                 yield c
-        if errors:  # before any text the router falls back; after it, the stream is reported as broken
+            if hit:
+                break
+        if pending and not hit:
+            produced += pending
+            c = chunk(self.model, {"content": pending}, cid=cid)
+            cid = c["id"]
+            yield c
+        if errors and not hit:  # before any text the router falls back; after it, the stream is reported as broken
             raise BackendError(f"transformers: {type(errors[0]).__name__}: {errors[0]}")
         out_tokens = len(self.tok(produced, add_special_tokens=False)["input_ids"]) if produced else 0
-        yield chunk(self.model, {}, finish="length" if out_tokens >= max_new else "stop", cid=cid)
+        yield chunk(self.model, {}, finish="length" if out_tokens >= max_new and not hit else "stop", cid=cid)
         yield chunk(self.model, cid=cid, usage={"prompt_tokens": prompt_tokens, "completion_tokens": out_tokens,
                                                  "total_tokens": prompt_tokens + out_tokens})
 

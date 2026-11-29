@@ -139,3 +139,12 @@ async def test_client_disconnect_stops_generation_and_holds_lock_until_it_ends(m
     await agen.aclose()  # what Starlette does when the client goes away
     assert getattr(b.lm, "done", False), "generate() returned before the lock was released"
     assert not b._lock.locked()
+
+
+async def test_stop_sequence_ends_reply_even_across_pieces(monkeypatch):
+    b = backend(monkeypatch)
+    b.lm.pieces = ("Jawab: satu", " dua ##", "#END tiga", " empat")
+    parts = [p async for p in b.stream({"messages": [{"role": "user", "content": "halo"}], "stop": ["###END"]})]
+    text = "".join(p["choices"][0]["delta"].get("content", "") for p in parts if p["choices"])
+    assert text == "Jawab: satu dua "
+    assert parts[-2]["choices"][0]["finish_reason"] == "stop"
