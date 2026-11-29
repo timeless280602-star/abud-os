@@ -64,6 +64,8 @@ try {
   assert.ok(appReq, "open_installed_app offered for an app request");
   const appResult = seen.slice(before).find((b) => b.messages.at(-1).role === "tool");
   assert.ok(appResult && /ok.{0,3}false|tidak ditemukan|akses penuh/i.test(appResult.messages.at(-1).content), "tool tried, honest failure: " + appResult?.messages.at(-1).content);
+  assert.match(appResult.messages.at(-1).content, /recovery/, "failed tool carries a recovery hint");
+  assert.match(spotify, /✗ open_installed_app/, "step report shows the failure: " + spotify);
   // Small talk never gets tools.
   const chatBefore = seen.length;
   assert.match(String(await ask("halo bud, apa kabar?")), /Baik/);

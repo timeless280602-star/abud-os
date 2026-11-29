@@ -27,6 +27,7 @@ import { fullAccessRoots, fullAccessAllows, isBlocked, RUNNABLE_EXT, ACCESS_DIAL
 import { listApps, appRoots, matchApp, appOpenCommand, type InstalledApp } from "./app-catalog";
 import { openMemoryCore, type MemoryCore } from "./memory/core-db";
 import { ProjectWorkspace } from "./project-workspace";
+import { planGuidance, withRecovery, stepReport, type StepRecord } from "./task-engine";
 import { BlackBox, blackBoxReport, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
 import { projectCommand } from "../shared/project-intent";
 import { selectCloudTools, cloudAgentWire, cloudAgentAllowed, CLOUD_AGENT_NOTE, commonApp, builtinAppTarget } from "./cloud-agent";
@@ -2446,6 +2447,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }else{
         const viaRouter=routerOn();chosen={name:viaRouter?prefs.routerModel:GROQ_MODEL};plan={mode:"cloud",maxTokens:1536};chosenName=chosen.name;
       }
+      const taskSteps:StepRecord[]=[];
+      {const pg=planGuidance(shadowReq??text);if(pg&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+pg};}
       if(shadowReq&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+"\nSHADOW RUN: pengguna meminta simulasi untuk: "+JSON.stringify(shadowReq)+". Pakai tool seperti biasa; tool baca-saja benar-benar jalan, tool lain hanya disimulasikan dan hasilnya berlabel simulated. Akhiri dengan rencana langkah demi langkah apa yang AKAN dilakukan, dan jangan mengaku sudah menjalankan apa pun."};
       for (let round = 0; round < maxRounds; round++) {
         signal.throwIfAborted();
@@ -2519,6 +2522,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
             result = { ok: false, outcome:"failed" as const, error: errorText(e) };
           }
           try{blackBox().record({chatId,tool:call.function.name,level:boxLevel,args:parseToolArgsSafe(call.function.arguments),outcome:result.ok?result.outcome:"failed",via:cloudAgent?"cloud "+chosenName:"lokal "+chosenName,...(boxApproved!==undefined?{approved:boxApproved}:{}),...(boxShadow?{shadow:true}:{})});}catch{/* the Black Box must never break a turn */}
+          result=withRecovery(call.function.name,result);
+          taskSteps.push({tool:call.function.name,ok:result.ok,outcome:result.outcome,...("error" in result&&result.error?{error:String(result.error)}:{}),...(boxShadow?{simulated:true}:{})});
           guard.finish(result.ok,result.outcome!=="unverified");
           emit({type:"taskStep",chatId,count:guard.count,max:guard.max,label,status:result.outcome});
           messages.push({
@@ -2539,6 +2544,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if (!assistant.content)
         assistant.content =
           guard.succeeded||guard.unverified?(toolResultSummary(messages,conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1))))||`Tindakan selesai (${guard.succeeded+guard.unverified}). Periksa Aktivitas untuk hasilnya.`):`Maaf, gue belum berhasil mengerjakan itu, dan belum ada tindakan yang dijalankan${guard.failed?` (${guard.failed} tindakan gagal atau ditolak)`:""}. Coba ulangi dengan kalimat lain, atau sebutkan langsung tindakannya.`;
+      {const report=stepReport(taskSteps);if(report){assistant.content+=report;emit({type:"delta",chatId,text:report});}}
       if(shadowReq){const head="Shadow Run: tidak ada tindakan yang dijalankan, ini simulasinya.\n\n";assistant.content=head+assistant.content;emit({type:"delta",chatId,text:""});}
       selfCorrect(chatId,text,assistant,guard.succeeded,messages.filter(m=>m.role==="tool").map(m=>m.content).join("\n").slice(0,200_000));
       store.log("Percakapan", "success", `${chosenName} · ${complexity(text)} · ${Date.now()-turnStart} ms · recall ${recall?.mode??"off"}/${recall?.items.length??0} · tool ${guard.succeeded} hasil / ${guard.unverified} belum terverifikasi / ${guard.failed} gagal`);
