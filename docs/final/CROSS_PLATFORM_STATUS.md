@@ -12,7 +12,7 @@ Per 2026-11-28, build CI dari commit 86bb18c. SHA256 artifact diverifikasi terha
 
 Perbaikan macOS di kode: entitlements (`build/entitlements.mac.plist`) dengan `device.audio-input`, hardened runtime, string izin dwibahasa, voice `say` memilih `id_ID`, nama artifact sesuai direktif (`scripts/rename-installers.mjs`).
 
-## Fitur RC6–RC12 per platform (per 2026-11-29)
+## Fitur RC6–RC19 per platform (per 2026-11-29)
 
 "Teruji otomatis" = unit test dan smoke Electron di Linux/X11 dengan model tiruan, kecuali disebut lain. "Belum di perangkat nyata" berarti belum dijalankan bara di PC Windows atau MacBook Air 2015.
 
@@ -26,3 +26,9 @@ Perbaikan macOS di kode: entitlements (`build/entitlements.mac.plist`) dengan `d
 | Mode mini (RC11) | Di atas tray | Di bawah ikon menu bar | Sama | `test:mini` (X11); posisi tray nyata belum dicek |
 | Avatar mengikuti kejadian (RC12) | Ya | Ya (tier grafis menyesuaikan) | Ya | `core3d.test.ts`, `test:cloud-agent` |
 | Uji ketahanan (soak) | — | — | — | `test:soak` di Linux/X11 saja |
+| Command Replay (RC14) | Ya | Ya | Ya | `command-replay.test.ts`, `test:cloud-agent` |
+| SENTINEL pantau situs/server (RC15) | Ya | Ya | Ya | `sentinel.test.ts`, `test:sentinel` (server lokal); notifikasi OS belum dicek di perangkat |
+| PULSE angka langsung (RC16) | Ya | Ya (poll 2 dtk hanya saat Mission Control terbuka) | Ya | `pulse.test.ts`, `test:cloud-agent` |
+| FORGE buat skill (RC17) | Ya, dan bisa dipakai dengan Ollama | Bisa dibuat; **memakai** skill butuh AI lokal (tidak ada Ollama di Mac 2015) | Ya dengan Ollama | `forge.test.ts`, `test:cloud-agent` |
+| Mode Hantu (RC18) | Ya, chat jalan dengan Ollama | Aktif, tetapi chat AI tidak bisa menjawab tanpa Ollama; perintah lokal jalan | Ya dengan Ollama | `ghost.test.ts`, `test:cloud-agent` |
+| Mode situasi rapat/fokus/game (RC19) | Ya | Ya | Ya | `context-mode.test.ts`, `test:cloud-agent` |

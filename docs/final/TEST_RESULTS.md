@@ -70,3 +70,8 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - `tests/context-mode.test.ts`: 6 tests (commands incl. no clash with "mode mini"/"mode hantu", apply and restore, a hand-changed setting is kept, switching modes starts from the original values, stored state validation refuses unrelated keys such as guardianLevel).
 - `npm run test:cloud-agent`: "mode rapat" then "gue mau main game dulu" changed the settings with a header chip, "mode normal" restored everything except `muted`, which was changed by hand, and the chip went away.
 - Not checked end to end: OS notifications being held (the check is one function, `osNotifyAllowed`, used by the monitor and task notifications).
+
+## RC20 Free phrasing (P1.2 first step, 2026-11-29, Linux)
+- `tests/free-phrasing.test.ts`: 47 phrasings across Command Replay, SENTINEL, Ghost Mode, Context Switch, FORGE and mini mode, 13 of them ordinary chat that must not trigger a command; plus normalizer tests (slang, politeness, names with hyphens kept, run values kept as typed). Before this change 22 of the 39 phrasings first probed missed.
+- `npm run test:cloud-agent`: "lagi rapat nih" and "rapatnya udah selesai" work through the real chat path.
+- Known gap: "jalankan lagi belanja" (without the word "perintah") is not recognised on purpose, so "jalankan lagi spotify" is never mistaken for a saved command.

@@ -5,6 +5,7 @@
  * the AI, and SENTINEL only checks sites on the local network. Local AI (Ollama on this PC or the LAN)
  * keeps working. It cannot stop other programs (for example Ollama downloading a model itself).
  */
+import { normalizeCommand } from '../shared/colloquial';
 export const GHOST_ERROR = 'Mode Hantu aktif: ABUD tidak terhubung ke internet. Matikan dengan "matikan mode hantu".';
 
 /** Loopback, private ranges (RFC 1918, link-local, CGNAT is NOT included), ULA/link-local IPv6 and .local names. */
@@ -52,7 +53,9 @@ export function installGhostFetch(isOn: () => boolean, g: { fetch: typeof fetch 
 
 /** "mode hantu", "aktifkan mode hantu", "matikan mode hantu", "status mode hantu", "ghost mode on/off". */
 export function ghostCommand(raw: string): 'on' | 'off' | 'status' | undefined {
-  const t = String(raw ?? '').trim().toLowerCase().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/, '').replace(/[.!?]+$/, '').trim();
+  const t = normalizeCommand(raw).toLowerCase();
+  if (/^(?:putuskan|matikan)\s+(?:koneksi\s+)?internet(?:\s+(?:abud|kamu))?$|^(?:abud\s+|kamu\s+)?jangan\s+(?:pakai|memakai|akses|konek(?:\s+ke)?)\s+internet$|^(?:offline|tanpa\s+internet)(?:\s+saja)?$/.test(t)) return 'on';
+  if (/^(?:nyalakan|sambungkan|boleh\s+pakai)\s+(?:lagi\s+)?internet(?:\s+lagi)?$/.test(t)) return 'off';
   const name = '(?:mode\\s+hantu|ghost\\s*mode|mode\\s+ghost|mode\\s+offline|mode\\s+tanpa\\s+internet)';
   if (new RegExp(`^(?:status|cek)\\s+${name}$`).test(t)) return 'status';
   if (new RegExp(`^(?:matikan|nonaktifkan|keluar(?:\\s+dari)?|stop|off)\\s+${name}$|^${name}\\s+(?:off|mati)$`).test(t)) return 'off';
