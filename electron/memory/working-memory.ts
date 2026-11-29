@@ -226,6 +226,8 @@ export function extractUserFacts(text: string): Fact[] {
     if (NEGATION.test(t.slice(Math.max(0, m.index - 12), m.index + 2))) continue;
     const value = m[1].replace(/\s+(?:ya|yah|ok|oke|dong|deh|nih|sih)$/i, '').trim();
     if (value.length < 2) continue;
+    // "nama saya bukan Dewi": the negation sits inside the captured value.
+    if (new RegExp('^' + NEGATION.source, 'i').test(value)) continue;
     if (field === 'Fakta' && facts.length) continue; // already captured as a typed fact
     facts.push({ field, value: field === 'Nama' || field === 'Panggilan' ? titleCase(value) : value });
   }
