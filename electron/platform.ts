@@ -6,7 +6,7 @@ import type { MacPermission } from './mac-permissions';
 
 export type Capability =
   | 'activeWindow' | 'typing' | 'windowControl' | 'screenCapture' | 'visionAnalysis' | 'appIntegration'
-  | 'networkDiagnostics' | 'meetingSystemAudio' | 'alarmSound' | 'localTts' | 'gpuTelemetry';
+  | 'networkDiagnostics' | 'meetingSystemAudio' | 'alarmSound' | 'localTts' | 'gpuTelemetry' | 'screenOcr';
 export type Support = { available: boolean; adapter: string; permission?: MacPermission; note: string };
 type Table = Record<Capability, Support>;
 
@@ -24,6 +24,7 @@ const windows: Table = {
   alarmSound: { available: true, adapter: 'PowerShell SoundPlayer', note: '' },
   localTts: { available: true, adapter: 'local-tts.ps1 (SAPI)', note: '' },
   gpuTelemetry: { available: true, adapter: 'nvidia-smi', note: 'Hanya GPU NVIDIA.' },
+  screenOcr: { available: true, adapter: 'windows.ps1 ocr (Windows.Media.Ocr)', note: 'Butuh bahasa Windows yang punya OCR (English biasanya sudah ada).' },
 };
 
 const mac: Table = {
@@ -38,6 +39,7 @@ const mac: Table = {
   alarmSound: { available: true, adapter: '/usr/bin/afplay', note: '' },
   localTts: { available: true, adapter: 'say', note: '' },
   gpuTelemetry: no('Telemetri GPU belum tersedia di macOS.'),
+  screenOcr: { available: true, adapter: 'macos.js ocr (Vision)', permission: 'screen', note: 'Butuh Screen Recording. Vision OCR ada sejak macOS 10.15.' },
 };
 
 const other: Table = Object.fromEntries(Object.keys(windows).map((k) => [k, no('Belum didukung di OS ini.')])) as Table;

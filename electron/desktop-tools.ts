@@ -158,7 +158,7 @@ export async function windowsCommand(
 }
 
 /** Modes the macOS helper implements; anything else stays Windows-only and is refused before spawning. */
-export const MAC_HELPER_MODES = new Set(["list", "context-foreground", "type"]);
+export const MAC_HELPER_MODES = new Set(["list", "context-foreground", "type", "ocr"]);
 /**
  * macOS counterpart of windowsCommand: runs the bundled JXA helper with /usr/bin/osascript.
  * osascript cannot read inside app.asar, so the helper is copied to a private temp folder first.

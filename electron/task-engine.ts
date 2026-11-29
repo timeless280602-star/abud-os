@@ -31,6 +31,7 @@ export function recoveryHint(tool: string, error: string): string | undefined {
   if (/akses penuh/.test(e)) return 'Butuh akses penuh. Jangan cari jalan lain; beri tahu pemilik untuk mengetik "izinkan akses penuh" bila mau.';
   if (tool === 'open_installed_app' && /tidak ditemukan/.test(e)) return 'Aplikasi tidak terinstal. Alternatif: buka versi web-nya dengan open_url (misalnya https://open.spotify.com untuk Spotify) atau cari dengan search_web, lalu laporkan bahwa aplikasinya tidak ada.';
   if (tool === 'open_file' && /tidak ditemukan/.test(e)) return 'File tidak ketemu. Coba sekali lagi dengan kata kunci yang lebih pendek (satu atau dua kata khas dari nama file); kalau tetap tidak ada, tanyakan nama filenya.';
+  if (tool === 'inspect_screen' && /model vision|vision ollama|ollama/.test(e)) return 'AI vision lokal belum ada. Untuk membaca tulisan di layar pakai read_screen_text (OCR di perangkat, teks sensitif disamarkan); jelaskan bahwa gambar/warna tidak bisa dinilai tanpa AI vision.';
   if (/chrome tidak ditemukan|chrome gagal/.test(e) && tool !== 'open_url') return 'Chrome tidak tersedia. Pakai open_url untuk membuka alamat yang sama di browser bawaan.';
   if (/hanya tersedia di windows/.test(e)) return 'Tidak tersedia di sistem ini. Cari tool lain yang setara (misalnya open_installed_app atau open_url); kalau tidak ada, jelaskan keterbatasannya.';
   if (/tidak diizinkan|izin|permission/.test(e)) return 'Izin untuk tool ini mati di Pengaturan. Jangan cari jalan lain; sebutkan pengaturan yang perlu dinyalakan.';

@@ -146,3 +146,14 @@ describe('GroqHybrid.agentStep', () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe('screen text for the cloud agent (P2.1)', () => {
+  it('offers on-device OCR, never the screenshot vision tool', () => {
+    const n = names('bud tolong baca error di layar gue dong');
+    expect(n).toContain('read_screen_text');
+    expect(n).not.toContain('inspect_screen');
+  });
+  it('small talk about the weather does not get screen tools', () => {
+    expect(names('halo bud apa kabar')).not.toContain('read_screen_text');
+  });
+});

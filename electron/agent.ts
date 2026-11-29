@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 // Per-turn guard: never automatically replay a side effect with identical arguments.
-const readOnly = new Set(['current_time','system_info','list_reminders','recall_history','search_notes','read_note','document_read','analyze_dataset','analyze_numbers','web_research','current_weather','skill_list','skill_catalog','window_list','window_find','window_inspect','capture_screenshot','inspect_screen','calendar_upcoming']);
+const readOnly = new Set(['current_time','system_info','list_reminders','recall_history','search_notes','read_note','document_read','analyze_dataset','analyze_numbers','web_research','current_weather','skill_list','skill_catalog','window_list','window_find','window_inspect','capture_screenshot','inspect_screen','read_screen_text','calendar_upcoming']);
 function canonical(v:unknown):string {
  if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';
  if(v!==null&&typeof v==='object')return '{'+Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>JSON.stringify(k)+':'+canonical(x)).join(',')+'}';

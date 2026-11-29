@@ -35,4 +35,7 @@ describe('task engine', () => {
     expect(r).toMatch(/◇ create_note/);
     expect(stepReport([{ tool: 'x', ok: false, outcome: 'failed', error: 'gagal' }])).toMatch(/✗ x: gagal/);
   });
+  it('points a failed vision request to on-device OCR', () => {
+    expect(recoveryHint('inspect_screen', 'Atur model vision Ollama lokal dahulu')).toMatch(/read_screen_text/);
+  });
 });

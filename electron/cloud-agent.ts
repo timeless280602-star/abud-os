@@ -26,6 +26,8 @@ const hints: [RegExp, string[]][] = [
   [/\b(?:ketik\w*|type|tulis\w*\s+di|isi\w*\s+kolom)\b/i, ['type_text', 'window_find', 'window_focus']],
   [/\b(?:jendela|window|klik|click|tombol|button|fokus\w*|focus)\b/i, ['window_find', 'window_list', 'window_inspect', 'window_focus', 'window_click']],
   [/\b(?:screenshot|tangkap\w*\s+layar|capture)\b/i, ['capture_screenshot']],
+  // Screen TEXT is read on the device (OS OCR) and masked before it reaches the cloud model.
+  [/\b(?:layar|screen|baca\w*\s+(?:error|pesan|tulisan|teks)|error\s+(?:di|yang)|tulisan\s+di|teks\s+di|lagi\s+(?:buka|liat|lihat))\b/i, ['read_screen_text']],
   [/\b(?:ram|cpu|memori\s+(?:pc|laptop)|baterai|battery|disk|storage|sistem|system|spesifikasi|spec)\b/i, ['system_info']],
   [/\b(?:csv|dataset|data|statistik|rata-rata|mean|median|grafik|tabel)\b/i, ['analyze_dataset', 'analyze_numbers']],
   [/\b(?:hitung\w*|kalkulator|calculator)\b/i, ['open_app', 'analyze_numbers']],
