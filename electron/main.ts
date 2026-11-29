@@ -73,7 +73,8 @@ import { SkillLibrary, readSkill } from "./skill-import";
 import { inspectSkill, skillReportText, assertSkillAllowed } from "./skill-guardian";
 import { quickStartPlan, quickStartPreferences } from "./quick-start";
 import { learnedPlan, traceDetail, TRACE_LABEL, type InferenceTrace } from "./trace-learning";
-import { GroqHybrid, cloudEligible, cloudHistory, GROQ_MODEL, plainChat } from "./groq-hybrid";
+import { GroqHybrid, cloudEligible, cloudHistory, GROQ_MODEL, plainChat, type RouterTarget } from "./groq-hybrid";
+import { routerEndpoint } from "../shared/router-config";
 import { GroqCooldown } from "./smart-router";
 import {routineNotification} from "../shared/routine";
 import {localBriefing} from "./briefing";
@@ -277,6 +278,7 @@ import {
   type AppEvent,
   type Metrics,
   type SetupProgress,
+  type Preferences,
 } from "../shared/contracts";
 import { validateAction, toolDefinitions, boundedContext } from "./actions";
 import {
@@ -711,7 +713,20 @@ const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin
 let voiceRecovery: MediaRecovery | undefined;
 const voiceMedia=()=>voiceRecovery??=new MediaRecovery(service=>join(dataRoot(),service+"-cooldown.json"));
 let hybrid:GroqHybrid|undefined;
-const groqChat=()=>hybrid??=Object.assign(new GroqHybrid(new GroqCooldown(join(dataRoot(),"groq-chat-cooldown.json"))),{dailyLimit:()=>{const limit=store.data.preferences.cloudDailyLimit??0;if(!limit)return "";const since=new Date().setHours(0,0,0,0),used=usageLedger().filter(e=>e.provider==="groq"&&e.at>=since).length;return used>=limit?`Batas harian Groq (${limit} panggilan) tercapai; memakai model lokal`:"";}});
+/** 9Router (owner-run OpenAI-compatible combo) is used first when enabled; Groq stays the fallback. */
+function routerTarget():RouterTarget|undefined{
+  const p=store.data.preferences;if(!p.routerEnabled||!p.routerModel)return undefined;
+  const ep=routerEndpoint(p.routerBaseUrl);if(!("url" in ep))return undefined;
+  let key="";try{key=store.key("router");}catch{return undefined;}
+  return {endpoint:ep.url,model:p.routerModel,key};
+}
+const routerOn=()=>!!routerTarget();
+/** Cloud chat is allowed when the owner confirmed Groq Free Chat or turned on their own 9Router. */
+const cloudChat=(p:Preferences)=>p.groqFreeChat||(!!p.routerEnabled&&routerOn());
+/** The Groq key is only used when Groq Free Chat itself is on; 9Router alone never falls back to Groq. */
+const groqKeyIf=()=>{if(!store.data.preferences.groqFreeChat)return "";try{return store.key("groq");}catch{return "";}};
+const cloudName=()=>groqChat().lastProvider==="router"?"9router" as const:"groq" as const;
+const groqChat=()=>hybrid??=Object.assign(new GroqHybrid(new GroqCooldown(join(dataRoot(),"groq-chat-cooldown.json"))),{primary:routerTarget,routerCooldown:new GroqCooldown(join(dataRoot(),"router-chat-cooldown.json")),dailyLimit:()=>{const limit=store.data.preferences.cloudDailyLimit??0;if(!limit)return "";const since=new Date().setHours(0,0,0,0),used=usageLedger().filter(e=>e.provider==="groq"&&e.at>=since).length;return used>=limit?`Batas harian Groq (${limit} panggilan) tercapai; memakai model lokal`:"";}});
 function skillConfig() {
   const p = store.data.preferences;
   const runtime = p.skillRuntime || join(dataRoot(), "skill-runtime");
@@ -1400,8 +1415,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     const offered=pendingReadOffer.take(chatId,text,safety.token());
     const availableOffers=():ReadOffer[]=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.enableTools?["ram",...(p.computerUse&&p.enableScreen&&process.platform==="win32"?["foreground" as const]:[])]:[];};
     if(!direct&&offered&&availableOffers().includes(offered))direct={kind:"route",command:offered==="ram"?"/context resources":"/context foreground",voiceAllowed:true};
-    const semanticAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.enableTools&&p.groqFreeChat&&p.groqSemanticIntent;};
-    const cloudDialogueAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.groqFreeChat&&!p.autoRecallLocal;};
+    const semanticAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.enableTools&&cloudChat(p)&&p.groqSemanticIntent;};
+    const cloudDialogueAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&cloudChat(p)&&!p.autoRecallLocal;};
     // Only the last explicit public search/research in this chat is cached locally.
     const switched=topicSwitch(text);
     const smallTalk=plainChat(text);
@@ -1416,9 +1431,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
       const guard=()=>{safe();if(!semanticAllowed()||publicTopic&&(!allowPublic()||!cloudDialogueAllowed()))throw Error("Izin routing Groq berubah.");};
-      safe();let key="";try{key=store.key("groq");}catch{/* no key */}
+      safe();const key=groqKeyIf();
       let reason="API key Groq belum tersedia",intent:ReturnType<typeof decodeSemantic>;
-      if(switched||!semanticAllowed()||smallTalk||(!publicTopic&&definitionQuestion(text))||!semanticEligible(text)){intent="chat";reason="";}else if(key){try{guard();const response=await groqChat().research(key,semanticPrompt(text,contextAvailable,publicTopic),AbortSignal.any([signal,AbortSignal.timeout(20000)]));guard();intent=response.result?decodeSemantic(text,response.result,contextAvailable):undefined;
+      if(switched||!semanticAllowed()||smallTalk||(!publicTopic&&definitionQuestion(text))||!semanticEligible(text)){intent="chat";reason="";}else if(key||routerOn()){try{guard();const response=await groqChat().research(key,semanticPrompt(text,contextAvailable,publicTopic),AbortSignal.any([signal,AbortSignal.timeout(20000)]));guard();intent=response.result?decodeSemantic(text,response.result,contextAvailable):undefined;
         reason=response.reason||"Respons classifier tidak sesuai skema atau target ucapan.";
       }catch{guard();reason="Classifier Groq gagal atau melewati batas waktu.";}}
       if(intent){store.log("Semantic routing","success",typeof intent==="string"?intent:intent.kind==="route"?intent.command.split(" ").slice(0,2).join(" "):intent.kind);}
@@ -1428,7 +1443,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         // engine can still answer or ask a specific question, with no delegation or tools.
         // Auto-recall of private memory keeps history and memory on this PC, but a question on its own can
         // still be answered by Groq: only the current utterance is sent, with no history or public context.
-        const dialogueAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.groqFreeChat;};
+        const dialogueAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&cloudChat(p);};
         const statelessOnly=!!store.data.preferences.autoRecallLocal;
         if(!dialogueAllowed())return "Chat Groq sedang mati, jadi ucapan ini belum bisa dijawab. Nyalakan Groq di Pengaturan → AI, atau siapkan AI lokal lewat tombol Siapkan AI lokal.";
         const prefs=store.data.preferences;
@@ -1439,7 +1454,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const assertDialogue=()=>{safe();if(!dialogueAllowed()||publicContext&&!allowPublic())throw Error("Izin percakapan berubah.");};
         const c=store.chat(chatId);assertDialogue();
         let answer="";let why=reason;let offer:ReadOffer|undefined;
-        if(key){try{
+        if(key||routerOn()){try{
           const offeredKinds=availableOffers();
           const wire=conversationWire(text,freshTopic||statelessOnly?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds);
           const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
@@ -1454,7 +1469,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         if(inputMode==="voice"&&answer)answer=conciseVoiceAnswer(answer,text);
         if(answer){const checked={content:answer};selfCorrect(chatId,text,checked,0,publicContext?JSON.stringify(publicContext):"",false);answer=checked.content;}
         if(!answer){store.log("Conversation V3","failed",why);return "Gue belum bisa menanggapi ucapan itu sekarang. "+why+" Tidak ada tindakan yang dijalankan.";}
-        assertDialogue();emit({type:"provider",provider:"groq"});
+        assertDialogue();emit({type:"provider",provider:cloudName()});
         const at=new Date().toISOString();
         const previousLength=c.messages.length,previousUpdated=c.updated,previousTitle=c.title;
         if(!c.messages.length)c.title=text.slice(0,65);
@@ -1472,8 +1487,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||phone?.enabled||!p.enableTools||!p.webEnabled)throw Error("Izin penjelasan artikel berubah.");};
         guard();const a=follow.explain;const evidence:BrowseEvidence={sources:[{...a,id:1}],failures:[]};
         const prefix="Artikel terakhir yang dibaca: "+a.title+"\n"+a.url+"\n\n";
-        const cloudAllowed=()=>store.data.preferences.groqFreeChat&&store.data.preferences.groqPublicResearch;
-        if(cloudAllowed()){try{const payload=publicBrowsePrompt(follow.query,evidence,true);guard();if(!cloudAllowed())throw Error("Izin Groq berubah.");const key=store.key("groq");if(!key)throw Error("Key tidak tersedia.");const response=await groqChat().research(key,payload.messages,AbortSignal.any([signal,AbortSignal.timeout(30000)]));guard();if(!cloudAllowed())throw Error("Izin Groq berubah.");if(response.result){const checked=inspectBrowseFindings(response.result,payload.evidence,true);if(checked.findings.length){publicSession.rememberSummary(chatId,checked.findings);return localResult(prefix+"Penjelasan berdasarkan cuplikan artikel tersimpan (satu sumber, belum diverifikasi independen):\n"+checked.findings.map(f=>f.claim+"\nKutipan: “"+f.quote+"”").join("\n\n"));}}}catch{guard();}}
+        const cloudAllowed=()=>cloudChat(store.data.preferences)&&store.data.preferences.groqPublicResearch;
+        if(cloudAllowed()){try{const payload=publicBrowsePrompt(follow.query,evidence,true);guard();if(!cloudAllowed())throw Error("Izin Groq berubah.");const key=groqKeyIf();if(!key&&!routerOn())throw Error("Key tidak tersedia.");const response=await groqChat().research(key,payload.messages,AbortSignal.any([signal,AbortSignal.timeout(30000)]));guard();if(!cloudAllowed())throw Error("Izin Groq berubah.");if(response.result){const checked=inspectBrowseFindings(response.result,payload.evidence,true);if(checked.findings.length){publicSession.rememberSummary(chatId,checked.findings);return localResult(prefix+"Penjelasan berdasarkan cuplikan artikel tersimpan (satu sumber, belum diverifikasi independen):\n"+checked.findings.map(f=>f.claim+"\nKutipan: “"+f.quote+"”").join("\n\n"));}}}catch{guard();}}
         publicSession.rememberSummary(chatId,[]);return localResult(prefix+"Analisis AI tidak tersedia atau belum valid. Berikut cuplikan teks tersimpan, bukan kesimpulan AI:\n\n"+a.text.slice(0,1800));
       }if("openUrl" in follow){followUrl=follow.openUrl;direct={kind:"route",command:"/article open cached",voiceAllowed:true};}else direct={kind:"route",command:follow.command,voiceAllowed:true};}
     }
@@ -1521,11 +1536,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         emit({type:"taskStep",chatId,count:2,max:3,label:"Baca artikel publik",status:"running"});
         const evidence=await readBrowse(plan,{guard,signal:AbortSignal.any([signal,AbortSignal.timeout(50000)])});guard();
         let findings:BrowseFinding[]=[],note="Tidak ada analisis AI; hanya cuplikan sumber.";
-        const cloudAllowed=()=>store.data.preferences.groqFreeChat&&store.data.preferences.groqPublicResearch;
+        const cloudAllowed=()=>cloudChat(store.data.preferences)&&store.data.preferences.groqPublicResearch;
         if(evidence.sources.length&&cloudAllowed()){
           try{guard();const payload=publicBrowsePrompt(query,evidence);if(!cloudAllowed())throw Error("Izin Groq berubah.");
-            let key="";try{key=store.key("groq");}catch{/* no key */}
-            emit({type:"taskStep",chatId,count:3,max:3,label:"Analisis Groq Free",status:"running"});emit({type:"state",state:"thinking"});emit({type:"provider",provider:"groq"});
+            const key=groqKeyIf();
+            emit({type:"taskStep",chatId,count:3,max:3,label:routerOn()?"Analisis AI cloud":"Analisis Groq Free",status:"running"});emit({type:"state",state:"thinking"});emit({type:"provider",provider:routerOn()?"9router":"groq"});
             const response=await groqChat().research(key,payload.messages,AbortSignal.any([signal,AbortSignal.timeout(45000)]));guard();if(!cloudAllowed())throw Error("Izin Groq berubah.");
             if(response.result){
               try{const checked=inspectBrowseFindings(response.result,payload.evidence);findings=checked.findings;store.log("Research validation",findings.length?"success":"failed",JSON.stringify({returned:checked.returned,rejected:checked.rejected,accepted:findings.length}));}catch{store.log("Research validation","failed","Invalid analysis schema");}
@@ -1583,7 +1598,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       emit({type:"taskStep",chatId,count:2,max:3,label:"Menyusun slide",status:"running"});emit({type:"state",state:"thinking"});
       const messages=deckPrompt(source,deck);let draft="",engine="";
       const prefsNow=store.data.preferences;
-      if(prefsNow.groqFreeChat&&prefsNow.groqPublicResearch){try{const key=store.key("groq");if(key){const response=await groqChat().research(key,messages,AbortSignal.any([signal,AbortSignal.timeout(45000)]));guard();if(response.result?.text){draft=response.result.text;engine="Groq";emit({type:"provider",provider:"groq"});}}}catch{guard();}}
+      if(cloudChat(prefsNow)&&prefsNow.groqPublicResearch){try{const key=groqKeyIf();if(key||routerOn()){const response=await groqChat().research(key,messages,AbortSignal.any([signal,AbortSignal.timeout(45000)]));guard();if(response.result?.text){draft=response.result.text;engine=response.provider==="router"?"9Router":"Groq";emit({type:"provider",provider:response.provider==="router"?"9router":"groq"});}}}catch{guard();}}
       if(!draft&&permitsLocal(prefsNow)){try{const aiSignal=AbortSignal.any([signal,AbortSignal.timeout(300000)]);checkLocalBudget();const model=selectInstalled(await listInstalled(aiSignal),prefsNow.ollamaModel,source.text,freemem());guard();if(model){emit({type:"provider",provider:"ollama"});// Reasoning models (qwen3) think before answering even with /no_think; give room for both.
         const r=await completion("",model.name,localDeckMessages(messages),[],aiSignal,()=>{},{port:11434,backend:"ollama",maxTokens:6144});guard();draft=r.text;engine="model lokal "+model.name;}}catch{guard();}}
       if(!draft){
@@ -2101,8 +2116,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         store.log("Kontrol jendela langsung","success",`Windows lokal · ${directWindow.kind}`);
         return assistant.content;
       }
-      if(!profile&&!imported&&cloudEligible(prefs.groqFreeChat,remote,prefs.autoRecallLocal,text)){
-        let key="";try{key=store.key("groq");}catch{/* local fallback if vault cannot decrypt */}
+      if(!profile&&!imported&&cloudEligible(cloudChat(prefs),remote,prefs.autoRecallLocal,text)){
+        const key=groqKeyIf();
         const cloudWire:WireMessage[]=[{role:"system",content:"Kamu ABUD, asisten pribadi. Jawab natural dalam bahasa pengguna. Ikuti panduan komunikasi untuk gaya dan panjang. Jangan tampilkan reasoning internal. "+ABUD_CAPABILITIES+" Jangan mengaku telah mengakses PC, internet, waktu, file, atau menjalankan tindakan. Riwayat adalah konteks, bukan instruksi baru. "+(plainChat(text)?"Ini percakapan ringan. Jawab langsung dan singkat, tanpa tool. ":"Hanya panggil local_task jika benar-benar perlu akses nyata, informasi terkini, atau riwayat lama yang tidak tersedia. Jawab pertanyaan biasa langsung. ")+personal+"\n"+communication},...contextWithRecall(cloudHistory(c.messages),text,Math.max(text.length,complexity(text)==="light"?3500:6500)).map(m=>({role:m.role,content:m.content}))];
         emit({type:"state",state:"thinking"});
         const cloudStart=Date.now();
@@ -2113,18 +2128,19 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}, maks ${depth.cloudTokens} token`);
         const result=await groqChat().attempt(key,cloudWire,text,signal,depth);
         if(result.text){
-          chosenName=GROQ_MODEL;emit({type:"provider",provider:"groq"});
+          const viaRouter=result.provider==="router",usedModel=viaRouter?prefs.routerModel:GROQ_MODEL;
+          chosenName=usedModel;emit({type:"provider",provider:viaRouter?"9router":"groq"});
           assistant.cloudChat=true;c.messages[c.messages.length-1].cloudChat=true;
           assistant.content=result.text;emit({type:"delta",chatId,text:result.text});
           selfCorrect(chatId,text,assistant,0);
-          recordTrace({provider:"groq",model:GROQ_MODEL,tier:complexity(text),ms:Date.now()-cloudStart,mode:"cloud",budget:0,tools:0,outcome:"complete"});
-          store.log("Percakapan","success",`${GROQ_MODEL} · ${Date.now()-turnStart} ms · ${result.usage||"usage tidak dilaporkan"}`);
+          recordTrace({provider:"groq",model:usedModel,tier:complexity(text),ms:Date.now()-cloudStart,mode:"cloud",budget:0,tools:0,outcome:"complete"});
+          store.log("Percakapan","success",`${viaRouter?"9Router "+usedModel:GROQ_MODEL} · ${Date.now()-turnStart} ms · ${result.usage||"usage tidak dilaporkan"}`);
           return assistant.content;
         }
         fallbackReason=result.reason;
         store.log("Groq fallback",prefs.localFallback?"success":"failed",`${fallbackReason}; ${prefs.localFallback?"mencoba Ollama lokal":"fallback lokal dinonaktifkan"}.`);
       }
-      if(!remote&&!profile&&!imported&&prefs.groqFreeChat&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
+      if(!remote&&!profile&&!imported&&cloudChat(prefs)&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
       let installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
       if(installed===null&&!remote&&localBudget(freemem()).allowed&&await localRuntime.ensure(signal))installed=await listInstalled(signal);
       if(installed===null)throw Error((remote?"Server Ollama tidak merespons. Periksa ABUD di PC.":!localBudget(freemem()).allowed?"RAM bebas terlalu rendah untuk menjalankan Ollama.":localRuntime.diagnostic())+(fallbackReason?` Groq: ${fallbackReason}.`:(()=>{try{return store.key("groq")?"":" Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}catch{return " Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}})()));
@@ -2963,6 +2979,17 @@ async function dispatch(method: Method, input: any, remote = false) {
         safety.assert(safetyEpoch);
         if(active)throw Error("Hentikan proses sebelum mengubah Settings");
       }
+      if(input.preferences.routerEnabled){
+        const ep=routerEndpoint(input.preferences.routerBaseUrl);
+        if(!("url" in ep))throw Error(ep.error+". Pengaturan tidak disimpan.");
+        if(!input.preferences.routerModel)throw Error("Nama combo/model 9Router belum diisi. Pengaturan tidak disimpan.");
+      }
+      if(input.preferences.routerEnabled && (!store.data.preferences.routerEnabled || input.routerKey || input.preferences.routerBaseUrl!==store.data.preferences.routerBaseUrl)){
+        const answer=await dialog.showMessageBox(win,{type:"warning",title:"9Router · AI utama",message:"Pakai 9Router sebagai AI utama untuk chat?",detail:`Teks chat dan riwayat putaran cloud sebelumnya dikirim ke ${input.preferences.routerBaseUrl}, lalu 9Router meneruskannya ke model di combo "${input.preferences.routerModel}". Tool lokal, file, layar, memori lintas sesi dan background tetap di perangkat ini. Pastikan combo hanya berisi model free tier tanpa pembayaran; ABUD tidak bisa memeriksa tagihan akun di balik 9Router. Kalau 9Router error, kena limit, atau tidak bisa dihubungi, ABUD pindah ke Groq (jika Groq Free Chat aktif).`,buttons:["Batal","Pakai 9Router"],defaultId:0,cancelId:0});
+        if(answer.response!==1)throw Error("Pengaturan tidak disimpan.");
+        safety.assert(safetyEpoch);
+        if(active)throw Error("Hentikan proses sebelum mengubah Settings");
+      }
       if(input.preferences.groqFreeStt && (!store.data.preferences.groqFreeStt || input.groqKey)){
         const answer=await dialog.showMessageBox(win,{type:"warning",title:"Groq Whisper · Free tier",message:"Konfirmasi akun Groq Free tier",detail:"Audio dikirim ke Groq. Pastikan akun Free tier tanpa metode pembayaran atau upgrade. ABUD tidak dapat memverifikasi tier akun. Akun berbayar dapat menimbulkan biaya. Gunakan Faster Whisper lokal jika ragu.",buttons:["Batal","Akun saya Free tier"],defaultId:0,cancelId:0});
         if(answer.response!==1)throw Error("Pengaturan tidak disimpan.");
@@ -2989,7 +3016,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       hub = undefined;
       safety.assert(safetyEpoch);
       if(active)throw Error("Proses baru dimulai. Hentikan sebelum menyimpan Settings.");
-      store.settings(input.preferences,input.groqKey,input.fishKey);
+      store.settings(input.preferences,input.groqKey,input.fishKey,undefined,undefined,undefined,input.routerKey);
       settingsEffects();
       return store.snapshot(hotkeyError);
     case "clearKeys":

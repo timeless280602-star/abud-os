@@ -4,7 +4,7 @@ import type { UsageReport, UsageTotals } from '../shared/usage';
 
 const n = (x: number) => x.toLocaleString('id-ID');
 const sec = (ms: number) => (ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' s';
-const PROVIDER: Record<string, string> = { groq: 'Groq Free', ollama: 'Ollama lokal', jan: 'Jan lokal' };
+const PROVIDER: Record<string, string> = { groq: 'Groq Free', ollama: 'Ollama lokal', jan: 'Jan lokal', router: '9Router' };
 
 /** F25: token use, time and free-tier headroom per provider and model, with plain suggestions. */
 export function UsagePanel({ api }: { api: API }) {

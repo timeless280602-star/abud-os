@@ -29,6 +29,7 @@
     "bench:context": "esbuild bench/context-bench.ts --bundle --platform=node --format=cjs --outfile=dist-bench/bench.cjs --log-level=warning && node dist-bench/bench.cjs",
     "test:intelligence": "node scripts/intelligence-smoke.mjs",
     "test:inbox": "node scripts/inbox-smoke.mjs",
+    "test:router": "node scripts/router-smoke.mjs",
     "test:studio": "node scripts/studio-smoke.mjs",
     "eval": "esbuild bench/eval-suite.ts --bundle --platform=node --format=cjs --outfile=dist-bench/eval.cjs --log-level=warning && node dist-bench/eval.cjs docs/final/EVALUATION_REPORT.md",
     "test:assistant": "node scripts/assistant-smoke.mjs",

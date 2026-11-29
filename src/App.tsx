@@ -1490,6 +1490,7 @@ function SettingsPanel({
   const saveLock = useRef(false);
   const [fishKey,setFishKey]=useState("");
   const [groqKey,setGroqKey]=useState("");
+  const [routerKey,setRouterKey]=useState("");
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const field = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     setP((s) => ({ ...s, [key]: value }));
@@ -1500,14 +1501,14 @@ function SettingsPanel({
       onNotice(e instanceof Error ? e.message : "Gagal");
     }
   };
-  const dirty = JSON.stringify(p) !== JSON.stringify(snapshot.preferences) || !!fishKey || !!groqKey;
+  const dirty = JSON.stringify(p) !== JSON.stringify(snapshot.preferences) || !!fishKey || !!groqKey || !!routerKey;
   const save = async () => {
     if (saveLock.current) throw Error("Pengaturan sedang disimpan.");
     saveLock.current = true;
     setSaving(true);
     try {
-      await api!.call("saveSettings", { preferences: p, fishKey:fishKey||undefined,groqKey:groqKey||undefined });
-      setFishKey("");setGroqKey("");
+      await api!.call("saveSettings", { preferences: p, fishKey:fishKey||undefined,groqKey:groqKey||undefined,routerKey:routerKey||undefined });
+      setFishKey("");setGroqKey("");setRouterKey("");
       const s = await onRefresh();
       if(s)setP(s.preferences);
       onNotice(s?.hotkeyError || "Pengaturan disimpan.");
@@ -1572,6 +1573,7 @@ function SettingsPanel({
         </Panel>
         <Panel title="AI Provider" tag="CONFIG">
           <div className="fields workspace-provider">
+            <div className="workspace-provider-row"><Cpu size={21}/><div><strong>9Router (utama)</strong><p>{snapshot.preferences.routerEnabled?"Aktif":"Nonaktif"} · {snapshot.preferences.routerModel||"combo belum diisi"} · {snapshot.hasRouterKey?"Key tersimpan":"Key belum tersedia"}</p></div></div>
             <div className="workspace-provider-row"><Cpu size={21}/><div><strong>Groq Free Chat</strong><p>{snapshot.preferences.groqFreeChat?"Diizinkan":"Nonaktif"} · {snapshot.hasGroqKey?"Key tersimpan":"Key belum tersedia"}</p></div></div>
             <div className="workspace-provider-row"><Layers size={21}/><div><strong>Ollama lokal</strong><p>Opsional untuk chat; diperlukan untuk fitur AI lokal tertentu. Status koneksi belum diperiksa di sini.</p></div></div>
             <div className="workspace-provider-row"><ShieldCheck size={21}/><div><strong>Routing readiness</strong><p>{snapshot.preferences.groqFreeChat&&snapshot.preferences.groqSemanticIntent&&snapshot.hasGroqKey&&snapshot.preferences.enableTools?"Semantic: siap konfigurasi":"Semantic: periksa izin Groq, key dan Tools"} · {snapshot.preferences.groqPublicResearch&&snapshot.preferences.webEnabled?"Riset publik diizinkan":"Riset publik belum diizinkan"}</p><small>Konfigurasi saja, bukan tes koneksi. Ketik /uat diagnose di chat untuk rincian.</small></div></div>
@@ -1607,6 +1609,13 @@ function SettingsPanel({
         <label>Model embedding Ollama lokal (opsional)<input value={p.memoryEmbeddingModel} placeholder="bge-m3" onChange={e=>field("memoryEmbeddingModel",e.target.value)}/></label>
         <p className="help">Jika model embedding tidak terverifikasi, gunakan pencarian kata kunci lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.computerUse} onChange={e=>field("computerUse",e.target.checked)}/> Computer Use (klik/fokus memerlukan konfirmasi)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.routerEnabled} onChange={e=>field("routerEnabled",e.target.checked)}/> 9Router — AI utama untuk chat</label>
+        <p className="help">Pakai combo 9Router milikmu (misalnya round robin beberapa model free tier) sebelum Groq. Kalau 9Router error, kena limit, atau tidak bisa dihubungi, ABUD pindah ke Groq jika Groq Free Chat aktif. Provider yang sedang dipakai tampil di layar utama.</p>
+        <label>URL 9Router<input value={p.routerBaseUrl} placeholder="http://127.0.0.1:20128/v1" onChange={e=>field("routerBaseUrl",e.target.value)}/></label>
+        <p className="help">127.0.0.1 hanya berlaku di komputer yang menjalankan 9Router. Dari laptop lain di jaringan rumah, pakai IP komputer itu, misalnya http://192.168.1.10:20128/v1. Alamat internet wajib https.</p>
+        <label>Nama combo / model<input value={p.routerModel} placeholder="Abud-Combo" onChange={e=>field("routerModel",e.target.value)}/></label>
+        <label>9Router API key<input type="password" autoComplete="off" value={routerKey} onChange={e=>setRouterKey(e.target.value)} placeholder={snapshot.hasRouterKey?"Key lama tersimpan":"Tempel API key dari dashboard 9Router"}/></label>
+        <p className="help">Key disimpan terenkripsi di perangkat ini dan hanya dikirim ke URL 9Router di atas. Jangan tempel key di chat.</p>
         <label>Batas panggilan Groq per hari (0 = tanpa batas)<input type="number" min={0} max={100000} step={10} value={p.cloudDailyLimit} onChange={e=>field("cloudDailyLimit",Math.max(0,Math.min(100000,Math.round(Number(e.target.value)||0))))}/></label>
         <p className="help">Kalau batas tercapai, percakapan hari itu memakai model lokal saja (jika ada). Tetap gratis; batas ini membantu menjaga kuota Free tier.</p>
         <UsagePanel api={api!}/>

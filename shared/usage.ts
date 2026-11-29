@@ -5,7 +5,7 @@
  * instead of inventing prices. Counts come from the provider when it reports them; otherwise they
  * are estimated from text length and marked as estimates.
  */
-export type UsageProvider = 'groq' | 'ollama' | 'jan';
+export type UsageProvider = 'groq' | 'ollama' | 'jan' | 'router';
 export interface UsageEntry { at: number; provider: UsageProvider; model: string; input: number; output: number; cached?: number; ms: number; estimated?: boolean; truncated?: boolean }
 export interface UsageTotals { calls: number; input: number; output: number; cached: number; ms: number; estimatedCalls: number; truncated: number }
 export interface QuotaView { tokensRemaining?: number; requestsRemaining?: number; resetsInMs?: number }
@@ -37,7 +37,7 @@ export function sanitize(entries: unknown, now = Date.now()): UsageEntry[] {
   const out: UsageEntry[] = [];
   for (const raw of entries) {
     const e = raw as Partial<UsageEntry>;
-    if (!e || !finite(e.at, 1e14) || now - (e.at as number) > 30 * DAY || !['groq', 'ollama', 'jan'].includes(e.provider as string)) continue;
+    if (!e || !finite(e.at, 1e14) || now - (e.at as number) > 30 * DAY || !['groq', 'ollama', 'jan', 'router'].includes(e.provider as string)) continue;
     if (typeof e.model !== 'string' || !finite(e.input) || !finite(e.output) || !finite(e.ms, 3_600_000)) continue;
     out.push({ at: e.at as number, provider: e.provider as UsageProvider, model: e.model.slice(0, 80), input: e.input as number, output: e.output as number, ms: e.ms as number,
       ...(finite(e.cached) ? { cached: e.cached } : {}), ...(e.estimated ? { estimated: true } : {}), ...(e.truncated ? { truncated: true } : {}) });
@@ -49,7 +49,7 @@ function startOfDay(now: number) { const d = new Date(now); d.setHours(0, 0, 0, 
 
 export function summarize(entries: UsageEntry[], now = Date.now(), quota?: QuotaView, localAvailable = false): UsageReport {
   const today = empty(), week = empty();
-  const byProvider: Record<UsageProvider, UsageTotals> = { groq: empty(), ollama: empty(), jan: empty() };
+  const byProvider: Record<UsageProvider, UsageTotals> = { groq: empty(), ollama: empty(), jan: empty(), router: empty() };
   const models = new Map<string, { model: string; provider: UsageProvider; totals: UsageTotals }>();
   const dayStart = startOfDay(now);
   for (const e of entries) {
@@ -61,7 +61,7 @@ export function summarize(entries: UsageEntry[], now = Date.now(), quota?: Quota
     const m = models.get(k) ?? { model: e.model, provider: e.provider, totals: empty() };
     add(m.totals, e); models.set(k, m);
   }
-  const cloudShare = week.calls ? byProvider.groq.calls / week.calls : 0;
+  const cloudShare = week.calls ? (byProvider.groq.calls + byProvider.router.calls) / week.calls : 0;
   const tips: string[] = [];
   const g = byProvider.groq;
   if (quota?.tokensRemaining !== undefined && quota.tokensRemaining < 2000) tips.push('Sisa token Groq Free menit ini tinggal sedikit. Permintaan berikutnya bisa dialihkan ke model lokal sampai kuota pulih.');
@@ -83,8 +83,8 @@ const dur = (ms: number) => ms < 1000 ? ms + ' ms' : (ms / 1000).toLocaleString(
 export function formatReport(r: UsageReport): string {
   const line = (label: string, t: UsageTotals) => `${label}: ${n(t.calls)} panggilan, ${n(t.input)} token masuk, ${n(t.output)} token keluar${t.cached ? `, ${n(t.cached)} dari cache` : ''}, total waktu ${dur(t.ms)}.`;
   const parts = ['Pemakaian AI', '', line('Hari ini', r.today), line('7 hari terakhir', r.week),
-    `Groq: ${n(r.byProvider.groq.calls)} panggilan. Lokal: ${n(r.byProvider.ollama.calls + r.byProvider.jan.calls)} panggilan. Porsi cloud ${Math.round(r.cloudShare * 100)}%.`,
-    'Biaya: Rp0. ABUD hanya memakai Groq Free tier dan model lokal, tanpa top-up.'];
+    `Groq: ${n(r.byProvider.groq.calls)} panggilan.${r.byProvider.router?.calls ? ` 9Router: ${n(r.byProvider.router.calls)} panggilan.` : ''} Lokal: ${n(r.byProvider.ollama.calls + r.byProvider.jan.calls)} panggilan. Porsi cloud ${Math.round(r.cloudShare * 100)}%.`,
+    'Biaya: Rp0 dari ABUD. ABUD memakai Groq Free tier, 9Router milikmu (jika diatur), dan model lokal, tanpa top-up.'];
   if (r.quota && (r.quota.tokensRemaining !== undefined || r.quota.requestsRemaining !== undefined))
     parts.push(`Sisa kuota Groq saat ini: ${r.quota.tokensRemaining !== undefined ? n(r.quota.tokensRemaining) + ' token' : '?'}, ${r.quota.requestsRemaining !== undefined ? n(r.quota.requestsRemaining) + ' request' : '?'}${r.quota.resetsInMs ? `, pulih dalam ${dur(r.quota.resetsInMs)}` : ''}.`);
   if (r.tips.length) parts.push('', 'Saran:', ...r.tips.map((t) => '- ' + t));

@@ -33,7 +33,28 @@ export function resetMs(value:string|null){
  const ms=(Number(m[1]??0)*3600+Number(m[2]??0)*60+Number(m[3]??0))*1000;
  return Number.isFinite(ms)?Math.max(1000,Math.ceil(ms)):undefined;
 }
+/** Owner-run OpenAI-compatible endpoint (9Router) tried before Groq; any failure falls back to Groq. */
+export interface RouterTarget { endpoint:string; model:string; key:string }
+export type CloudProvider='groq'|'router';
 export class GroqHybrid {
+ /** Set by main when 9Router is enabled and configured; read on every call so Settings apply at once. */
+ primary?:()=>RouterTarget|undefined;
+ routerCooldown?:GroqCooldown;
+ private routerFailure(e:unknown,signal:AbortSignal,timeout:AbortSignal){
+  if(signal.aborted)signal.throwIfAborted();
+  const cd=this.routerCooldown;
+  if(timeout.aborted){cd?.record(15000);return '9Router melewati batas waktu';}
+  if(e instanceof ProviderError){if(e.status===429)cd?.record(e.retryAfterMs);else if([401,402,403,404].includes(e.status))cd?.record(300000);else if(e.status>=500)cd?.record(30000);/* 400/422: this request only (e.g. a combo model without tool support) */return `9Router HTTP ${e.status}`;}
+  cd?.record(30000);return '9Router tidak bisa dihubungi';
+ }
+ /** One buffered call to 9Router. Returns the result, or why it was skipped or failed (never throws unless the user cancelled). */
+ private async viaRouter(messages:WireMessage[],tools:unknown[],maxTokens:number,signal:AbortSignal,ms:number):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string}>{
+  const target=this.primary?.();if(!target)return {reason:''};
+  if(this.routerCooldown?.cooling())return {reason:`9Router jeda ${Math.ceil(this.routerCooldown.remaining()/1000)} detik`};
+  const timeout=AbortSignal.timeout(ms);
+  try{const result=await completion(target.key,target.model,messages,tools,AbortSignal.any([signal,timeout]),()=>{},undefined,{maxTokens,endpoint:target.endpoint,onHeaders:()=>{},onUsage:()=>{}});signal.throwIfAborted();return {result,reason:''};}
+  catch(e){return {reason:this.routerFailure(e,signal,timeout)};}
+ }
  private tokens?:{remaining:number;until:number};
  private requests?:{remaining:number;until:number};
  // A provider deadline is not a user cancellation. Back off before another
@@ -64,21 +85,34 @@ export class GroqHybrid {
   if(estimated>7400)return 'Konteks terlalu besar untuk anggaran Groq; gunakan lokal';
   return '';
  }
- async research(key:string,messages:WireMessage[],signal:AbortSignal,depth?:{depth:'quick'|'balanced'|'deep';groqEffort:'low'|'medium'|'high'}):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string}>{
-  signal.throwIfAborted();if(!key)return {reason:'API key Groq belum tersedia'};
+ async research(key:string,messages:WireMessage[],signal:AbortSignal,depth?:{depth:'quick'|'balanced'|'deep';groqEffort:'low'|'medium'|'high'}):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string;provider?:CloudProvider}>{
+  signal.throwIfAborted();
   const payload=JSON.stringify(messages);if(messages.length!==2||messages[0].role!=='system'||messages[1].role!=='user'||sensitiveClipboard(payload))return {reason:'Payload artikel publik ditolak'};
-  const budget=depth?.depth==='deep'?2048:1536,blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return {reason:blocked};
-  try{const result=await completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:()=>{}});signal.throwIfAborted();if(result.calls.length||result.truncated||!result.text.trim())return {reason:'Respons analisis Groq tidak lengkap atau meminta tool'};return {result,reason:''};}
+  const budget=depth?.depth==='deep'?2048:1536;
+  const routed=await this.viaRouter(messages,[],budget,signal,25000);
+  if(routed.result&&!routed.result.calls.length&&!routed.result.truncated&&routed.result.text.trim()){this.lastProvider='router';return {result:routed.result,reason:'',provider:'router'};}
+  const via=routed.reason||(routed.result?'9Router mengirim jawaban tidak lengkap':'');
+  if(!key)return {reason:(via?via+'; ':'')+'API key Groq belum tersedia'};
+  const blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return {reason:(via?via+'; ':'')+blocked};
+  try{const result=await completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:()=>{}});signal.throwIfAborted();if(result.calls.length||result.truncated||!result.text.trim())return {reason:'Respons analisis Groq tidak lengkap atau meminta tool'};this.lastProvider='groq';return {result,reason:'',provider:'groq'};}
   catch(e){return {reason:this.failure(e,signal)};}
  }
- async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal,depth?:{cloudTokens:number;groqEffort:'low'|'medium'|'high'}):Promise<{text?:string;reason:string;usage?:string}>{
-  signal.throwIfAborted();if(!key)return {reason:'API key Groq belum tersedia'};
+ async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal,depth?:{cloudTokens:number;groqEffort:'low'|'medium'|'high'}):Promise<{text?:string;reason:string;usage?:string;provider?:CloudProvider}>{
+  signal.throwIfAborted();
   // Guard the assembled payload too: cloud history or profile text can contain a secret.
   if(sensitiveClipboard(text)||messages.some(m=>sensitiveClipboard(m.content??'')||m.tool_calls?.some(c=>sensitiveClipboard(c.function.arguments))))return {reason:'Konteks diduga mengandung kredensial; hanya pemrosesan lokal'};
   const tools=plainChat(text)?[]:[localTool];
+  const routed=await this.viaRouter(messages,tools,depth?.cloudTokens??cloudOutputBudget(text),signal,20000);
+  if(routed.result){
+   const r=routed.result;
+   if(r.calls.length)return {reason:'9Router meminta kemampuan lokal untuk tugas ini'};
+   if(!r.truncated&&r.text.trim()&&!r.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1')){this.lastProvider='router';return {text:r.text,reason:'',provider:'router'};}
+  }
+  const via=routed.reason||(routed.result?'9Router mengirim jawaban kosong atau terpotong':'');
+  if(!key)return {reason:(via?via+'; ':'')+'API key Groq belum tersedia'};
   const estimate=Math.ceil(JSON.stringify([messages,tools]).length/3)+256;
   const maxTokens=depth?.cloudTokens??cloudOutputBudget(text);
-  const blocked=this.reason(estimate+maxTokens);if(blocked)return {reason:blocked};
+  const blocked=this.reason(estimate+maxTokens);if(blocked)return {reason:(via?via+'; ':'')+blocked};
   let usage='';
   try{
    // Buffer this single turn: if a tool is requested or the response fails,
@@ -95,9 +129,10 @@ export class GroqHybrid {
    if(result.truncated)return {reason:'Respons Groq mencapai batas token; Ollama diperlukan untuk melanjutkan'};
    if(!result.text.trim())return {reason:'Groq tidak mengirim teks jawaban'};
    if(result.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1'))return {reason:'Respons Groq memakai format hasil lokal yang dicadangkan'};
-   return {text:result.text,reason:'',usage};
+   this.lastProvider='groq';return {text:result.text,reason:'',usage,provider:'groq'};
   }catch(e){
-   return {reason:this.failure(e,signal)};
+   const why=this.failure(e,signal);return {reason:via?via+'; '+why:why};
   }
  }
+ lastProvider?:CloudProvider;
 }

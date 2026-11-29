@@ -97,7 +97,7 @@ export async function* sse(
   }
 }
 /** F25: every completion reports its token use here (set once by main). */
-export type UsageReport = { provider: "groq" | "ollama" | "jan"; model: string; input: number; output: number; cached?: number; ms: number; estimated?: boolean; truncated?: boolean };
+export type UsageReport = { provider: "groq" | "ollama" | "jan" | "router"; model: string; input: number; output: number; cached?: number; ms: number; estimated?: boolean; truncated?: boolean };
 let usageSink: ((u: UsageReport) => void) | undefined;
 export const setUsageSink = (fn: ((u: UsageReport) => void) | undefined) => { usageSink = fn; };
 export async function completion(
@@ -108,13 +108,16 @@ export async function completion(
   signal: AbortSignal,
   delta: (s: string) => void,
   local?: { port: number; backend?: "jan" | "ollama"; maxTokens?: number },
-  groq?: { maxTokens: number; onHeaders: (headers: Headers) => void; onUsage: (summary: string) => void; effort?: "low" | "medium" | "high" },
+  groq?: { maxTokens: number; onHeaders: (headers: Headers) => void; onUsage: (summary: string) => void; effort?: "low" | "medium" | "high"; endpoint?: string },
 ) {
   const started = Date.now();
+  // An owner-configured OpenAI-compatible endpoint (9Router) takes the Groq slot's place for this call.
+  const router = !local && groq?.endpoint ? groq.endpoint : undefined;
+  const label = local ? (local.backend === "ollama" ? "Ollama lokal" : "Jan lokal") : router ? "9Router" : "Groq";
   const response = await request(
     local
       ? `http://127.0.0.1:${local.port}/v1/chat/completions`
-      : "https://api.groq.com/openai/v1/chat/completions",
+      : router ?? "https://api.groq.com/openai/v1/chat/completions",
     {
       method: "POST",
       headers: {
@@ -126,17 +129,17 @@ export async function completion(
         messages,
         stream: true,
         ...(local?.backend === "ollama" ? { stream_options: { include_usage: true } } : {}),
-        ...(local ? { max_tokens: local.maxTokens ?? 4096 } : { max_completion_tokens: groq?.maxTokens ?? 1536, ...(groq && model === "openai/gpt-oss-20b" ? { reasoning_effort: groq.effort ?? "low" } : {}) }),
+        ...(local ? { max_tokens: local.maxTokens ?? 4096 } : router ? { max_tokens: groq?.maxTokens ?? 1536 } : { max_completion_tokens: groq?.maxTokens ?? 1536, ...(groq && model === "openai/gpt-oss-20b" ? { reasoning_effort: groq.effort ?? "low" } : {}) }),
         ...(tools.length
           ? { tools, tool_choice: "auto", ...(local?.backend === "ollama" ? {} : { parallel_tool_calls: false }) }
           : {}),
       }),
     },
     signal,
-    local ? (local.backend === "ollama" ? "Ollama lokal" : "Jan lokal") : "Groq",
+    label,
     fetch, local ? undefined : groq?.onHeaders,
   );
-  if (!response.body) throw Error("Groq: respons kosong");
+  if (!response.body) throw Error(label + ": respons kosong");
   let text = "";
   let truncated = false;
   let frames = 0;
@@ -177,7 +180,7 @@ export async function completion(
   signal.throwIfAborted();
   try {
     const args = [...calls.values()].map((c) => c.function.name + c.function.arguments).join("");
-    usageSink?.({ provider: local ? (local.backend === "ollama" ? "ollama" : "jan") : "groq", model, ms: Date.now() - started, ...(truncated ? { truncated: true } : {}),
+    usageSink?.({ provider: local ? (local.backend === "ollama" ? "ollama" : "jan") : router ? "router" : "groq", model, ms: Date.now() - started, ...(truncated ? { truncated: true } : {}),
       ...(reported ?? { input: Math.ceil(JSON.stringify(messages).length / 4), output: Math.ceil((text.length + args.length) / 4), estimated: true }) });
   } catch { /* usage accounting never breaks a reply */ }
   return { text, calls: [...calls.values()], truncated };

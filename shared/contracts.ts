@@ -59,6 +59,9 @@ export const preferencesSchema = z
     selfCheck: z.boolean().default(true),
     electricityTariff: z.number().min(0).max(100000).default(0),
     cloudDailyLimit: z.number().int().min(0).max(100000).default(0),
+    routerEnabled: z.boolean().default(false),
+    routerBaseUrl: z.string().trim().max(300).default("http://127.0.0.1:20128/v1"),
+    routerModel: z.string().trim().max(120).default("Abud-Combo"),
     greetOnStart: z.boolean().default(true),
     quietHours: z.boolean().default(false),
     quietStart: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).default("23:00"),
@@ -151,6 +154,7 @@ export interface PhoneStatus {
 export interface Snapshot {
   preferences: Preferences;
   hasGroqKey: boolean;
+  hasRouterKey?: boolean;
   hasJanKey: boolean;
   hasGeminiKey: boolean;
   hasWebKey?: boolean;
@@ -183,7 +187,7 @@ export interface SetupProgress {
 export type AppEvent =
   | { type: "setup"; progress: SetupProgress }
   | { type: "state"; state: State }
-  | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" }
+  | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" | "9router" }
   | { type: "delta"; chatId: string; text: string }
   | { type: "changed" }
   | { type: "handoff"; chatId: string; title: string; device: string }
@@ -327,6 +331,7 @@ export const ipcSchemas = {
     .object({
       preferences: preferencesSchema,
       groqKey: z.string().trim().max(512).optional(),
+      routerKey: z.string().trim().max(512).optional(),
       fishKey: z.string().trim().max(512).optional(),
       janKey: z.string().trim().max(512).optional(),
       geminiKey: z.string().trim().max(512).optional(),

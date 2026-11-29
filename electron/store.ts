@@ -24,7 +24,7 @@ export interface Vault {
 interface Data {
   version: 1;
   preferences: Preferences;
-  keys: { groq?: string; fish?: string; jan?: string; web?: string; gemini?: string };
+  keys: { groq?: string; fish?: string; jan?: string; web?: string; gemini?: string; router?: string };
   conversations: Conversation[];
   notes: Note[];
   activity: Activity[];
@@ -88,7 +88,7 @@ export class Store {
   secure() {
     return this.vault.available();
   }
-  key(provider: "groq" | "fish" | "jan" | "web" | "gemini") {
+  key(provider: "groq" | "fish" | "jan" | "web" | "gemini" | "router") {
     const k = this.data.keys[provider];
     if (!k) return "";
     try {
@@ -104,6 +104,7 @@ export class Store {
     janKey?: string,
     webKey?: string,
     geminiKey?: string,
+    routerKey?: string,
   ) {
     const keys = { ...this.data.keys };
     for (const [name, value] of [
@@ -112,6 +113,7 @@ export class Store {
       ["jan", janKey],
       ["web", webKey],
       ["gemini", geminiKey],
+      ["router", routerKey],
     ] as const) {
       if (value === undefined || value === "") continue;
       if (!this.secure())
@@ -180,6 +182,7 @@ export class Store {
       ...data,
       folders: folders.map(({ id, label }) => ({ id, label })),
       hasGroqKey: !!keys.groq,
+      hasRouterKey: !!keys.router,
       hasJanKey: !!keys.jan,
       hasGeminiKey: !!keys.gemini,
       hasWebKey: !!keys.web,

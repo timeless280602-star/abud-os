@@ -73,3 +73,17 @@ Pengaturan → Personalisasi → Tarif listrik (Rp per kWh). ABUD Home lalu mena
 - "Tidak ada model": isi Groq API key atau jalankan Ollama.
 - Perintah rumah tidak jalan: cek ABUD Home apakah perangkat tersedia; status perangkat tidak pernah dikarang.
 - Lihat KNOWN_ISSUES.md untuk batasan yang diketahui.
+
+## 9Router sebagai AI utama
+
+ABUD bisa memakai combo 9Router milikmu (misalnya round robin beberapa model free tier) sebelum Groq.
+
+1. Jalankan 9Router dan buat combo, misalnya `Abud-Combo`. Salin API key dari dashboard 9Router.
+2. Di ABUD buka Pengaturan → AI, centang "9Router — AI utama untuk chat".
+3. Isi URL (bawaan `http://127.0.0.1:20128/v1`), nama combo, dan API key. Simpan, lalu setujui konfirmasi.
+
+Catatan:
+- `127.0.0.1` hanya berlaku di komputer yang menjalankan 9Router. Dari laptop lain di jaringan rumah, pakai IP komputer itu, misalnya `http://192.168.1.10:20128/v1`. Alamat internet wajib `https://`.
+- Kalau 9Router error, kena limit, atau tidak bisa dihubungi, ABUD pindah ke Groq (jika Groq Free Chat aktif) dan menjeda 9Router sebentar. Provider yang dipakai tampil di layar utama (9ROUTER atau GROQ).
+- API key disimpan terenkripsi di perangkat dan hanya dikirim ke URL 9Router. Jangan tempel key di chat.
+- Isi combo hanya dengan model free tier. ABUD tidak bisa melihat tagihan akun di balik 9Router.
