@@ -298,6 +298,7 @@ import {
   type WireMessage,
 } from "./providers";
 import { ZodError } from "zod";
+declare const __ABUD_BUILD__: string | undefined;
 app.setName("ABUD OS");
 app.setPath("userData", join(app.getPath("appData"), "ABUD OS"));
 let win: BrowserWindow;
@@ -791,7 +792,15 @@ async function systemSnapshot():Promise<SystemSnapshot>{
   return {cpuPercent:total>0?100*(1-idle/total):0,cores:cpus().length,cpuModel:(cpus()[0]?.model??"").replace(/\s+/g," ").trim().slice(0,60),ramUsedGB:(totalmem()-freemem())/2**30,ramTotalGB:totalmem()/2**30,...(battery?{battery}:{}),...(diskTotalGB?{diskFreeGB,diskTotalGB}:{}),uptimeHours:uptime()/3600,platform:process.platform};
 }
 const macKnown:Partial<Record<MacPermission,PermState>>={};
-const macSetupDone=()=>existsSync(join(dataRoot(),"mac-setup.json"));
+/** Build stamp set by scripts/build.mjs; a patch installer changes it. */
+const ABUD_BUILD=typeof __ABUD_BUILD__==="string"?__ABUD_BUILD__:"dev";
+/** Setup is done once, but after an update re-signs ABUD macOS forgets the microphone grant: ask again then. */
+const macSetupDone=()=>{
+  let saved:{build?:string}|undefined;try{saved=JSON.parse(readFileSync(join(dataRoot(),"mac-setup.json"),"utf8"));}catch{return false;}
+  if(saved?.build===ABUD_BUILD)return true;
+  let mic="unknown";try{mic=systemPreferences.getMediaAccessStatus("microphone");}catch{/* unknown */}
+  return mic==="granted";
+};
 function macPorts():MacPermissionPorts{
   return {
     mediaStatus:k=>{try{return systemPreferences.getMediaAccessStatus(k);}catch{return "unknown";}},
@@ -2664,7 +2673,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       store.log("Setup izin Mac","success",ids.map(id=>`${id}: ${macKnown[id]}`).join(", "));
       return macStatus(macPorts(),macKnown);
     }
-    case "macSetupFinish":{if(process.platform==="darwin")writeFileSync(join(dataRoot(),"mac-setup.json"),JSON.stringify({done:new Date().toISOString()}),{mode:0o600});return true;}
+    case "macSetupFinish":{if(process.platform==="darwin")writeFileSync(join(dataRoot(),"mac-setup.json"),JSON.stringify({done:new Date().toISOString(),build:ABUD_BUILD}),{mode:0o600});return true;}
     case "deviceAccessStatus":{const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text:accessStatusText(g,deviceRoots())};}
     case "deviceAccessGrant":{const text=await grantDeviceAccess();const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text};}
     case "deviceAccessRevoke":{writeAccessGrant(false);appCache=undefined;store.log("Akses penuh","success","dicabut");return {enabled:false,roots:[],text:accessStatusText({enabled:false},[])};}

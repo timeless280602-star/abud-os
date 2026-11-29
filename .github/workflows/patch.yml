@@ -1,0 +1,142 @@
+name: Build patch (installed ABUD)
+# Small patch for an ABUD that is already installed: one slim app.asar (ABUD's own bundled code),
+# wrapped as a Windows EXE and a macOS DMG. Each is applied to a freshly built app on CI and the
+# patched app is launched. Manual only; nothing is published.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  asar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+        env:
+          ABUD_BUILD: ${{ github.sha }}
+      - run: node scripts/make-patch.mjs
+      - run: sudo apt-get update -q && sudo apt-get install -y -q nsis
+      - name: Windows patch EXE (NSIS)
+        run: |
+          V=$(node -p "require('./package.json').version"); B=$(cat dist-electron/build.txt)
+          makensis -V2 -DVERSION="$V" -DBUILD="${B:0:7}" -DASAR="$PWD/release-patch/app.asar" -DICON="$PWD/build/icon.ico" -DOUT="$PWD/release-patch/ABUD-OS-Patch-Windows-x64.exe" build/patch/windows-patch.nsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch-core
+          path: |
+            release-patch/app.asar
+            release-patch/PATCH-INFO.txt
+            release-patch/ABUD-OS-Patch-Windows-x64.exe
+          if-no-files-found: error
+
+  windows:
+    needs: asar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build an unpacked ABUD like the installed one
+        run: npx electron-builder --win dir --x64 --publish never
+      - uses: actions/download-artifact@v4
+        with:
+          name: patch-core
+          path: patch
+      - name: Apply the patch silently to that ABUD and check the file
+        shell: pwsh
+        run: |
+          $dir = (Resolve-Path release\win-unpacked).Path
+          $p = Start-Process -FilePath patch\ABUD-OS-Patch-Windows-x64.exe -ArgumentList '/S', "/D=$dir" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "patch exit $($p.ExitCode)" }
+          if ((Get-FileHash "$dir\resources\app.asar").Hash -ne (Get-FileHash patch\app.asar).Hash) { throw 'app.asar not replaced' }
+          if (-not (Test-Path "$dir\resources\app.asar.sebelum-patch")) { throw 'no backup' }
+          Get-Content "$dir\resources\abud-patch.txt"
+      - name: Launch the patched ABUD
+        shell: pwsh
+        run: |
+          $env:ABUD_TEST_DATA = "$env:RUNNER_TEMP\abud-data"
+          $p = Start-Process -FilePath "release\win-unpacked\ABUD OS.exe" -PassThru
+          Start-Sleep 25
+          if ($p.HasExited) { throw "ABUD exited with $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          'Patched ABUD stayed up for 25 s'
+      - name: Checksums
+        shell: pwsh
+        run: Get-FileHash patch\ABUD-OS-Patch-Windows-x64.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content patch\SHA256SUMS-Patch-Windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ABUD-OS-Patch-Windows-x64
+          path: |
+            patch/ABUD-OS-Patch-Windows-x64.exe
+            patch/SHA256SUMS-Patch-Windows.txt
+            patch/PATCH-INFO.txt
+          if-no-files-found: error
+
+  macos:
+    needs: asar
+    runs-on: macos-15-intel
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      LEGACY_ELECTRON: '43.8.13'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save electron@${{ env.LEGACY_ELECTRON }}
+      - run: npm run build
+      - name: Build an unpacked macOS 12 ABUD like the installed one
+        run: |
+          node -e "const f='package.json',p=require('./'+f);p.build.mac.minimumSystemVersion='12.0';p.build.electronVersion=process.env.LEGACY_ELECTRON;require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          npx electron-builder --mac dir --x64 --publish never
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          codesign --force --deep --sign - --options runtime --entitlements build/entitlements.mac.plist "$APP"
+      - uses: actions/download-artifact@v4
+        with:
+          name: patch-core
+          path: patch
+      - name: Patch app (AppleScript applet with the patch inside)
+        run: |
+          V=$(node -p "require('./package.json').version"); B=$(cut -c1-7 dist-electron/build.txt)
+          sed -e "s/__VERSION__/$V/g" -e "s/__BUILD__/$B/g" build/patch/mac-patch.applescript > "$RUNNER_TEMP/patch.applescript"
+          mkdir -p dmg
+          osacompile -o "dmg/Pasang Patch ABUD.app" "$RUNNER_TEMP/patch.applescript"
+          RES="dmg/Pasang Patch ABUD.app/Contents/Resources"
+          cp patch/app.asar build/entitlements.mac.plist build/patch/mac-patch.sh "$RES/"
+          cp public/abud-brand.png "$RES/" || true
+          codesign --force --deep --sign - "dmg/Pasang Patch ABUD.app"
+          printf 'Patch ABUD OS %s\n\n1. Klik kanan "Pasang Patch ABUD" lalu pilih Open (Buka).\n2. Klik "Pasang patch". ABUD ditutup sebentar lalu diperbarui.\n3. Buka ABUD lagi. Kalau macOS minta izin mikrofon dan lainnya, izinkan sekali lagi.\n\nData, chat, memori dan pengaturan tidak disentuh. Versi lama disimpan sebagai app.asar.sebelum-patch di dalam ABUD OS.app.\n' "$V" > "dmg/BACA DULU.txt"
+      - name: Apply the patch script to that ABUD, verify signature, launch it
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          RES="dmg/Pasang Patch ABUD.app/Contents/Resources"
+          bash "$RES/mac-patch.sh" "$APP" "$RES/app.asar" "$RES/entitlements.mac.plist"
+          cmp "$APP/Contents/Resources/app.asar" patch/app.asar
+          test -f "$APP/Contents/Resources/app.asar.sebelum-patch"
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -q audio-input
+          ( ABUD_TEST_DATA="$RUNNER_TEMP/abud-data" "$APP/Contents/MacOS/ABUD OS" & PID=$!; sleep 25; kill -0 $PID && kill $PID )
+          echo "Patched ABUD (Electron $LEGACY_ELECTRON) stayed up for 25 s"
+      - name: DMG
+        run: |
+          hdiutil create -volname "ABUD OS Patch" -srcfolder dmg -ov -format UDZO ABUD-OS-Patch-macOS.dmg
+          shasum -a 256 ABUD-OS-Patch-macOS.dmg > SHA256SUMS-Patch-macOS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ABUD-OS-Patch-macOS
+          path: |
+            ABUD-OS-Patch-macOS.dmg
+            SHA256SUMS-Patch-macOS.txt
+          if-no-files-found: error
