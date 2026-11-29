@@ -42,6 +42,9 @@ try {
   const xlsx = await ask("tolong analisa file biaya.xlsx");
   assert.match(xlsx, /biaya\.xlsx · sheet Biaya/, xlsx);
   assert.match(xlsx, /total Rp21\.000\.000/, xlsx);
+  const mail = await ask("kamu bisa cek gak email terbaru saya 5 email terbaru dan cek yang paling penting itu apa aja yang butuh untuk saya cek");
+  assert.match(mail, /Gmail belum tersambung ke ABUD[\s\S]*Pengaturan → Integrations/, mail);
+  assert.doesNotMatch(mail, /search_web/, mail);
   const missing = await ask("analisis data tidakada.csv");
   assert.match(missing, /tidak ditemukan di folder yang diizinkan/, missing);
   const ppt = await ask("bikin ppt dari teks berikut: " + article);
@@ -57,7 +60,7 @@ try {
   assert.ok(deck && existsSync(deck.path), "pptx written and listed in Studio");
   const count = Number(execFileSync(python, ["-c", "import sys;from pptx import Presentation;print(len(Presentation(sys.argv[1]).slides))", deck.path]).toString());
   assert.ok(count >= 3, "pptx has slides: " + count);
-  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, follow-up questions answered from the same rows, unknown file refused, PPT from text and from the previous analysis written as real .pptx (${count} slides), analysis saved as .docx, all listed in Studio.`);
+  console.log(`PASS: assistant in Electron: CSV + XLSX analysed with exact totals, follow-up questions answered from the same rows, email request without Gmail explains how to connect, unknown file refused, PPT from text and from the previous analysis written as real .pptx (${count} slides), analysis saved as .docx, all listed in Studio.`);
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

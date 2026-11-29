@@ -95,6 +95,7 @@ import { actionOutcome, AgentLoopError, TaskGuard, DesktopSession, type WindowTa
 import { semanticRecall, recallPayload } from "./semantic-memory";
 import {planWorkspace,workspaceConfirmation,type WorkspaceInput} from "./google-workspace";
 import {googleRoute,googleExport} from "./google-routing";
+import { emailDigestCommand, rankEmails, formatDigest, GMAIL_CONNECT_HELP, type DigestMessage } from "../shared/email-digest";
 import { GoogleCalendar, makeEvent, type CalendarInput } from "./calendar";
 import { AlarmPlayer } from "./alarm-player";
 import {
@@ -1341,6 +1342,25 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
     }
     let direct=directIntent(text);let followUrl:string|undefined;
+    const digest=emailDigestCommand(text);
+    if(digest){
+      // "cek 5 email terbaru, mana yang penting": read-only list + deterministic importance, never search_web.
+      // Fail closed like the other Google routes: no pairing, no remote, Tools on.
+      if(remote||phone?.enabled||!store.data.preferences.enableTools)throw Error("Email hanya bisa dibaca di ABUD desktop dengan Tools aktif dan tanpa pairing HP.");
+      if(!calendar.workspaceStatus().services.includes("gmail"))return localResult(GMAIL_CONNECT_HELP);
+      const epoch=safety.token();
+      emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kotak masuk",status:"running"});
+      try{
+        const list=await calendar.workspace({operation:"gmailList",query:digest.query},signal) as {messages?:DigestMessage[]};
+        signal.throwIfAborted();safety.assert(epoch);
+        const ranked=rankEmails((list?.messages??[]).slice(0,digest.count));
+        emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kotak masuk",status:"done"});
+        store.log("Ringkasan email","success",`${ranked.length} email · ${ranked.filter(e=>e.score>=3).length} perlu dicek`);
+        const answer=formatDigest(ranked,digest.count);
+        contextHub.record({chatId,kind:"email",source:"gmail",text:answer,privacy:"private",account:"google",request:text});
+        return localResult(answer);
+      }catch(e){signal.throwIfAborted();emit({type:"taskStep",chatId,count:1,max:1,label:"Membuka kotak masuk",status:"failed"});return localResult("Kotak masuk belum bisa dibaca: "+errorText(e)+" Kalau sesi Google kedaluwarsa, sambungkan ulang di Pengaturan → Integrations.");}
+    }
     const google=googleRoute(text);
     if(google){
       const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);if(remote||phone?.enabled||!store.data.preferences.enableTools)throw Error("Google Workspace memerlukan Tools aktif dan desktop tanpa pairing HP.");};
@@ -1389,7 +1409,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote&&!phone?.enabled?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -3052,7 +3072,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
       const explicitGoogle=googleRoute(input.text);
       // Local document/deck/data commands about the shown result keep their own deterministic route.
-      const localDoc=!!(saveCommand(input.text)||textDeckCommand(input.text)||deckCommand(input.text)||dataCommand(input.text)||tableFollowUp(input.text,input.chatId)||deviceRoute(input.text));
+      const localDoc=!!(saveCommand(input.text)||textDeckCommand(input.text)||deckCommand(input.text)||dataCommand(input.text)||tableFollowUp(input.text,input.chatId)||deviceRoute(input.text)||!!emailDigestCommand(input.text));
       if(store.data.preferences.enableTools&&!localDoc&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
         stopWake();
         const handled=await exclusive(signal=>followUp(input.chatId,input.text,signal));
