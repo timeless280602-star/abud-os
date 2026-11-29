@@ -1,0 +1,1 @@
+PASS: inbox + monitor in Electron: unapproved folder refused, plain-text folder monitor, baseline then new PDF reported (PNG ignored), reminder in inbox, mark all read in the UI. Real timers; Gmail not exercised.

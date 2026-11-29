@@ -1,0 +1,1 @@
+PASS: actual HTTPS companion + desktop IPC, pairing UI, text, synthetic voice via AudioWorklet, automatic re-listen, stop releases mic, mobile 390px layout, revocation. Mocked cloud and browser certificate exception; not physical iOS.

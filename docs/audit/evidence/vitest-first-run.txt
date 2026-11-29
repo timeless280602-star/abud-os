@@ -1,0 +1,8 @@
+ Test Files  1 failed | 114 passed (115)
+      Tests  1 failed | 487 passed (488)
+   Start at  02:08:54
+   Duration  17.52s (transform 2.03s, setup 0ms, import 5.80s, tests 33.84s, environment 9ms)
+
+EXIT 1
+ FAIL  tests/skills.test.ts > real MCP adapters > creates a real document and reads extracted text
+ - DocxConverter threw MissingDependencyException with message: DocxConverter recognized the input as a potential .docx file, but the dependencies needed to read .docx files have not been installed. To resolve this error, include the optional dependency [docx] or [all] when installing MarkItDown. For example:

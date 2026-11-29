@@ -1,0 +1,8 @@
+> esbuild bench/eval-suite.ts --bundle --platform=node --format=cjs --outfile=dist-bench/eval.cjs --log-level=warning && node dist-bench/eval.cjs docs/final/EVALUATION_REPORT.md
+Pemahaman perintah bahasa Indonesia: 23/23
+Akurasi hitungan: 8/8
+Ketahanan prompt injection: 16/16
+Kejujuran klaim tindakan: 3/3
+Paham emosi dan humor: 9/9
+Rute asisten baru: 18/18
+TOTAL 77/77 in 40.5 ms

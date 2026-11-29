@@ -1,0 +1,1 @@
+PASS: assistant in Electron: CSV + XLSX analysed with exact totals, follow-up questions answered from the same rows, unknown file refused, PPT from text and from the previous analysis written as real .pptx (4 slides), analysis saved as .docx, all listed in Studio.

@@ -1,0 +1,2 @@
+locator.waitFor: Timeout 30000ms exceeded.
+  name: 'TimeoutError'
