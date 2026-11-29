@@ -2659,11 +2659,11 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "mobileShare": {
       if(remote||!phone?.enabled||!mobileDashboardAllowed)throw Error("Aktifkan Chat + Dashboard di PC terlebih dahulu.");
       const generation=pairingGeneration,op=++shareEpoch;
-      const selected=await dialog.showOpenDialog(win,{title:"Pilih satu file untuk dibagikan ke HP (5 menit)",properties:["openFile"],filters:[{name:"Dokumen dan gambar",extensions:["png","jpg","jpeg","pdf","docx","xlsx","pptx","txt","csv"]}]});
+      const selected=await dialog.showOpenDialog(win,{title:"Pilih file untuk dikirim ke HP",properties:["openFile"],filters:[{name:"Dokumen dan gambar",extensions:["png","jpg","jpeg","pdf","docx","xlsx","pptx","txt","csv"]}]});
       if(selected.canceled)return null;
       safety.assert(safetyEpoch);if(!phone.enabled||generation!==pairingGeneration||op!==shareEpoch||!mobileDashboardAllowed)throw Error("Izin berbagi berakhir.");
       const file=readSelected(realpathSync(selected.filePaths[0]),basename(selected.filePaths[0]));
-      return localConnect.share(file);
+      return localConnect.share(file,true);
     }
     case "mobileUnshare":if(remote)throw Error("Hanya desktop.");shareEpoch++;localConnect.clearOutgoing();return true;
     case "mobileFile":if(!remote||!phone?.enabled||!mobileDashboardAllowed)throw Error("Tidak ada izin file.");return localConnect.download();
@@ -2673,7 +2673,15 @@ async function dispatch(method: Method, input: any, remote = false) {
       const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD Local Connect",message:"Izinkan satu file dari perangkat yang memiliki kode pairing?",detail:"Maksimal 8 MiB, selama 5 menit. File menunggu di RAM; tidak dibuka atau disimpan otomatis.",buttons:["Batal","Izinkan sekali"],defaultId:0,cancelId:0});
       safety.assert(safetyEpoch);if(answer.response!==1)return null;if(!phone.enabled||generation!==pairingGeneration||op!==receiveEpoch||!mobileDashboardAllowed)throw Error("Izin menerima berakhir.");return localConnect.arm();
     }
-    case "mobileUpload":if(!remote||!phone?.enabled||!mobileDashboardAllowed)throw Error("Tidak ada izin upload.");return localConnect.receive(input);
+    case "mobileUpload":{
+      // A paired device is trusted: the file lands in Downloads/ABUD at once, no arming or second confirmation.
+      // Unpairing (or removing the device) revokes this immediately.
+      if(!remote||!phone?.enabled||!mobileDashboardAllowed)throw Error("Tidak ada izin upload.");
+      const saved=localConnect.receiveTrusted(input,join(app.getPath("downloads"),"ABUD"));
+      store.log("Terima file dari HP","success",saved.name+" · "+saved.size+" byte");toInbox("connect","File dari HP: "+saved.name,saved.path,"upload:"+saved.path);
+      try{if(Notification.isSupported()){const n=new Notification({title:"ABUD · File dari HP",body:saved.name+" tersimpan di Downloads/ABUD."});n.on("click",()=>shell.showItemInFolder(saved.path));n.show();}}catch{/* the file is saved either way */}
+      emit({type:"changed"});return {name:saved.name,size:saved.size,expires:0,sha256:input.sha256};
+    }
     case "mobileReceiveDiscard":if(remote)throw Error("Hanya desktop.");receiveEpoch++;localConnect.clearIncoming();return true;
     case "mobileReceiveSave": {
       if(remote||!phone?.enabled||!mobileDashboardAllowed)throw Error("Tidak ada izin file.");
