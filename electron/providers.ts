@@ -1,3 +1,4 @@
+import { ThinkFilter, contentText, stripReasoning } from "../shared/intel/response-guard";
 export function retryDelay(value: string | null, now=Date.now()) { if(value===null)return 60000; const n=Number(value); const ms=Number.isFinite(n)?n*1000:Date.parse(value)-now;return Number.isFinite(ms)?Math.max(1000,ms):60000; }
 export class ProviderError extends Error {
   constructor(
@@ -9,6 +10,13 @@ export class ProviderError extends Error {
       `${provider}: ${status === 401 || status === 403 ? "API key tidak valid atau akses ditolak" : status === 402 ? "Kredit tidak mencukupi" : status === 429 ? `Batas penggunaan tercapai. Coba lagi setelah ${Math.ceil(retryAfterMs / 1000)} detik` : status === 400 || status === 404 || status === 422 ? "Model, voice ID, atau parameter tidak tersedia. Periksa Settings" : status >= 500 ? "Layanan sedang bermasalah" : "Permintaan gagal"} (HTTP ${status})`,
     );
   }
+}
+/** In-stream {"error":{...}} frame as a ProviderError when it names an HTTP-like status. */
+export function streamError(error: any, provider: string): Error {
+  const raw = error?.status ?? error?.code ?? error?.status_code;
+  const n = typeof raw === "number" ? raw : /^\d{3}$/.test(String(raw)) ? Number(raw) : /rate.?limit|too many|quota/i.test(String(error?.type ?? error?.code ?? error?.message ?? "")) ? 429 : /overload|unavailable|timeout/i.test(String(error?.type ?? error?.message ?? "")) ? 503 : 0;
+  if (n >= 400 && n < 600) return new ProviderError(n, provider, retryDelay(error?.retry_after != null ? String(error.retry_after) : null));
+  return Error(provider + ": stream gagal");
 }
 export async function request(
   url: string,
@@ -59,6 +67,7 @@ export interface WireMessage {
 export async function* sse(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
+  onMalformed?: (line: string) => void,
 ) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -82,7 +91,10 @@ export async function* sse(
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
         if (data === "[DONE]") return;
-        if (data) yield JSON.parse(data);
+        if (!data) continue;
+        let parsed: unknown;
+        try { parsed = JSON.parse(data); } catch (e) { if (!onMalformed) throw e; onMalformed(data); continue; }
+        yield parsed as any;
       }
       if (buffer.length > maxLine) throw Error("Respons terlalu besar");
       if (done)
@@ -142,48 +154,74 @@ export async function completion(
   if (!response.body) throw Error(label + ": respons kosong");
   let text = "";
   let truncated = false;
+  let finished = false;
   let frames = 0;
   let reported: { input: number; output: number; cached?: number } | undefined;
   const calls = new Map<number, ToolCall>();
-  for await (const part of sse(response.body, signal)) {
-    if (++frames > 20000) throw Error("Batas frame respons tercapai");
-    if (!part || typeof part !== "object" || part.error) throw Error("Chat: stream gagal");
-    if (part.choices?.[0]?.finish_reason === "length") truncated = true;
+  const think = new ThinkFilter();
+  const visible = (chunk: string) => { const out = think.push(chunk); if (out) delta(out); };
+  const take = (part: any) => {
+    if (!part || typeof part !== "object") throw Error(label + ": frame respons tidak valid");
+    // An error inside a 200 stream (rate limit, overloaded upstream) is the same failure as an HTTP error,
+    // so fallback and cooldown handle it instead of a dead-end "stream gagal".
+    if (part.error) throw streamError(part.error, label);
+    const choice = part.choices?.[0];
+    if (choice?.finish_reason) { finished = true; if (choice.finish_reason === "length") truncated = true; }
     const usage = part.usage ?? part.x_groq?.usage;
     if (usage && Number.isFinite(usage.prompt_tokens) && Number.isFinite(usage.completion_tokens)) reported = { input: usage.prompt_tokens, output: usage.completion_tokens, ...(Number.isFinite(usage.prompt_tokens_details?.cached_tokens) ? { cached: usage.prompt_tokens_details.cached_tokens } : {}) };
     if (groq && usage && Number.isFinite(usage.prompt_tokens) && Number.isFinite(usage.completion_tokens)) {
       const cached = usage.prompt_tokens_details?.cached_tokens;
       groq.onUsage(`input ${usage.prompt_tokens} · output ${usage.completion_tokens} · cache ${Number.isFinite(cached) ? cached : "tidak dilaporkan"}`);
     }
-    const d = part.choices?.[0]?.delta;
-    if (d?.content) {
-      if (typeof d.content !== "string" || text.length + d.content.length > 40000) throw Error("Batas respons tercapai");
-      text += d.content;
-      delta(d.content);
+    // Streaming frames carry "delta"; a proxy that ignored stream:true sends one "message".
+    const d = choice?.delta ?? choice?.message;
+    const content = contentText(d?.content);
+    if (content) {
+      if (text.length + content.length > 40000) throw Error("Batas respons tercapai");
+      text += content;
+      visible(content);
     }
-    for (const t of d?.tool_calls ?? []) {
-      if (!Number.isInteger(t.index) || t.index < 0 || t.index > 7)
-        throw Error("Terlalu banyak tindakan");
-      const c = calls.get(t.index) ?? {
-        id: "",
-        type: "function",
-        function: { name: "", arguments: "" },
-      };
-      c.id += t.id ?? "";
-      c.function.name += t.function?.name ?? "";
-      c.function.arguments += t.function?.arguments ?? "";
-      if (c.function.arguments.length > 15000)
-        throw Error("Parameter tindakan terlalu panjang");
-      calls.set(t.index, c);
+    const list = Array.isArray(d?.tool_calls) ? d.tool_calls : [];
+    list.forEach((t: any, position: number) => {
+      // Some OpenAI-compatible servers omit "index"; the position in the frame is the same call.
+      const index = Number.isInteger(t?.index) ? t.index : position;
+      if (index < 0 || index > 7) throw Error("Terlalu banyak tindakan");
+      const c = calls.get(index) ?? { id: "", type: "function", function: { name: "", arguments: "" } };
+      if (typeof t?.id === "string" && !c.id.endsWith(t.id)) c.id += t.id;
+      c.function.name += typeof t?.function?.name === "string" ? t.function.name : "";
+      const args = t?.function?.arguments;
+      c.function.arguments += typeof args === "string" ? args : args && typeof args === "object" ? JSON.stringify(args) : "";
+      if (c.function.arguments.length > 15000) throw Error("Parameter tindakan terlalu panjang");
+      calls.set(index, c);
+    });
+  };
+  if (/application\/json/i.test(response.headers.get("content-type") ?? "")) {
+    let data: unknown;
+    try { data = await response.json(); } catch { throw Error(label + ": respons bukan JSON yang valid"); }
+    take(data);
+    finished = true;
+  } else {
+    let malformed = 0;
+    try {
+      for await (const part of sse(response.body, signal, () => { if (++malformed > 3) throw Error(label + ": stream rusak (frame JSON tidak valid)"); })) {
+        if (++frames > 20000) throw Error("Batas frame respons tercapai");
+        take(part);
+      }
+    } catch (e) {
+      // Several OpenAI-compatible servers close the stream right after finish_reason, without "[DONE]".
+      if (!(finished && !signal.aborted && e instanceof Error && /stream terputus/.test(e.message))) throw e;
     }
   }
+  { const rest = think.end(); if (rest) delta(rest); }
+  if (/<\/?(?:think|thinking|reasoning)>/i.test(text)) text = stripReasoning(text);
+  const toolCalls = [...calls.values()].filter((c) => c.function.name.trim()).map((c, i) => ({ ...c, id: c.id || `call_${Date.now().toString(36)}_${i}` }));
   signal.throwIfAborted();
   try {
-    const args = [...calls.values()].map((c) => c.function.name + c.function.arguments).join("");
+    const args = toolCalls.map((c) => c.function.name + c.function.arguments).join("");
     usageSink?.({ provider: local ? (local.backend === "ollama" ? "ollama" : "jan") : router ? "router" : "groq", model, ms: Date.now() - started, ...(truncated ? { truncated: true } : {}),
       ...(reported ?? { input: Math.ceil(JSON.stringify(messages).length / 4), output: Math.ceil((text.length + args.length) / 4), estimated: true }) });
   } catch { /* usage accounting never breaks a reply */ }
-  return { text, calls: [...calls.values()], truncated };
+  return { text, calls: toolCalls, truncated };
 }
 export async function transcribe(
   key: string,

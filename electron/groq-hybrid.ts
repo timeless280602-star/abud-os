@@ -2,6 +2,8 @@ import { GroqCooldown } from './smart-router';
 import { completion, ProviderError, type WireMessage } from './providers';
 import { complexity } from './local-intelligence';
 import { sensitiveClipboard } from './clipboard-intelligence';
+import { partialAnswer } from '../shared/intel/response-guard';
+import type { ReplyLanguage } from '../shared/intel/language';
 export const GROQ_MODEL='openai/gpt-oss-20b';
 // No tool output, cross-session memory, or local inventory is sent to Groq.
 // Explicit local requests and known computer/file operations stay on Ollama.
@@ -16,6 +18,8 @@ export function cloudHistory<T extends {cloudChat?:boolean;cloudPublicContext?:b
  while(start>0&&messages[start].cloudTopicStart!==true&&messages[start-1].cloudChat===true&&!messages[start-1].cloudPublicContext)start--;
  return messages.slice(start);
 }
+/** A cut-off answer worth showing: some real content, not the reserved local envelope. */
+export function usablePartial(text:string){const t=text.trim();return t.length>=80&&!t.startsWith('ABUD_LOCAL_RESULT_V1');}
 export function cloudOutputBudget(text:string){const tier=complexity(text);return tier==='light'?768:tier==='work'?1024:1536;}
 // Only clearly conversational utterances bypass the delegation tool. No broad
 // keyword shortcut that could hide a real action appended to a greeting.
@@ -85,34 +89,51 @@ export class GroqHybrid {
   if(estimated>7400)return 'Konteks terlalu besar untuk anggaran Groq; gunakan lokal';
   return '';
  }
- async research(key:string,messages:WireMessage[],signal:AbortSignal,depth?:{depth:'quick'|'balanced'|'deep';groqEffort:'low'|'medium'|'high'}):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string;provider?:CloudProvider}>{
+ async research(key:string,messages:WireMessage[],signal:AbortSignal,depth?:{depth:'quick'|'balanced'|'deep';groqEffort:'low'|'medium'|'high'},options:{partial?:boolean;lang?:ReplyLanguage}={}):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string;provider?:CloudProvider}>{
   signal.throwIfAborted();
   const payload=JSON.stringify(messages);if(messages.length!==2||messages[0].role!=='system'||messages[1].role!=='user'||sensitiveClipboard(payload))return {reason:'Payload artikel publik ditolak'};
   const budget=depth?.depth==='deep'?2048:1536;
-  const routed=await this.viaRouter(messages,[],budget,signal,25000);
-  if(routed.result&&!routed.result.calls.length&&!routed.result.truncated&&routed.result.text.trim()){this.lastProvider='router';return {result:routed.result,reason:'',provider:'router'};}
+  const complete=(r?:Awaited<ReturnType<typeof completion>>)=>!!r&&!r.calls.length&&!r.truncated&&!!r.text.trim();
+  // A long answer that hit the token limit is still an answer: keep the best partial for the fallback.
+  let partial:{result:Awaited<ReturnType<typeof completion>>;provider:CloudProvider}|undefined;
+  const keep=(r:Awaited<ReturnType<typeof completion>>|undefined,provider:CloudProvider)=>{if(options.partial&&r&&!r.calls.length&&r.truncated&&usablePartial(r.text)&&(!partial||r.text.length>partial.result.text.length))partial={result:r,provider};};
+  const finishPartial=(why:string)=>{if(!partial)return {reason:why};this.lastProvider=partial.provider;return {result:{...partial.result,truncated:false,text:partialAnswer(partial.result.text,options.lang)},reason:'',provider:partial.provider};};
+  let routed=await this.viaRouter(messages,[],budget,signal,25000);
+  // Reasoning combos can spend the whole budget before writing; one larger retry for answers (not the classifier).
+  if(options.partial&&routed.result&&!complete(routed.result)&&!routed.result.calls.length){keep(routed.result,'router');const again=await this.viaRouter(messages,[],4096,signal,40000);if(again.result)routed=again;}
+  if(complete(routed.result)){this.lastProvider='router';return {result:routed.result,reason:'',provider:'router'};}
+  keep(routed.result,'router');
   const via=routed.reason||(routed.result?'9Router mengirim jawaban tidak lengkap':'');
-  if(!key)return {reason:(via?via+'; ':'')+'API key Groq belum tersedia'};
-  const blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return {reason:(via?via+'; ':'')+blocked};
-  try{const result=await completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:()=>{}});signal.throwIfAborted();if(result.calls.length||result.truncated||!result.text.trim())return {reason:'Respons analisis Groq tidak lengkap atau meminta tool'};this.lastProvider='groq';return {result,reason:'',provider:'groq'};}
-  catch(e){return {reason:this.failure(e,signal)};}
+  if(!key)return finishPartial((via?via+'; ':'')+'API key Groq belum tersedia');
+  const blocked=this.reason(Math.ceil(payload.length/3)+256+budget);if(blocked)return finishPartial((via?via+'; ':'')+blocked);
+  try{
+   const run=(max:number)=>completion(key,GROQ_MODEL,messages,[],signal,()=>{},undefined,{maxTokens:max,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:()=>{}});
+   let result=await run(budget);signal.throwIfAborted();
+   if(options.partial&&!complete(result)&&!result.calls.length&&!this.reason(Math.ceil(payload.length/3)+256+4096)){keep(result,'groq');result=await run(4096);signal.throwIfAborted();}
+   if(!complete(result)){keep(result,'groq');return finishPartial('Respons analisis Groq tidak lengkap atau meminta tool');}
+   this.lastProvider='groq';return {result,reason:'',provider:'groq'};
+  }catch(e){return finishPartial(this.failure(e,signal));}
  }
- async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal,depth?:{cloudTokens:number;groqEffort:'low'|'medium'|'high'}):Promise<{text?:string;reason:string;usage?:string;provider?:CloudProvider}>{
+ async attempt(key:string,messages:WireMessage[],text:string,signal:AbortSignal,depth?:{cloudTokens:number;groqEffort:'low'|'medium'|'high'},options:{noTools?:boolean;lang?:ReplyLanguage}={}):Promise<{text?:string;reason:string;usage?:string;provider?:CloudProvider;delegated?:boolean}>{
   signal.throwIfAborted();
   // Guard the assembled payload too: cloud history or profile text can contain a secret.
   if(sensitiveClipboard(text)||messages.some(m=>sensitiveClipboard(m.content??'')||m.tool_calls?.some(c=>sensitiveClipboard(c.function.arguments))))return {reason:'Konteks diduga mengandung kredensial; hanya pemrosesan lokal'};
-  const tools=plainChat(text)?[]:[localTool];
+  const tools=plainChat(text)||options.noTools?[]:[localTool];
   const routed=await this.viaRouter(messages,tools,depth?.cloudTokens??cloudOutputBudget(text),signal,20000);
+  let partial:{text:string;provider:CloudProvider}|undefined;
   if(routed.result){
    const r=routed.result;
-   if(r.calls.length)return {reason:'9Router meminta kemampuan lokal untuk tugas ini'};
+   if(r.calls.length)return {reason:'9Router meminta kemampuan lokal untuk tugas ini',delegated:true};
    if(!r.truncated&&r.text.trim()&&!r.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1')){this.lastProvider='router';return {text:r.text,reason:'',provider:'router'};}
+   if(r.truncated&&usablePartial(r.text))partial={text:r.text,provider:'router'};
   }
+  // A cut-off answer beats an error when Groq cannot do better (no key, quota, outage).
+  const usePartial=(why:string)=>partial?(this.lastProvider=partial.provider,{text:partialAnswer(partial.text,options.lang),reason:'',provider:partial.provider}):{reason:why};
   const via=routed.reason||(routed.result?'9Router mengirim jawaban kosong atau terpotong':'');
-  if(!key)return {reason:(via?via+'; ':'')+'API key Groq belum tersedia'};
+  if(!key)return usePartial((via?via+'; ':'')+'API key Groq belum tersedia');
   const estimate=Math.ceil(JSON.stringify([messages,tools]).length/3)+256;
   const maxTokens=depth?.cloudTokens??cloudOutputBudget(text);
-  const blocked=this.reason(estimate+maxTokens);if(blocked)return {reason:(via?via+'; ':'')+blocked};
+  const blocked=this.reason(estimate+maxTokens);if(blocked)return usePartial((via?via+'; ':'')+blocked);
   let usage='';
   try{
    // Buffer this single turn: if a tool is requested or the response fails,
@@ -120,18 +141,21 @@ export class GroqHybrid {
    const run=(budget:number)=>completion(key,GROQ_MODEL,messages,tools,signal,()=>{},undefined,{maxTokens:budget,effort:depth?.groqEffort,onHeaders:h=>this.observe(h),onUsage:u=>{usage=u;}});
    let result=await run(maxTokens);
    signal.throwIfAborted();
-   if(result.calls.length)return {reason:'Groq meminta kemampuan lokal untuk tugas ini'};
-   // At most one retry, only for clear small talk, only when quota permits.
-   if(!tools.length&&(result.truncated||!result.text.trim())&&maxTokens<1536&&!this.reason(estimate+1536)){
-    result=await run(1536);signal.throwIfAborted();
+   if(result.calls.length)return {reason:'Groq meminta kemampuan lokal untuk tugas ini',delegated:true};
+   // At most one retry with a larger budget (gpt-oss can spend a small budget on reasoning alone), only when quota permits.
+   const bigger=Math.max(1536,Math.min(4096,maxTokens*2));
+   if((result.truncated||!result.text.trim())&&maxTokens<bigger&&!this.reason(estimate+bigger)){
+    if(result.truncated&&usablePartial(result.text)&&(!partial||result.text.length>partial.text.length))partial={text:result.text,provider:'groq'};
+    result=await run(bigger);signal.throwIfAborted();
    }
-   if(result.calls.length)return {reason:'Groq meminta kemampuan lokal untuk tugas ini'};
-   if(result.truncated)return {reason:'Respons Groq mencapai batas token; Ollama diperlukan untuk melanjutkan'};
-   if(!result.text.trim())return {reason:'Groq tidak mengirim teks jawaban'};
-   if(result.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1'))return {reason:'Respons Groq memakai format hasil lokal yang dicadangkan'};
+   if(result.calls.length)return {reason:'Groq meminta kemampuan lokal untuk tugas ini',delegated:true};
+   if(result.truncated&&usablePartial(result.text)){this.lastProvider='groq';return {text:partialAnswer(result.text,options.lang),reason:'',usage,provider:'groq'};}
+   if(result.truncated)return usePartial('Respons Groq mencapai batas token');
+   if(!result.text.trim())return usePartial('Groq tidak mengirim teks jawaban');
+   if(result.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1'))return usePartial('Respons Groq memakai format hasil lokal yang dicadangkan');
    this.lastProvider='groq';return {text:result.text,reason:'',usage,provider:'groq'};
   }catch(e){
-   const why=this.failure(e,signal);return {reason:via?via+'; '+why:why};
+   const why=this.failure(e,signal);return usePartial(via?via+'; '+why:why);
   }
  }
  lastProvider?:CloudProvider;

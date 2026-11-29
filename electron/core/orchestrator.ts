@@ -1,3 +1,4 @@
+import { parseToolArgs } from '../../shared/intel/response-guard';
 /* ABUD Universal Agent Orchestrator.
  *
  * Portions adapted from OpenJarvis desktop-v1.0.5 `agents/orchestrator.py`
@@ -109,7 +110,7 @@ export async function runAgent(run: AgentRun): Promise<AgentResult> {
       let observation: unknown;
       try {
         let args: unknown;
-        try { args = c.arguments.trim() ? JSON.parse(c.arguments) : {}; } catch { throw Error('Argumen bukan JSON valid'); }
+        try { args = parseToolArgs(c.arguments); } catch { throw Error('Argumen bukan JSON valid'); }
         if (!args || typeof args !== 'object' || Array.isArray(args)) throw Error('Argumen harus objek');
         entry.args = args as Record<string, unknown>;
         const tool = tools.find((t) => t.spec.name === c.name);
