@@ -17,6 +17,7 @@ import { reviewAnswer } from "../shared/intel/self-check";
 import { MonitorEngine, parseMonitorRequest, siteRequest, type MonitorRule, type MonitorSnapshot, type SiteProbe } from "../shared/monitor";
 import { probeSite, dueSites, describeProbe } from "./sentinel";
 import { PulseRecorder, buildPulse, type PulseSite } from "../shared/pulse";
+import { forgeCommand, FORGE_PROMPT, extractSkillMd } from "./forge";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
@@ -83,7 +84,7 @@ import { clipboardCommand, validateClipboard, clipboardPrompt, urlReport, Clipbo
 import { UndoHistory, undoCommand } from "./undo";
 import { rankWindows, windowCommand, describeWindows } from "./window-control";
 import { resolveAgent, profileAllows } from "../shared/agent-profiles";
-import { SkillLibrary, readSkill } from "./skill-import";
+import { SkillLibrary, readSkill, parseSkill } from "./skill-import";
 import { inspectSkill, skillReportText, assertSkillAllowed } from "./skill-guardian";
 import { quickStartPlan, quickStartPreferences } from "./quick-start";
 import { learnedPlan, traceDetail, TRACE_LABEL, type InferenceTrace } from "./trace-learning";
@@ -738,6 +739,22 @@ async function monitorSnapshot():Promise<MonitorSnapshot>{
   if(r.some(x=>x.kind==="ram"))snap.freeRamGiB=freemem()/2**30;
   if(r.some(x=>x.kind==="task_failed")&&taskQueue&&!taskQueueError)snap.tasks=taskQueue.view().tasks.map(t=>({id:t.id,title:t.title,status:t.status,error:t.error}));
   return snap;
+}
+/** FORGE install: the newest drafted SKILL.md in this chat, parsed, scanned by the Skill Guardian, and confirmed on the PC. */
+async function forgeInstall(chatId:string,name?:string):Promise<string>{
+  const msgs=store.chat(chatId).messages;
+  let md:string|undefined;
+  for(let i=msgs.length-1,seen=0;i>=0&&seen<8;i--){const m=msgs[i];if(m.role!=="assistant")continue;seen++;const x=extractSkillMd(String(m.content??""));if(x&&(!name||new RegExp("^name:\\s*"+name+"\\s*$","m").test(x))){md=x;break;}}
+  if(!md)return name?`Belum ada rancangan skill "${name}" di percakapan ini. Mulai dengan "buatkan skill untuk …".`:"Belum ada rancangan skill di percakapan ini. Mulai dengan \"buatkan skill untuk …\", lalu ketik \"pasang skill ini\".";
+  const skill=parseSkill(md);const report=inspectSkill(skill);
+  if(report.blocked)return `Skill "${skill.name}" tidak dipasang karena Skill Guardian menemukan masalah:\n${skillReportText(report)}`;
+  if(!win||win.isDestroyed())throw Error("Jendela ABUD tidak tersedia untuk konfirmasi.");
+  const ok=await dialog.showMessageBox(win,{type:"question",title:"ABUD Forge",message:`Pasang skill "${skill.name}"?`,detail:`${skill.description}\n\nSkill ini hanya panduan teks: tidak bisa memanggil tool, membuka file, atau memakai internet.\n${skillReportText(report)}\n\n${skill.guide.slice(0,600)}${skill.guide.length>600?"…":""}`,buttons:["Batal","Pasang"],defaultId:1,cancelId:0,noLink:true});
+  if(ok.response!==1)return "Skill tidak dipasang.";
+  new SkillLibrary(join(dataRoot(),"imported-skills.json")).add(skill);
+  try{blackBox().record({chatId,tool:"forge_install",level:1,args:{name:skill.name},outcome:"success",via:"forge",approved:true});}catch{/* log only */}
+  store.log("Forge","success","skill dipasang: "+skill.name);emit({type:"changed"});
+  return `Skill "${skill.name}" terpasang. Pakai dengan: /skill ${skill.name} <permintaanmu>. Kelola di Pengaturan → Skills.`;
 }
 async function firstSiteCheck(rule:Extract<MonitorRule,{kind:"site"}>):Promise<SiteProbe>{
   const p=await probeSite(rule.url,{timeoutMs:10000});siteLast.set(rule.url,Date.now());siteProbes.set(rule.url,p);
@@ -1668,6 +1685,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         catch(e){reply=errorText(e);}
         return localResult(reply);}
     }
+    // FORGE: "buatkan skill untuk …" drafts a SKILL.md (text only, no tools); "pasang skill ini" installs it after a PC check.
+    const forge=remote||shadowReq?undefined:forgeCommand(text);
+    if(forge?.kind==="install"){store.chat(chatId);let reply:string;try{reply=await forgeInstall(chatId,forge.name);}catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}return localResult(reply);}
+    const forgeDraft=forge?.kind==="draft";
+    if(forgeDraft)store.log("Forge","success","rancangan skill dimulai");
     const calc=proCalc(text);
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
     const pack=/^\/template (impor|ekspor)$/i.exec(text.trim());
@@ -2342,7 +2364,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let localTraceStart=0;
     const recordTrace=(t:InferenceTrace)=>{try{store.log(TRACE_LABEL,t.outcome==="complete"?"success":t.outcome==="cancelled"?"cancelled":t.outcome==="incomplete"?"unverified":"failed",traceDetail(t));}catch{/* optional diagnostics must not interrupt chat */}};
     const desktopSession=new DesktopSession();
-    const enabledTools=toolDefinitions.filter(t=>toolEnabled(t.function.name,prefs,remote)&&!imported&&profileAllows(profile,t.function.name));
+    const enabledTools=toolDefinitions.filter(t=>toolEnabled(t.function.name,prefs,remote)&&!imported&&profileAllows(profile,t.function.name)&&!forgeDraft);
     const enabledNames=new Set(enabledTools.map(t=>t.function.name));
     const skillHints=recipeContext(text,prefs,remote);
     let recall: Awaited<ReturnType<typeof semanticRecall>> | undefined;
@@ -2588,14 +2610,15 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
         // Appended after the history (not to the system prompt) so Groq's cached prefix stays stable.
         if(depthGuidance(depth))cloudWire.push({role:"system",content:depthGuidance(depth).trim()});
+        if(forgeDraft)cloudWire.push({role:"system",content:FORGE_PROMPT});
         {const tone=turnGuidance(text,inputMode,earlierUserTurns(c.messages.slice(0,-1)));if(tone)cloudWire.push({role:"system",content:tone.trim()});}
         {const mem=await memoryTurn(text,chatId,signal);if(mem)cloudWire.push({role:"system",content:mem});}
         store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}, maks ${depth.cloudTokens} token`);
         const lang=conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1)));
-        let result=await groqChat().attempt(key,cloudWire,text,signal,depth,{lang});
+        let result=forgeDraft?await groqChat().attempt(key,cloudWire,text,signal,depth,{lang,noTools:true}):await groqChat().attempt(key,cloudWire,text,signal,depth,{lang});
         // The cloud model wants the local agent, but there is none here (Mac without Ollama, local fallback off):
         // ask again without the delegation tool, so the owner gets a real answer instead of an error.
-        if(result.delegated&&!await localAgentReady(signal)&&!await cloudAgentReady(text,remote,!!imported,signal)){
+        if(result.delegated&&!await localAgentReady(signal)&&!await cloudAgentReady(text,remote,!!imported||forgeDraft,signal)){
           store.log("Groq fallback","success","AI lokal tidak tersedia; dijawab langsung oleh cloud tanpa delegasi.");
           result=await groqChat().attempt(key,[...cloudWire,{role:"system",content:"Tidak ada AI lokal atau tool pada perangkat ini untuk giliran ini. Jawab langsung sebaik mungkin dari pengetahuanmu dan riwayat. Jangan menyuruh pengguna mengucapkan atau mengetik perintah tertentu, dan jangan mengaku sudah menjalankan tindakan. Kalau permintaannya butuh akses nyata (file, aplikasi, web terbaru), katakan singkat apa yang belum bisa dilakukan di perangkat ini."}],text,signal,depth,{noTools:true,lang});
         }
@@ -2614,7 +2637,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       // No local agent here (Mac without Ollama): the owner's cloud model drives ABUD's tools instead
       // of answering "say this command". Same tools, switches, validation and confirmations as local.
-      const cloudAgent=await cloudAgentReady(text,remote,!!imported,signal);
+      const cloudAgent=await cloudAgentReady(text,remote,!!imported||forgeDraft,signal);
       const cloudTools=cloudAgent?selectCloudTools(text,enabledTools):[];
       if(cloudAgent&&!profile&&!specialist&&messages[0]?.role==="system"){
         const depthNow=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
@@ -2636,6 +2659,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!routedPlan)throw Error(modelSelectionError(installed,prefsNow.ollamaModel,freemem()));
       plan=routedPlan;chosen=routedPlan.model;
       if(!profile&&!imported&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+depthGuidance(depth)+turnGuidance(text,inputMode)+thinkingDirective(chosen.name,depth)};
+      if(forgeDraft)messages.push({role:"system",content:FORGE_PROMPT});
       store.log("gpu_route","success",`${chosen.name} · ${routedPlan.mode} · max output ${routedPlan.maxTokens} tokens (estimasi)${routed.learned?" · learned trace":""}`);
       store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · ${chosen.name}${thinkingDirective(chosen.name,depth)||""}`);
       chosenName=chosen.name;

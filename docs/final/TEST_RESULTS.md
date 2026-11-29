@@ -55,3 +55,8 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 ## RC16 PULSE (2026-11-29, Linux, mock model)
 - `tests/pulse.test.ts`: 4 tests (rate limit, buffer cap, invalid samples dropped, fresh line after a closed panel, AI median/p95/tokens per second from measured calls only, empty state).
 - `npm run test:cloud-agent`: Mission Control draws live CPU/RAM/ABUD-memory lines, AI median from the measured mock calls, and both SENTINEL sites with state text; a screenshot was checked by eye.
+
+## RC17 FORGE (2026-11-29, Linux, mock model)
+- `tests/forge.test.ts`: 5 tests (draft and install commands, SKILL.md extraction with name and license clean-up, Skill Guardian flags a secret-asking draft).
+- `npm run test:cloud-agent`: "buatkan skill untuk …" drafted a SKILL.md with no tools offered (not even the delegation tool), "pasang skill ini" showed the PC confirmation and installed a text-only skill, a second install was refused, and a chat without a draft explains how to start.
+- Not checked: the quality of a real model's draft, and using the skill (`/skill`) needs a local model.

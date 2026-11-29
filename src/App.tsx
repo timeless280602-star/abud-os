@@ -797,7 +797,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC16</span>
+          <span className="version">PERSONAL AI / V1.0 RC17</span>
         </div>
         <div className="top-status">
           {api&&<button className="diagnostics-control" title="Mode mini: jendela kecil selalu di atas" onClick={()=>void api.call("miniToggle").catch(()=>{})}>MINI</button>}

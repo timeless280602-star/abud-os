@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.17 (2026-11-29, FORGE: buat skill sendiri)
+- FORGE (roadmap P3): ketik "buatkan skill untuk merangkum notulen rapat jadi poin aksi" dan AI menyusun SKILL.md (nama, deskripsi, langkah). Selama menyusun, AI tidak diberi tool apa pun. Lalu ketik "pasang skill ini" (atau "pasang skill <nama>"): ABUD mengambil rancangan terakhir di percakapan itu, memeriksanya dengan parser dan Skill Guardian yang sama seperti impor file, lalu meminta konfirmasi di PC sebelum memasang. Pemasangan dicatat di Black Box.
+- Skill hasil Forge hanya panduan teks: tidak bisa memanggil tool, membuka file, atau memakai internet. Pakai dengan "/skill <nama> <permintaan>". Rancangan yang meminta password, API key atau akses lain ditolak Skill Guardian.
+
 ## 1.0.0-rc.16 (2026-11-29, PULSE: angka langsung)
 - PULSE (roadmap P3): Mission Control kini punya bagian angka langsung, yaitu CPU PC, RAM bebas, dan memori yang dipakai ABUD sendiri (semua proses Electron). Ketiganya digambar sebagai garis beberapa menit terakhir; arahkan kursor ke garis untuk melihat nilainya. Ada juga "Kecepatan AI" (median dan p95 waktu jawab 15 menit terakhir, jumlah panggilan lokal/cloud, token per detik) dari waktu yang benar-benar terukur, plus status situs SENTINEL (aktif, tidak bisa diakses, SSL hampir habis) dengan ikon dan teks, tidak hanya warna. "Lihat angka" menampilkan tabelnya.
 - Hemat untuk Mac lama: angka hanya diambil setiap 2 detik selama Mission Control terbuka dan jendela terlihat. Tidak ada pengambilan data di latar belakang.
