@@ -78,6 +78,9 @@ Di mode mini kamu bisa bertanya (jalur dan izin sama seperti chat biasa, percaka
 ## Membaca tulisan di layar
 "baca tulisan di layar" atau "teks apa yang ada di layar" memakai OCR bawaan sistem (Windows OCR, atau Vision di macOS 10.15+), di perangkat ini, tanpa Ollama. Password, PIN, OTP, nomor kartu, NIK, nomor rekening, token, email dan nomor telepon disamarkan sebelum teks dipakai model mana pun. Screenshot tidak pernah dikirim ke cloud. Butuh izin "Screen" aktif di Pengaturan, dan di Mac izin Perekaman Layar.
 
+## Perintah tersimpan (Command Replay)
+Setelah ABUD berhasil melakukan sesuatu, misalnya "simpenin di notes: beli susu", ketik **simpan sebagai perintah belanja**. Lain kali cukup ketik **jalankan perintah belanja dengan beli roti**: langkah yang sama dijalankan dengan isian baru, tanpa menunggu model AI. Kata dari permintaan asli yang dipakai di langkahnya menjadi isian; beberapa isian dipisah dengan `|`. **daftar perintah** menampilkan semua perintah dan isiannya, **hapus perintah belanja** menghapusnya. Setiap langkah tetap meminta izin Guardian sesuai levelnya dan tercatat di Black Box. Awali dengan "simulasikan:" untuk melihat dulu apa yang akan dijalankan.
+
 ## Audio rapat (Meeting Observer)
 Windows merekam suara sistem (Zoom, Meet, Teams) setelah kamu setuju. Di Mac, ini butuh macOS 13 atau lebih baru dan izin Perekaman Layar. macOS 12 (misalnya MacBook Air 2015) tidak punya fitur ini dari sistem: pakai mikrofon, atau pasang driver audio gratis BlackHole lalu jadikan perangkat keluaran.
 

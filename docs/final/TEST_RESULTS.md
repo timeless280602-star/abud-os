@@ -40,3 +40,8 @@ Test baru: `tests/intel-core.test.ts`, `tests/orchestrator.test.ts`, `tests/core
 | Black Box | 12 catatan, rantai hash utuh |
 
 Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuhan heap ≥ 40 MB, listener/handle/DOM bertambah, giliran hilang, izin tertinggal, rantai hash putus, p95 chat ≥ 5 dtk. Belum diuji: berjam-jam di Mac/Windows nyata dengan model dan suara asli.
+
+## RC14 Command Replay (2026-11-29, Linux/X11, mock model)
+- `tests/command-replay.test.ts`: 8 tests (parsing, slots, fill limits, no template injection, store limits, tampered file rejected, file mode 600).
+- `npm run test:cloud-agent`: a successful create_note turn saved as "belanja", replayed with a new value without a model call, Black Box via "replay belanja", list with run count, Shadow Run simulation, Guardian level 0 asks and a refusal stops the step, delete.
+- vitest 932/933 (the one known markitdown docx environment failure), all `scripts/*-test.cjs` harnesses, `test:desktop`, `test:mini` pass.
