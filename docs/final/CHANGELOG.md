@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.5 (2026-11-29, P0 + roadmap P2)
+- Riset mendalam (P2.2): laporan riset dan riset web kini menandai temuan dari sumber berbeda yang mungkin bertentangan (angka berbeda dengan satuan sama, atau satu sumber menyangkal yang lain). ABUD tidak memutuskan mana yang benar.
+- Dokumen profesional (P2.6): dokumen buatan ABUD diverifikasi sebelum dilaporkan selesai (ada, tidak kosong, tanda format DOCX/PPTX/XLSX/PDF benar); kalau tidak valid, ABUD melapor gagal.
+
 ## 1.0.0-rc.4 (2026-11-29, Agen cloud)
 - Perbaikan Mac tanpa AI lokal: permintaan tindakan ("bukain Spotify", "simpenin di notes", "ingetin jam 7") sekarang langsung DIJALANKAN oleh model cloud (9Router, lalu Groq) lewat tool ABUD asli, bukan dijawab "ucapkan perintah ini". Izin Settings, validasi argumen, dan konfirmasi desktop sama persis dengan jalur Ollama.
 - Hanya tool yang relevan dikirim (maks 12); `inspect_screen` dan memori lintas sesi tidak pernah dikirim; hasil tool dipotong 3.500 karakter dan disaring dari kredensial.

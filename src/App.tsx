@@ -788,7 +788,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC4</span>
+          <span className="version">PERSONAL AI / V1.0 RC5</span>
         </div>
         <div className="top-status">
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}

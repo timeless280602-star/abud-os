@@ -1,3 +1,4 @@
+import { conflictReport } from '../shared/intel/contradictions';
 import {articleUrl,readArticle,type Article,type ReaderPort} from './article-reader';
 import {collectWebSearch,validateSearch,type SearchResult} from './web-search';
 import {sensitiveClipboard} from './clipboard-intelligence';
@@ -74,7 +75,7 @@ export function inspectBrowseFindings(r:{text:string;calls:unknown[];truncated:b
  return {findings,rejected,returned:raw.length};
 }
 export function checkBrowseFindings(r:{text:string;calls:unknown[];truncated:boolean},e:BrowseEvidence){return inspectBrowseFindings(r,e).findings;}
-export function browseReport(plan:BrowsePlan,e:BrowseEvidence,findings:BrowseFinding[],aiNote:string){return [`Topik: ${plan.query}`,`Diambil: ${new Date().toISOString()}`, ...plan.report,`${e.sources.length}/${plan.selected.length} artikel terpilih berhasil dibaca; ${plan.indexed} hasil indeks. Teks terbatas, bukan verifikasi independen.`,aiNote,...findings.map(f=>`[${f.id}] ${f.claim}\nKutipan cocok: “${f.quote}”`),findings.length<2?'Bukti lintas sumber belum cukup untuk kesimpulan.':'Temuan dari beberapa sumber (bukan verifikasi independen atau jaminan bahwa klaim didukung sepenuhnya).',...e.sources.map(a=>`[${a.id}] ${a.title}\n${a.url}\n${a.truncated?'Teks terpotong. ':''}Cuplikan: ${a.text.slice(0,260)}`),...e.failures.map(u=>`Gagal dibaca: ${u}`)].join('\n\n');}
+export function browseReport(plan:BrowsePlan,e:BrowseEvidence,findings:BrowseFinding[],aiNote:string){return [`Topik: ${plan.query}`,`Diambil: ${new Date().toISOString()}`, ...plan.report,`${e.sources.length}/${plan.selected.length} artikel terpilih berhasil dibaca; ${plan.indexed} hasil indeks. Teks terbatas, bukan verifikasi independen.`,aiNote,...findings.map(f=>`[${f.id}] ${f.claim}\nKutipan cocok: “${f.quote}”`),...(conflictReport(findings)?[conflictReport(findings)]:[]),findings.length<2?'Bukti lintas sumber belum cukup untuk kesimpulan.':'Temuan dari beberapa sumber (bukan verifikasi independen atau jaminan bahwa klaim didukung sepenuhnya).',...e.sources.map(a=>`[${a.id}] ${a.title}\n${a.url}\n${a.truncated?'Teks terpotong. ':''}Cuplikan: ${a.text.slice(0,260)}`),...e.failures.map(u=>`Gagal dibaca: ${u}`)].join('\n\n');}
 
 // A limited evidence-based draft, never a fabricated completed literature review.
 export function publicStudyDraft(topic:string,e:BrowseEvidence,findings:BrowseFinding[]):string{

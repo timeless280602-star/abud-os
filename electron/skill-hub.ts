@@ -8,9 +8,13 @@ import {
   mkdirSync,
   realpathSync,
   statSync,
+  openSync,
+  readSync,
+  closeSync,
   readFileSync,
   readdirSync,
 } from "node:fs";
+import { verifyDocumentBytes, type DocCheck } from "../shared/document-verify";
 import { join, relative, isAbsolute, extname } from "node:path";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -338,7 +342,7 @@ export async function documentJob(
       throw Error("Format dokumen belum didukung.");
     payload.path = file;
   }
-  return JSON.parse(
+  const out = JSON.parse(
     await runProgram(
       c.python,
       [join(scripts, "documents.py")],
@@ -346,6 +350,18 @@ export async function documentJob(
       signal,
     ),
   );
+  if (input.operation !== "read" && out && typeof out.output === "string") {
+    // Verify before reporting success: exists, not empty, right format signature.
+    let check: DocCheck;
+    try {
+      const fd = openSync(out.output, "r"); const head = Buffer.alloc(8);
+      try { readSync(fd, head, 0, 8, 0); } finally { closeSync(fd); }
+      check = verifyDocumentBytes(out.output, statSync(out.output).size, head);
+    } catch { check = { ok: false, reason: "file tidak ditemukan setelah dibuat" }; }
+    if (!check.ok) throw Error(`Dokumen gagal diverifikasi: ${check.reason}.`);
+    out.verified = { format: check.format, bytes: check.bytes };
+  }
+  return out;
 }
 export async function upscaleJob(
   c: SkillConfig,
