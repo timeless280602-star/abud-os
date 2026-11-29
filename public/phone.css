@@ -37,3 +37,5 @@ body:has(#controls:not([hidden])) #status{position:fixed;left:0;right:0;bottom:c
 .composer .mic,.composer .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
 .composer .mic{background:#1c1018;border-color:#5a2636;color:#f3bbc9}.composer .mic[aria-pressed=true]{background:#ff335d;color:#fff;box-shadow:0 0 0 4px rgba(255,51,93,.25)}
 @media(max-width:360px){.composer{flex-wrap:nowrap}.composer button{width:44px}}
+
+.approval-list{list-style:none;padding:0;margin:.5rem 0;display:grid;gap:.6rem}.approval-list li{border:1px solid rgba(255,60,90,.35);border-radius:12px;padding:.6rem;overflow-wrap:anywhere}.approval-list small{opacity:.8}

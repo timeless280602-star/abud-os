@@ -10,6 +10,8 @@ const METHOD_PERMISSION: Record<string, Permission> = {
   // Per-kind permission (memory / computer:tasks) is checked again by the PC.
   syncPull: 'chat', syncWrite: 'computer:tasks',
   pcControl: 'computer:control',
+  // Guardian approvals from the phone: the same explicit permission as remote PC control.
+  approvals: 'computer:control', approvalDecide: 'computer:control',
   // Handoff needs chat here; the PC also requires 'memory' because it reveals conversations.
   handoffToPc: 'chat', handoffPull: 'chat',
 };

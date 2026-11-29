@@ -97,11 +97,12 @@ try {
   await mobile.locator("#token").fill(pairing.token);
   await mobile.locator("#connect").click();
   await mobile.locator("#controls").waitFor();
+  await mobile.locator("#more > summary").click();
   await mobile.locator("#read").uncheck();
   await mobile.locator("#text").fill("Halo lewat teks");
-  await mobile.locator("#form button").click();
+  await mobile.locator("#form button.send").click();
   await mobile
-    .getByText("ABUD: Terhubung ke ABUD di PC.", { exact: true })
+    .locator("#messages").getByText("Terhubung ke ABUD di PC.", { exact: true })
     .waitFor();
   await mobile.evaluate(() => {
     window.__openMics = 0;
@@ -142,7 +143,7 @@ try {
   });
   await mobile.locator("#listen").click();
   await mobile
-    .getByText("Lo: Halo dari iPhone", { exact: true })
+    .locator("#messages .message.user").getByText("Halo dari iPhone", { exact: true })
     .waitFor({ timeout: 15000 });
   await mobile.waitForFunction(
     () => document.getElementById("status").textContent === "Mendengarkan…",
