@@ -12,7 +12,7 @@ const allowed = new Set([
   "reminderList", "reminderAdd", "reminderCancel", "meetingTranscribe", "meetingSummary",
   "captureScreenshot", "screenRecordingLog",
   "saveRecording", "saveScreenshot", "alarmTest", "alarmStop",
-  "modelSetup", "skillStatus", "skillHealth", "skillInstallOffice", "resourceStatus",
+  "modelSetup", "skillStatus", "voiceStatus", "backupList", "backupCreate", "backupRestore", "updateCheck", "updateDownload", "updateInstall", "skillHealth", "skillInstallOffice", "resourceStatus",
   "importedSkillList", "importedSkillAdd", "importedSkillRemove",
   "skillPick",
   "skillProbe",

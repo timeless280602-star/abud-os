@@ -1,6 +1,6 @@
 import {existsSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 export type SafetyState={locked:boolean;reason:string;unclean:boolean};
-const safeMethods=new Set(['snapshot','metrics','phoneStatus','taskList','reminderList','calendarStatus','meetingArmStatus','resourceStatus','skillStatus','diagnostics','emergencyStatus','missionStatus','usageReport','inboxList','monitorList','emergencyStop','emergencyResume','stop','wakeStop','phoneStop','alarmStop','meetingVoiceCancel','meetingDisarm','mobileUnshare']);
+const safeMethods=new Set(['snapshot','metrics','phoneStatus','taskList','reminderList','calendarStatus','meetingArmStatus','resourceStatus','skillStatus','voiceStatus','backupList','diagnostics','emergencyStatus','missionStatus','usageReport','inboxList','monitorList','emergencyStop','emergencyResume','stop','wakeStop','phoneStop','alarmStop','meetingVoiceCancel','meetingDisarm','mobileUnshare']);
 export function allowedWhileLocked(method:string){return safeMethods.has(method);}
 export class SafetySession {
  private state:SafetyState; private epoch=0;

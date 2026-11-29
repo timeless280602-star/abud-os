@@ -82,7 +82,10 @@ import { GroqCooldown } from "./smart-router";
 import {routineNotification} from "../shared/routine";
 import {localBriefing} from "./briefing";
 import { catalog, recipeContext, toolEnabled, assertSkillGroup } from "./skill-catalog";
-import { pythonCandidates, localRequirements, needsPackages, probePackages } from "./skill-bootstrap";
+import { activeVoiceEngine, fishFailureReason, VoiceStatus } from "./voice-status";
+import { backupOnVersionChange, createBackup, listBackups, restoreBackup, KEEP_BACKUPS } from "./backup";
+import { checkForUpdate, downloadUpdate, verifyDownloaded, type UpdateCheck, type UpdateFile } from "./updater";
+import { pythonCandidates, localRequirements, needsPackages, probePackages, documentReadCheck } from "./skill-bootstrap";
 import { freePreferences, freeTools } from "./free-policy";
 import { fishProfileSpeech, groqFreeSpeech } from "./free-voice";
 import { MediaRecovery } from "./media-recovery";
@@ -130,7 +133,7 @@ import { windowsTaskXml, windowsCreateArgs, windowsDeleteArgs, macReminderArgs, 
 import { macStatus, requestMac, MAC_ORDER, type MacPermission, type MacPermissionPorts, type PermState } from "./mac-permissions";
 import { join, dirname, basename, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { cpus, totalmem, freemem, platform, hostname, uptime } from "node:os";
+import { cpus, totalmem, freemem, platform, hostname, uptime, release } from "node:os";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
@@ -726,6 +729,7 @@ const homeConfirm=(remote:boolean)=>async(p:{title:string;detail:string;risk:str
 const personalMemory=()=>new PersonalMemory(join(dataRoot(),"personal-memory.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});
 
 let voiceRecovery: MediaRecovery | undefined;
+const voiceStatus=new VoiceStatus();
 const voiceMedia=()=>voiceRecovery??=new MediaRecovery(service=>join(dataRoot(),service+"-cooldown.json"));
 let hybrid:GroqHybrid|undefined;
 const agendaDrafts=new Map<string,{draft:AgendaDraft;at:number}>();
@@ -2479,6 +2483,10 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
   });
 }
+async function ask(message:string,detail:string,yes:string){
+  return (await dialog.showMessageBox(win,{type:"question",message,detail,buttons:["Batal",yes],defaultId:0,cancelId:0})).response===1;
+}
+let lastUpdate:UpdateCheck|undefined,downloadedUpdate:{path:string;file:UpdateFile}|undefined,updateDownloading=false;
 async function confirm(message: string) {
   return (
     (
@@ -3008,7 +3016,9 @@ async function dispatch(method: Method, input: any, remote = false) {
         if(existing)found=JSON.parse(await runProgram(c.python,["-I","-c",probePackages,JSON.stringify(localRequirements)],undefined,signal,15000));
         const missing=needsPackages(found,localRequirements);
         const cacheCheck=async()=>{try{await runProgram(c.python,["-I","-c","from faster_whisper import WhisperModel; WhisperModel('small',device='cpu',compute_type='int8',local_files_only=True); print('ready')"],undefined,signal,90000);return true;}catch{signal.throwIfAborted();return false;}};
-        if(existing&&!missing.length&&await cacheCheck())return "Office dan Whisper lokal sudah terpasang. Model small dapat dimuat dari cache; uji dokumen dan mikrofon sebelum digunakan.";
+        const documentCheck=async()=>{try{return (await runProgram(c.python,["-I","-c",documentReadCheck],undefined,signal,60000)).trim().endsWith("ready");}catch{signal.throwIfAborted();return false;}};
+        const documentsReady=existing&&!missing.some(n=>n!=="faster-whisper")&&await documentCheck();
+        if(existing&&!missing.length&&documentsReady&&await cacheCheck())return "Office dan Whisper lokal sudah terpasang. Model small dapat dimuat dari cache; uji dokumen dan mikrofon sebelum digunakan.";
         const answer=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Siapkan Office & Voice lokal",message:"Siapkan paket Office dan Faster Whisper lokal?",detail:"Paket gratis dari PyPI dan model Whisper small dari Hugging Face; perlu internet dan ruang disk. Tidak mengirim audio. Paket dapat menjalankan kode saat instalasi. Lokasi: "+venv,buttons:["Batal","Siapkan"],defaultId:0,cancelId:0});
         if(answer.response!==1)return "Setup dibatalkan.";
         signal.throwIfAborted();safety.assert(safetyEpoch);
@@ -3016,10 +3026,11 @@ async function dispatch(method: Method, input: any, remote = false) {
         if(!existsSync(c.python)||!existsSync(join(venv,"pyvenv.cfg")))throw Error("Virtual environment belum valid.");
         const folder=helperScripts();const requirements=join(folder,"requirements-documents.txt");
         writeFileSync(requirements,readFileSync(join(__dirname,"python","requirements-documents.txt")));
-        if(missing.some(n=>n!=="faster-whisper"))await runProgram(c.python,["-I","-m","pip","--isolated","install","--no-input","--disable-pip-version-check","--index-url","https://pypi.org/simple","-r",requirements],undefined,signal,600000);
+        if(missing.some(n=>n!=="faster-whisper")||!documentsReady)await runProgram(c.python,["-I","-m","pip","--isolated","install","--no-input","--disable-pip-version-check","--index-url","https://pypi.org/simple","-r",requirements],undefined,signal,600000);
         if(missing.includes("faster-whisper"))await runProgram(c.python,["-I","-m","pip","--isolated","install","--no-input","--disable-pip-version-check","--index-url","https://pypi.org/simple","faster-whisper>=1.1,<2"],undefined,signal,600000);
         const verified=JSON.parse(await runProgram(c.python,["-I","-c",probePackages,JSON.stringify(localRequirements)],undefined,signal,15000));
         if(needsPackages(verified,localRequirements).length)throw Error("Masih ada dependency belum terpasang.");
+        if(!await documentCheck())throw Error("Paket dokumen terpasang, tetapi uji baca Word gagal. Buka Settings → Skills untuk detail.");
         if(!await cacheCheck()){await runProgram(c.python,["-I","-c","from faster_whisper import WhisperModel; WhisperModel('small',device='cpu',compute_type='int8'); print('ready')"],undefined,signal,600000);if(!await cacheCheck())throw Error("Model Whisper belum dapat dimuat secara lokal.");}
         return "Office dan model Whisper small terverifikasi terpasang. Lakukan tes dokumen dan mikrofon.";
       });
@@ -3212,6 +3223,55 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(remote)throw Error("Konteks hanya tersedia di desktop.");
       if(typeof input==="string"&&input.length<=256)contextHub.clear(input);else contextHub.clear();
       workspaceObservation.clear();return true;
+    }
+    case "voiceStatus":return voiceStatus.view(store.data.preferences,process.platform);
+    case "backupList":{
+      if(remote)throw Error("Cadangan data hanya bisa dikelola di ABUD desktop.");
+      return {keep:KEEP_BACKUPS,backups:listBackups(dataRoot()).map(({files,skipped,...m})=>({...m,files:files.length,bytes:files.reduce((n,f)=>n+f.bytes,0),skipped:skipped.length}))};
+    }
+    case "backupCreate":{
+      if(remote)throw Error("Cadangan data hanya bisa dikelola di ABUD desktop.");
+      if(active)throw Error("Tunggu proses aktif selesai");
+      store.save();const m=createBackup(dataRoot(),"manual",app.getVersion());
+      store.log("Cadangan data","success",m.id+" · "+m.files.length+" file");
+      return {id:m.id,files:m.files.length};
+    }
+    case "backupRestore":{
+      if(remote)throw Error("Cadangan data hanya bisa dikelola di ABUD desktop.");
+      if(active||desktopTask)throw Error("Proses aktif. Hentikan dulu sebelum memulihkan data.");
+      if(!await ask("Pulihkan data dari cadangan "+input+"?","Data sekarang disimpan dulu sebagai cadangan baru (tidak ada yang dihapus), lalu ABUD dimulai ulang.","Pulihkan"))return null;
+      safety.assert(safetyEpoch);
+      const r=restoreBackup(dataRoot(),input,app.getVersion());
+      // The running app still holds the old data in memory: restart at once so nothing writes it back.
+      quitting=true;setTimeout(()=>{app.relaunch();app.exit(0);},50);
+      return r;
+    }
+    case "updateCheck":{
+      if(remote)throw Error("Update hanya bisa dicek di ABUD desktop.");
+      lastUpdate=await checkForUpdate(app.getVersion(),{platform:process.platform,arch:process.arch,darwinMajor:process.platform==="darwin"?Number(release().split(".")[0]):undefined},fetch as never,AbortSignal.timeout(20000));
+      return lastUpdate;
+    }
+    case "updateDownload":{
+      if(remote)throw Error("Update hanya bisa diunduh di ABUD desktop.");
+      const file=lastUpdate?.status==="available"?lastUpdate.files.find(f=>f.kind===input):undefined;
+      if(!file)throw Error("Cek update dulu; file "+(input==="patch"?"patch":"installer")+" tidak tersedia untuk komputer ini.");
+      if(updateDownloading)throw Error("Unduhan update sedang berjalan.");
+      updateDownloading=true;
+      try{const path=await downloadUpdate(dataRoot(),file,fetch as never,AbortSignal.timeout(30*60000));downloadedUpdate={path,file};store.log("Update","success","Diunduh dan cocok SHA-256: "+file.name);return {name:file.name,kind:file.kind,bytes:file.bytes,sha256:file.sha256};}
+      finally{updateDownloading=false;}
+    }
+    case "updateInstall":{
+      if(remote)throw Error("Update hanya bisa dipasang di ABUD desktop.");
+      if(!downloadedUpdate||!verifyDownloaded(downloadedUpdate.path,downloadedUpdate.file.sha256))throw Error("File update belum diunduh atau sudah berubah. Unduh ulang.");
+      if(active||desktopTask)throw Error("Proses aktif. Hentikan dulu sebelum memasang update.");
+      const {path,file}=downloadedUpdate;
+      if(!await ask("Pasang "+file.name+"?",process.platform==="win32"?"ABUD membuat cadangan data dulu, lalu menutup diri dan menjalankan installer.":"ABUD membuat cadangan data dulu, lalu membuka file DMG. Ikuti petunjuk di jendela DMG.","Pasang"))return null;
+      safety.assert(safetyEpoch);
+      store.save();const b=createBackup(dataRoot(),"before-update",app.getVersion());
+      store.log("Update","success","Cadangan "+b.id+" dibuat sebelum memasang "+file.name);
+      if(process.platform==="win32"){spawn(path,[],{detached:true,stdio:"ignore"}).unref();quitting=true;setTimeout(()=>app.quit(),800);}
+      else{const e=await shell.openPath(path);if(e)throw Error("File update tidak bisa dibuka: "+e);}
+      return {started:true,backup:b.id};
     }
     case "snapshot":
       return store.snapshot(hotkeyError);
@@ -3446,10 +3506,12 @@ async function dispatch(method: Method, input: any, remote = false) {
       const p=store.data.preferences;
       return exclusive(s=>{
         const local=()=>desktopSpeech(join(__dirname,"local-tts.ps1"),input,s);
-        if(!p.fishFreeVoice)return local();
+        const engine=activeVoiceEngine(p),started=Date.now();
+        const spoken=async<T>(run:()=>Promise<T>)=>{try{const r=await run();voiceStatus.ok(engine,Date.now()-started);return r;}catch(e){if(s.aborted)throw e;const reason=engine.kind==="fish"?fishFailureReason(e,engine):errorText(e);voiceStatus.fail(engine,Date.now()-started,reason);throw Error(reason);}};
+        if(!p.fishFreeVoice)return spoken(local);
         const key=store.key("fish");
         if(!key||!p.voiceId)throw Error("Isi Fish API key dan Voice ID lama di Settings.");
-        return voiceMedia().run("fish-tts",s,()=>fishProfileSpeech(p.fishVoiceProfile,key,p.voiceId,input,s),undefined);
+        return spoken(()=>voiceMedia().run("fish-tts",s,()=>fishProfileSpeech(p.fishVoiceProfile,key,p.voiceId,input,s),undefined));
       });
     }
     case "testGroq":throw Error("Untuk menguji Groq Free tier, aktifkan Groq Chat di Settings dan kirim pesan biasa.");
@@ -3495,6 +3557,8 @@ else {
     win?.focus();
   });
   app.whenReady().then(async () => {
+    // One rotating backup whenever the installed version changes (after an update or a downgrade).
+    try{backupOnVersionChange(app.getPath("userData"),app.getVersion());}catch(e){console.error("Backup sebelum migrasi gagal",errorText(e));}
     try {
       store = new Store(app.getPath("userData"), {
         available: () =>
@@ -3505,7 +3569,11 @@ else {
         decrypt: (b) => safeStorage.decryptString(b),
       });
     } catch (e) {
-      dialog.showErrorBox("ABUD OS", errorText(e));
+      const root=app.getPath("userData"),latest=listBackups(root).find(b=>b.files.some(f=>f.path==="abud-data.json"));
+      if(!latest)dialog.showErrorBox("ABUD OS", errorText(e));
+      else if(dialog.showMessageBoxSync({type:"error",title:"ABUD OS",message:errorText(e),detail:"Ada cadangan dari "+new Date(latest.createdAt).toLocaleString("id-ID")+" ("+latest.reason+"). Memulihkan menyimpan file sekarang sebagai cadangan baru dulu; tidak ada yang dihapus.",buttons:["Keluar","Pulihkan cadangan"],defaultId:0,cancelId:0})===1){
+        try{restoreBackup(root,latest.id,app.getVersion());app.relaunch();}catch(r){dialog.showErrorBox("ABUD OS","Pemulihan gagal: "+errorText(r));}
+      }
       app.quit();
       return;
     }
