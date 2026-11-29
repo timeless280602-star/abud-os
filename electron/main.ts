@@ -119,6 +119,7 @@ import {
   systemPreferences,
 } from "electron";
 import { agendaQuestion, parseAgenda, merge as mergeAgenda, nextQuestion, draftTimes, describeDraft, type AgendaDraft } from "../shared/agenda";
+import { windowsTaskXml, windowsCreateArgs, windowsDeleteArgs, macReminderArgs, MAC_DELETE_SCRIPT, systemQuestion, formatSystem, parseBattery, type SystemSnapshot } from "./os-integration";
 import { macStatus, requestMac, MAC_ORDER, type MacPermission, type MacPermissionPorts, type PermState } from "./mac-permissions";
 import { join, dirname, basename, sep, extname } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -131,6 +132,7 @@ import {
   writeFileSync,
   mkdirSync,
   readFileSync,
+  statfsSync,
   realpathSync,
   statSync,
   readdirSync,
@@ -728,6 +730,46 @@ function ownerMemory(query:string):string[]{
     return out;
   }catch{return [];}
 }
+/** Reminders mirrored into the OS (Windows Task Scheduler / macOS Reminders), keyed by ABUD reminder id. */
+const osReminderFile=()=>join(dataRoot(),"os-reminders.json");
+function osReminderMap():Record<string,{kind:"win"|"mac";ref:string}>{try{const v=JSON.parse(readFileSync(osReminderFile(),"utf8"));return v&&typeof v==="object"?v:{};}catch{return {};}}
+function saveOsReminderMap(m:Record<string,{kind:"win"|"mac";ref:string}>){try{writeFileSync(osReminderFile(),JSON.stringify(m),{mode:0o600});}catch{/* best effort */}}
+function runQuiet(cmd:string,args:string[],ms=15000):Promise<{code:number;out:string}>{return new Promise(resolve=>{let out="";const c=spawn(cmd,args,{shell:false,windowsHide:true,stdio:["ignore","pipe","ignore"]});c.stdout?.on("data",d=>{if(out.length<4000)out+=String(d);});const t=setTimeout(()=>{c.kill();resolve({code:-1,out});},ms);c.once("error",()=>{clearTimeout(t);resolve({code:-1,out});});c.once("exit",code=>{clearTimeout(t);resolve({code:code??-1,out});});});}
+/** Best effort: put the reminder into the OS so it fires even with ABUD closed. Returns where it went, or "". */
+async function osReminder(item:{id:string|number;title:string;due:number}):Promise<string>{
+  const id=String(item.id);if(item.due<Date.now()+60000)return "";
+  try{
+    if(process.platform==="win32"){
+      const xml=join(app.getPath("temp"),"abud-reminder-"+id.replace(/[^A-Za-z0-9_-]/g,"")+".xml");
+      writeFileSync(xml,Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from(windowsTaskXml({id,title:item.title,due:item.due}),"utf16le")]));
+      const r=await runQuiet("schtasks.exe",windowsCreateArgs(id,xml));try{rmSync(xml,{force:true});}catch{/* temp */}
+      if(r.code!==0)return "";
+      const m=osReminderMap();m[id]={kind:"win",ref:id};saveOsReminderMap(m);return "Windows Task Scheduler";
+    }
+    if(process.platform==="darwin"){
+      const r=await runQuiet("/usr/bin/osascript",macReminderArgs({id,title:item.title,due:item.due}),60000);
+      if(r.code!==0||!r.out.trim())return "";
+      const m=osReminderMap();m[id]={kind:"mac",ref:r.out.trim().slice(0,200)};saveOsReminderMap(m);return "aplikasi Reminders macOS";
+    }
+  }catch(e){console.error("OS reminder",errorText(e));}
+  return "";
+}
+async function osReminderDelete(id:string|number){
+  const m=osReminderMap(),e=m[String(id)];if(!e)return;delete m[String(id)];saveOsReminderMap(m);
+  if(e.kind==="win")await runQuiet("schtasks.exe",windowsDeleteArgs(e.ref));
+  else await runQuiet("/usr/bin/osascript",["-e",MAC_DELETE_SCRIPT,e.ref]);
+}
+async function systemSnapshot():Promise<SystemSnapshot>{
+  const sample=()=>cpus().map(c=>({idle:c.times.idle,total:Object.values(c.times).reduce((a,b)=>a+b,0)}));
+  const a=sample();await new Promise(r=>setTimeout(r,500));const b=sample();
+  const idle=b.reduce((s,x,i)=>s+x.idle-(a[i]?.idle??0),0),total=b.reduce((s,x,i)=>s+x.total-(a[i]?.total??0),0);
+  let battery:SystemSnapshot["battery"];
+  if(process.platform==="darwin")battery=parseBattery("darwin",(await runQuiet("/usr/bin/pmset",["-g","batt"],5000)).out);
+  else if(process.platform==="win32")battery=parseBattery("win32",(await runQuiet("powershell.exe",["-NoProfile","-Command","$b=Get-CimInstance Win32_Battery|Select-Object -First 1;if($b){\"$($b.EstimatedChargeRemaining)|$($b.BatteryStatus)\"}"],8000)).out);
+  let diskFreeGB:number|undefined,diskTotalGB:number|undefined;
+  try{const st=statfsSync(process.platform==="win32"?(process.env.SystemDrive??"C:")+"\\":"/");diskFreeGB=st.bavail*st.bsize/2**30;diskTotalGB=st.blocks*st.bsize/2**30;}catch{/* unknown */}
+  return {cpuPercent:total>0?100*(1-idle/total):0,cores:cpus().length,cpuModel:(cpus()[0]?.model??"").replace(/\s+/g," ").trim().slice(0,60),ramUsedGB:(totalmem()-freemem())/2**30,ramTotalGB:totalmem()/2**30,...(battery?{battery}:{}),...(diskTotalGB?{diskFreeGB,diskTotalGB}:{}),uptimeHours:uptime()/3600,platform:process.platform};
+}
 const macKnown:Partial<Record<MacPermission,PermState>>={};
 const macSetupDone=()=>existsSync(join(dataRoot(),"mac-setup.json"));
 function macPorts():MacPermissionPorts{
@@ -1098,8 +1140,9 @@ async function action(
         if(name==="set_reminder"&&!/(?:Z|[+-]\d{2}:\d{2})$/.test(args.when))throw Error("Sertakan offset zona waktu.");
         const created=scheduler.add(args.title,name==="set_timer"?Date.now()+Number(args.seconds)*1000:Date.parse(args.when));
         const expected={...created};
-        if(desktopSession&&!phone?.enabled)undoHistory.record(`Timer/reminder: ${created.title}`,()=>scheduler.undoCreated(expected));
-        result=created;break;
+        if(desktopSession&&!phone?.enabled)undoHistory.record(`Timer/reminder: ${created.title}`,()=>{const ok=scheduler.undoCreated(expected);void osReminderDelete(expected.id);return ok;});
+        const os=name==="set_reminder"?await osReminder(created):"";
+        result=os?{...created,os}:created;break;
       }
       case "list_reminders": result=scheduler.list(); break;
       case "create_routine": {
@@ -1418,6 +1461,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       vault.forget(hit[0].key);store.log("Memori","success","dihapus: "+hit[0].key);
       return localResult(`Sudah gue lupakan: ${hit[0].value}.`);
     }
+    if(systemQuestion(text)&&!remote){signal.throwIfAborted();store.chat(chatId);emit({type:"taskStep",chatId,count:1,max:1,label:"Membaca kondisi sistem",status:"running"});const snap=await systemSnapshot();signal.throwIfAborted();emit({type:"taskStep",chatId,count:1,max:1,label:"Membaca kondisi sistem",status:"done"});return localResult(formatSystem(snap));}
     if(capabilitiesQuestion(text)){store.chat(chatId);return localResult(capabilitiesAnswer(inputMode==="voice"));}
     const digest=emailDigestCommand(text);
     if(digest){
@@ -1476,10 +1520,10 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       const title=(draft.title?draft.title.charAt(0).toUpperCase()+draft.title.slice(1):"Agenda").slice(0,100);
       const result=await action("set_reminder",{title,when:start.toISOString()},signal,text,undefined,true,new DesktopSession());guard();
-      const item=result.result as {id?:string};
+      const item=result.result as {id?:string;os?:string};
       if(result.outcome!=="success"||!item?.id||!scheduler.list().some(x=>x.id===item.id&&!x.fired))throw Error("Pengingat belum terverifikasi. Periksa daftar pengingat sebelum mengulang.");
       store.log("Agenda","success","Pengingat lokal · "+what);
-      return localResult(`Pengingat tersimpan: ${what}. Pengingat muncul saat mulai, selama ABUD berjalan. Kalau mau masuk Google Calendar juga, sambungkan Google di Pengaturan → Integrations.`);
+      return localResult(`Pengingat tersimpan: ${what}.`+(item.os?` Juga masuk ${item.os}, jadi tetap muncul walaupun ABUD ditutup.`:" Pengingat muncul saat mulai, selama ABUD berjalan.")+` Kalau mau masuk Google Calendar juga, sambungkan Google di Pengaturan → Integrations.`);
     }
     const google=googleRoute(text);
     if(google){
@@ -1504,8 +1548,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(routine.kind==="reminder-list"){const items=scheduler.list().filter(x=>!x.fired);return localResult(items.length?items.map(x=>x.title+" — "+new Date(x.due).toLocaleString()).join("\n"):"Tidak ada pengingat aktif.");}
       if(routine.kind==="reminder"){
         const existing=scheduler.list().find(x=>!x.fired&&x.title===routine.title&&x.due===routine.due);
-        if(!existing){const result=await action("set_reminder",{title:routine.title,when:new Date(routine.due).toISOString()},signal,text,undefined,true,new DesktopSession());guard();const item=result.result as {id?:string};if(result.outcome!=="success"||!item?.id||!scheduler.list().some(x=>x.id===item.id&&x.due===routine.due&&!x.fired))throw Error("Pengingat belum terverifikasi. Periksa daftar Reminders sebelum mengulang.");}
-        return `${routine.title} ${existing?"sudah ada":"tersimpan"} pada ${new Date(routine.due).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short",hour12:false})}. ABUD harus tetap berjalan.`;
+        let osWhere="";
+        if(!existing){const result=await action("set_reminder",{title:routine.title,when:new Date(routine.due).toISOString()},signal,text,undefined,true,new DesktopSession());guard();const item=result.result as {id?:string;os?:string};osWhere=item?.os??"";if(result.outcome!=="success"||!item?.id||!scheduler.list().some(x=>x.id===item.id&&x.due===routine.due&&!x.fired))throw Error("Pengingat belum terverifikasi. Periksa daftar Reminders sebelum mengulang.");}
+        return `${routine.title} ${existing?"sudah ada":"tersimpan"} pada ${new Date(routine.due).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short",hour12:false})}.`+(osWhere?` Juga masuk ${osWhere}, jadi tetap muncul walaupun ABUD ditutup.`:" ABUD harus tetap berjalan.");
       }
       const c=store.chat(chatId);const image=await captureScreen(signal,guard);guard();
       try{const at=new Date().toISOString(),previousLength=c.messages.length,previousUpdated=c.updated,previousTitle=c.title;const answer="Screenshot desktop berhasil diambil dan ditampilkan di percakapan lokal.";
@@ -1529,7 +1574,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=!!agendaQuestion(text)||parseAgenda(text).create||capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=systemQuestion(text)||!!agendaQuestion(text)||parseAgenda(text).create||capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -3361,7 +3406,7 @@ else {
       return;
     }
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
-    try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
+    try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{const viaOs=!!osReminderMap()[String(item.id)];if(viaOs){const m=osReminderMap();delete m[String(item.id)];saveOsReminderMap(m);}if(!viaOs)alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(!viaOs&&Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
     // ABUD Home routines: local, time-based, never caught up after sleep, never high risk.
