@@ -13,7 +13,7 @@ const strip = (s: string) => clean(s).replace(/^(?:(?:oke|ok|okay|nah|sip|hmm|eh
 /** "hari ini ada yang perlu saya lakukan?", "agenda saya hari ini apa", "besok ada jadwal gak" */
 export function agendaQuestion(raw: string): { day: 'today' | 'tomorrow' } | undefined {
   const t = strip(raw).replace(/[.!?]+$/, '');
-  if (t.length > 200 || /\b(?:catat|masuk(?:in|kan)|tambah(?:in|kan)?|buat(?:in|kan)?|bikin(?:in)?|jadwalkan|hapus|simpan)\b/.test(t)) return;
+  if (t.length > 200 || /\b(?:catat|masuk(?:in|kan)|tambah(?:in|kan)?|buat(?:in|kan)?|bikin(?:in)?|jadwalkan|hapus|simpan|set|remind|ingat(?:kan|in)?|ingetin|alarm|pengingat|timer)\b/.test(t)) return;
   const day = /\b(?:besok|tomorrow)\b/.test(t) ? 'tomorrow' : /\b(?:hari ini|today|sekarang|nanti)\b/.test(t) ? 'today' : undefined;
   if (!day) return;
   const asks = /\b(?:agenda|jadwal|acara|kegiatan|meeting|rapat|schedule)\b/.test(t)
@@ -41,7 +41,7 @@ const TIME = String.raw`(?:jam|pukul|pkl\.?|at)\s+(\d{1,2})(?:[.:](\d{2}))?(?:\s
 export function parseAgenda(raw: string, now = new Date()): AgendaParse {
   const t = strip(raw);
   const out: AgendaParse = { create: false, confirm: false, deny: false };
-  out.create = /\b(?:catat|catet|masuk(?:in|kan)|tambah(?:in|kan)?|buat(?:in|kan)?|bikin(?:in)?|jadwalkan|simpan|taruh|pasang)\b[^.?!]{0,60}\b(?:agenda|jadwal|kalender|calendar|event|acara|pengingat|reminder)\b/.test(t)
+  out.create = /\b(?:catat|catet|masuk(?:in|kan)|tambah(?:in|kan)?|buat(?:in|kan)?|bikin(?:in)?|jadwalkan|simpan|taruh|pasang)\b[^.?!]{0,60}\b(?:agenda|jadwal|kalender|calendar|event|acara)\b/.test(t)
     || /\b(?:agenda|jadwal|event|acara)\b[^.?!]{0,30}\b(?:catat|masuk(?:in|kan)|tambah(?:in|kan)?|simpan)\b/.test(t);
   out.confirm = /^(?:iya|ya|yap|yup|betul|bener|benar|oke|ok|sip|setuju|boleh|lanjut|gas|correct|yes)\b/.test(t) || /\b(?:masuk(?:in|kan)|catat|simpan)\b.*\b(?:agenda|jadwal|kalender)\b/.test(t);
   out.deny = /^(?:batal|jangan|gak jadi|nggak jadi|tidak jadi|cancel)\b/.test(t);
@@ -81,6 +81,7 @@ export function parseAgenda(raw: string, now = new Date()): AgendaParse {
   if (note) out.note = note[1].trim();
   const tidy = (s: string) => s.replace(new RegExp(TIME + '.*$'), '').replace(/\b(?:di|pada|untuk|tanggal|hari ini|besok|lusa|nanti|yang akan berlangsung|selama|sekitar|kurang lebih)\b.*$/, '').replace(/^(?:sebuah|suatu|acara|event|agenda|kegiatan)\s+/, '').replace(/[,.;:]+$/, '').trim();
   const titled = /\b(?:event|acara)\s+([^,.;]{2,80})/.exec(t)
+    ?? /^(?:jadwalkan|catat(?:kan)?|bikin(?:in)?|buat(?:kan|in)?|tambah(?:kan|in)?)\s+(?:agenda\s+|jadwal\s+)?(?!(?:agenda|jadwal|untuk|buat|ke|di)\b)([a-z][^,.;]{2,80})/.exec(t)
     ?? /\b(?:perlu|harus|mau|akan|ada)\s+(?:melakukan|ngelakuin|ikut|mengikuti|ada|bikin|nge)?\s*(?:sebuah|suatu)?\s*([a-z][^,.;]{2,80})/.exec(t)
     ?? /\b(?:agenda|jadwal)\s+(?:untuk\s+(?:saya|gue|aku)\s+)?(?!(?:saya|gue|aku|hari|di|ke)\b)([a-z][^,.;]{2,80})/.exec(t);
   if (titled) { const v = tidy(titled[1]); if (v.length >= 3 && !/^(?:saya|gue|aku|ke|di|yang|ini|itu|waktu|persiapan)\b/.test(v)) out.title = v; }
@@ -97,7 +98,7 @@ export function merge(a: AgendaDraft | undefined, b: AgendaDraft): AgendaDraft {
 /** What is still missing, as the one question ABUD should ask next. */
 export function nextQuestion(d: AgendaDraft): string | undefined {
   if (d.startMin === undefined) return `Jam berapa ${d.title ?? 'acaranya'} mulai?`;
-  if (d.durationMin === undefined) return `Berapa lama kira-kira ${d.title ?? 'acaranya'}? Misalnya "2 jam".`;
+  if (d.durationMin === undefined) return `Berapa lama kira-kira ${d.title ?? 'acaranya'}? Sebutkan berapa menit atau jam, misalnya "2 jam".`;
   return undefined;
 }
 

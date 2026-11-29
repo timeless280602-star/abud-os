@@ -1404,7 +1404,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
     // Agenda: check the real calendar and reminders, and finish a draft across turns ("kurang lebih 2 jam").
     const agendaQ=agendaQuestion(text),agendaP=parseAgenda(text),pendingAgenda=agendaDraftFor(chatId);
-    const agendaTurn=!agendaQ&&(agendaP.create||(!!pendingAgenda&&(agendaP.confirm||agendaP.deny||agendaP.durationMin!==undefined||agendaP.startMin!==undefined||!!agendaP.date)));
+    const agendaTurn=!agendaQ&&((agendaP.create&&!agendaP.deny)||(!!pendingAgenda&&(agendaP.confirm||agendaP.deny||agendaP.durationMin!==undefined||agendaP.startMin!==undefined||!!agendaP.date)));
     if(agendaQ||agendaTurn){
       const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);if(remote||phone?.enabled||!store.data.preferences.enableTools)throw Error("Agenda memerlukan Tools aktif dan ABUD di desktop tanpa pairing HP.");};
       guard();store.chat(chatId);
@@ -1425,7 +1425,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         if(calError)parts.push("Google Calendar belum bisa dibaca: "+calError);
         return localResult(parts.join("\n\n"));
       }
-      if(agendaP.deny){agendaDrafts.delete(chatId);return localResult("Oke, tidak jadi dicatat.");}
+      if(agendaP.deny&&pendingAgenda){agendaDrafts.delete(chatId);return localResult("Oke, tidak jadi dicatat.");}
       const draft=mergeAgenda(agendaP.create&&!pendingAgenda?undefined:pendingAgenda,agendaP);
       const ask=nextQuestion(draft);
       if(ask){agendaDrafts.set(chatId,{draft,at:Date.now()});return localResult(ask);}
@@ -1436,14 +1436,14 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const event=await createCalendarEvent({title:(draft.title?draft.title.charAt(0).toUpperCase()+draft.title.slice(1):"Agenda").slice(0,100),start:start.toISOString(),end:end.toISOString(),reminderMinutes:10,meet:false},signal,guard);guard();
         if(!event.id)throw Error("Event belum terverifikasi. Periksa Google Calendar sebelum mencoba ulang.");
         store.log("Agenda","success","Google Calendar · "+what);
-        return localResult(`Sudah masuk Google Calendar: ${what}. Pengingat muncul 10 menit sebelum mulai.`);
+        return localResult(`Event tersimpan di Google Calendar: ${what}. Pengingat muncul 10 menit sebelum mulai.`);
       }
       const title=(draft.title?draft.title.charAt(0).toUpperCase()+draft.title.slice(1):"Agenda").slice(0,100);
       const result=await action("set_reminder",{title,when:start.toISOString()},signal,text,undefined,true,new DesktopSession());guard();
       const item=result.result as {id?:string};
       if(result.outcome!=="success"||!item?.id||!scheduler.list().some(x=>x.id===item.id&&!x.fired))throw Error("Pengingat belum terverifikasi. Periksa daftar pengingat sebelum mengulang.");
       store.log("Agenda","success","Pengingat lokal · "+what);
-      return localResult(`Sudah gue catat sebagai pengingat ABUD: ${what}. Pengingat muncul saat mulai, selama ABUD berjalan. Kalau mau masuk Google Calendar juga, sambungkan Google di Pengaturan → Integrations.`);
+      return localResult(`Pengingat tersimpan: ${what}. Pengingat muncul saat mulai, selama ABUD berjalan. Kalau mau masuk Google Calendar juga, sambungkan Google di Pengaturan → Integrations.`);
     }
     const google=googleRoute(text);
     if(google){
@@ -3248,8 +3248,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       stopWake();const p=store.data.preferences;
       return exclusive(async s=>{
         emit({type:"state",state:"transcribing"});
-        const local=()=>{checkLocalBudget();return localTranscription(skillConfig().python,join(__dirname,"python","local_stt.py"),input.bytes,input.mime,p.sttLanguage,s,true);};
-        if(!p.groqFreeStt)return process.platform==="darwin"?local().catch(e=>{s.throwIfAborted();throw Error("Suara sudah terekam, tapi pengenal suara lokal belum terpasang di Mac ini. Aktifkan Groq Whisper (gratis): ketik \"setup izin mac\" lalu tekan Aktifkan di Pengenal suara, atau Pengaturan → Suara."+(e instanceof Error&&e.message?" Detail: "+e.message.slice(0,160):""));}):local();
+        const local=()=>{checkLocalBudget();const run=localTranscription(skillConfig().python,join(__dirname,"python","local_stt.py"),input.bytes,input.mime,p.sttLanguage,s,true);return process.platform!=="darwin"?run:run.catch(e=>{s.throwIfAborted();throw Error("Suara sudah terekam, tapi pengenal suara lokal belum terpasang di Mac ini. Aktifkan Groq Whisper (gratis): ketik \"setup izin mac\" lalu tekan Aktifkan di Pengenal suara, atau Pengaturan → Suara."+(e instanceof Error&&e.message?" Detail: "+e.message.slice(0,160):""));});};
+        if(!p.groqFreeStt)return local();
         const key=store.key("groq");
         return voiceMedia().run("groq-stt",s,key?()=>groqFreeSpeech(p.groqFreeStt,key,p.sttModel,input.bytes,input.mime,s,p.sttVocabulary,p.sttLanguage):undefined,local,()=>{store.log("Voice fallback","success","Groq Whisper tidak tersedia; mencoba STT lokal.");});
       });
