@@ -1,0 +1,2 @@
+PASS: owner PIN modal gates unlocking in the real app (no PIN → refused, wrong PIN → refused, correct PIN → unlocked). Labelled simulator, not a real lock.
+PASS: electricity tariff: simulator power readings shown as a rupiah estimate from the owner's tariff (labelled simulation).
