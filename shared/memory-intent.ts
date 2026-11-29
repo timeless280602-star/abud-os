@@ -25,7 +25,7 @@ export function memoryIntent(raw: string): MemoryIntent | undefined {
   if (/\b(?:ingatkan|ingetin|ingatin|remind me|alarm|pengingat|jam\s+\d|pukul\s+\d)\b/i.test(t)) return;
   let m = /^(?:ingat(?:lah)?|inget|remember|catat\s+di\s+memori|simpan\s+di\s+memori|simpan\s+ke\s+memori)(?:\s+(?:ya|yah|ini|baik-baik|selalu))?\s*(?:,|:|\s+bahwa|\s+kalau|\s+kalo|\s+that)\s*(.{3,240})$/i.exec(t);
   if (m) return { kind: 'remember', fact: tidy(m[1]), auto: false };
-  m = /^(?:apa\s+(?:aja|saja)\s+yang\s+(?:kamu|lo|lu|abud|anda)\s+(?:ingat|inget|tahu|tau)\s+(?:tentang|soal|dari)\s+(?:aku|saya|gue|gw)|(?:kamu|lo|lu)\s+(?:ingat|inget)\s+(?:apa\s+(?:aja|saja)\s+)?(?:tentang|soal)\s+(?:aku|saya|gue|gw)|what do you (?:remember|know) about me|tampilkan memori(?:\s+(?:saya|gue|aku))?)\??$/i.exec(t);
+  m = /^(?:apa\s+(?:(?:aja|saja)\s+)?yang\s+(?:kamu|lo|lu|abud|anda)\s+(?:ingat|inget|tahu|tau)\s+(?:tentang|soal|dari)\s+(?:aku|saya|gue|gw)|(?:kamu|lo|lu)\s+(?:ingat|inget)\s+(?:apa\s+(?:aja|saja)\s+)?(?:tentang|soal)\s+(?:aku|saya|gue|gw)|what do you (?:remember|know) about me|tampilkan memori(?:\s+(?:saya|gue|aku))?)\??$/i.exec(t);
   if (m) return { kind: 'recall', query: '' };
   m = /^(?:(?:kamu|lo|lu)\s+(?:masih\s+)?(?:ingat|inget)\s+(?:gak|nggak|ga|tidak|enggak)?\s*(.{2,80}?)(?:\s+(?:gak|nggak|ga|tidak))?|(?:do you remember)\s+(.{2,80}))\??$/i.exec(t);
   if (m) return { kind: 'recall', query: tidy(m[1] ?? m[2] ?? '') };

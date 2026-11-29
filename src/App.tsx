@@ -1608,6 +1608,8 @@ function SettingsPanel({
         <p className="help">Opsional: saat Groq Free Chat dan Web aktif, izinkan topik riset publik serta cuplikan artikel publik dikirim ke Groq. Tidak mengirim riwayat chat, file, layar, memori atau clipboard. Gunakan akun Free tier tanpa pembayaran; tidak ada top-up atau upgrade otomatis.</p>
         <label className="checkbox"><input type="checkbox" checked={p.webEnabled} onChange={e=>field("webEnabled",e.target.checked)}/> Web Intelligence (cuaca online dan riset sumber publik)</label>
         <label className="checkbox"><input type="checkbox" checked={p.autoRecallLocal} onChange={e=>field("autoRecallLocal",e.target.checked)}/> Ingat konteks sesi lain otomatis (desktop)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.workingMemory} onChange={e=>field("workingMemory",e.target.checked)}/> Profil memori otomatis (nama, bahasa, minat, fakta yang lo sebut)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.crossChatRecall} onChange={e=>field("crossChatRecall",e.target.checked)}/> Ingat percakapan lain yang relevan (tanpa Ollama; hanya giliran yang sudah pernah ke AI cloud)</label>
         <label>Model embedding Ollama lokal (opsional)<input value={p.memoryEmbeddingModel} placeholder="bge-m3" onChange={e=>field("memoryEmbeddingModel",e.target.value)}/></label>
         <p className="help">Jika model embedding tidak terverifikasi, gunakan pencarian kata kunci lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.computerUse} onChange={e=>field("computerUse",e.target.checked)}/> Computer Use (klik/fokus memerlukan konfirmasi)</label>
