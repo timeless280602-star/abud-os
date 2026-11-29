@@ -10,7 +10,7 @@ export function mobileMode(c: MobileCapabilities) {
   const explanation = !c.secure
     ? "HTTPS belum dipercaya. Pasang dan verifikasi sertifikat ABUD; jangan abaikan peringatan browser."
     : voice
-      ? "Chat dan suara tersedia. Ketuk Mulai ngobrol untuk memberi izin mikrofon."
+      ? "Chat dan suara tersedia. Ketuk tombol mikrofon untuk memberi izin mikrofon."
       : "Browser tidak mendukung perekaman suara ABUD. Gunakan chat teks atau Chrome/Safari terbaru.";
   return { voice, playback, explanation };
 }

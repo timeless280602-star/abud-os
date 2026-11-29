@@ -28,9 +28,23 @@ function message(role: string, text: string) {
   const item = document.createElement("div");
   item.className = "message " + role;
   item.dir = "auto";
-  item.textContent = (role === "user" ? "Lo: " : "ABUD: ") + text;
-  el("messages").append(item);
-  item.scrollIntoView({ block: "nearest" });
+  item.textContent = text;
+  const list = el("messages");
+  list.append(item);
+  list.scrollTop = list.scrollHeight;
+}
+/** The mic button is an icon: its state is announced through aria, not by replacing its content. */
+function micState(on: boolean) {
+  const b = el("listen");
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", on ? "Berhenti dengarkan" : "Mulai ngobrol pakai suara");
+  el("chatState").textContent = on ? "Mendengarkan…" : "Terhubung ke PC";
+}
+// Grow the composer with the text, and send with Enter (Shift+Enter for a new line) on hardware keyboards.
+{
+  const t = el<HTMLTextAreaElement>("text");
+  t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 220) + "px"; });
+  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover: hover)").matches) { e.preventDefault(); el<HTMLFormElement>("form").requestSubmit(); } });
 }
 let session = false;
 const connected = () => session;
@@ -66,7 +80,7 @@ el("uploadSend").onclick=async()=>{
  const op=++uploadEpoch,button=el<HTMLButtonElement>("uploadSend"),out=el("uploadStatus"),picker=el<HTMLInputElement>("uploadFile"),file=picker.files?.[0];
  if(!connected()||!file||file.size<1||file.size>8*1024*1024){out.textContent="Pilih file 1 byte sampai 8 MiB.";return;}
  button.disabled=true;out.textContent="Menyiapkan file…";
- try{const bytes=new Uint8Array(await file.arrayBuffer()),sha256=await hashFile(bytes);if(op!==uploadEpoch||!connected())return;out.textContent="Mengirim…";await call("mobileUpload",{name:file.name,size:bytes.length,base64:base64(bytes),sha256});if(op!==uploadEpoch||!connected())return;out.textContent="File menunggu di PC. Pilih Simpan file dari HP di ABUD.";picker.value="";}
+ try{const bytes=new Uint8Array(await file.arrayBuffer()),sha256=await hashFile(bytes);if(op!==uploadEpoch||!connected())return;out.textContent="Mengirim…";await call("mobileUpload",{name:file.name,size:bytes.length,base64:base64(bytes),sha256});if(op!==uploadEpoch||!connected())return;out.textContent="Terkirim. File tersimpan di Downloads/ABUD di PC.";picker.value="";}
  catch(e){if(op===uploadEpoch)out.textContent=(e as Error).message;}finally{if(op===uploadEpoch)button.disabled=false;}
 };
 el("sharedDownload").onclick=async()=>{
@@ -98,7 +112,7 @@ async function stop() {
   capture.stop();
   engine.stop();
   busy = false;
-  el("listen").textContent = "Mulai ngobrol";
+  micState(false);
   if (connected()) await call("stop").catch(() => {});
   status("Mikrofon berhenti.");
 }
@@ -155,7 +169,7 @@ el("listen").onclick = async () => {
   const op = ++epoch;
   wanted = true;
   busy = true;
-  el("listen").textContent = "Berhenti dengarkan";
+  micState(true);
   try {
     const playback = await tryUnlockAudio(el<HTMLInputElement>("read").checked, () => engine.unlock());
     while (wanted && op === epoch) {
@@ -184,7 +198,7 @@ el("listen").onclick = async () => {
       wanted = false;
       busy = false;
       capture.stop();
-      el("listen").textContent = "Mulai ngobrol";
+      micState(false);
     }
   }
 };
@@ -199,6 +213,7 @@ el("form").onsubmit = async (event) => {
   const op = ++epoch;
   busy = true;
   input.value = "";
+  input.style.height = "auto";
   try {
     await stopping;
     const playback = await unlocking;
@@ -220,9 +235,10 @@ el("disconnect").onclick = async () => {
   session = false;
   el("controls").hidden = true;
   showStart();
-  el("messages").replaceChildren();
+  el("messages").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "Ketik pesan, atau ketuk mikrofon lalu bicara." }));
   el<HTMLDetailsElement>("sync").open = false;
   el<HTMLDetailsElement>("pcControl").open = false;
+  el<HTMLDetailsElement>("more").open = false;
   el("pcActions").replaceChildren();
   status("Terputus.");
 };
@@ -301,7 +317,7 @@ async function renderSync() {
 // F19: open a PC conversation here and keep talking in it; the PC holds the one shared history.
 function continueHere(id: string, title: string, messages: { role: string; content: string }[], from: string) {
   chatId = id;
-  el("messages").replaceChildren();
+  el("messages").replaceChildren(Object.assign(document.createElement("p"), { className: "empty", textContent: "Ketik pesan, atau ketuk mikrofon lalu bicara." }));
   const head = document.createElement("div"); head.className = "message system"; head.textContent = (from ? "Diteruskan dari PC: " : "Melanjutkan: ") + (title || "percakapan");
   el("messages").append(head);
   for (const m of messages.slice(-10)) message(m.role === "user" ? "user" : "assistant", m.content);
