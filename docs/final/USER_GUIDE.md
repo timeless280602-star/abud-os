@@ -87,3 +87,12 @@ Catatan:
 - Kalau 9Router error, kena limit, atau tidak bisa dihubungi, ABUD pindah ke Groq (jika Groq Free Chat aktif) dan menjeda 9Router sebentar. Provider yang dipakai tampil di layar utama (9ROUTER atau GROQ).
 - API key disimpan terenkripsi di perangkat dan hanya dikirim ke URL 9Router. Jangan tempel key di chat.
 - Isi combo hanya dengan model free tier. ABUD tidak bisa melihat tagihan akun di balik 9Router.
+
+## Memperbarui ABUD yang sudah terpasang (patch)
+
+Pembaruan kecil dikirim sebagai patch, bukan installer penuh. Data, chat, memori, kunci API dan pengaturan tidak disentuh.
+
+- **Windows:** jalankan `ABUD-OS-Patch-Windows-x64.exe`. Folder ABUD ditemukan otomatis; ABUD ditutup sebentar lalu diperbarui. Kalau SmartScreen muncul, pilih *More info → Run anyway*. Versi lama disimpan sebagai `resources\app.asar.sebelum-patch`.
+- **macOS:** buka `ABUD-OS-Patch-macOS.dmg`, klik kanan **Pasang Patch ABUD** → *Open*, lalu *Pasang patch*. Setelah patch, macOS bisa meminta izin mikrofon dan lainnya sekali lagi; layar setup izin ABUD akan muncul sendiri.
+- Versi portable tidak bisa di-patch (ia mengekstrak diri setiap dibuka); unduh Portable baru.
+- Mengembalikan versi lama: ganti `app.asar` dengan `app.asar.sebelum-patch` di folder resources ABUD.
