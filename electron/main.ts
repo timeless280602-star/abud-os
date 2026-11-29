@@ -29,6 +29,7 @@ import { openMemoryCore, type MemoryCore } from "./memory/core-db";
 import { ProjectWorkspace } from "./project-workspace";
 import { explainCommand, decisionTrail, explainTrail } from "./core/cortex";
 import { planGuidance, withRecovery, stepReport, type StepRecord } from "./task-engine";
+import { ApprovalCenter } from "./approval-center";
 import { BlackBox, blackBoxReport, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
 import { projectCommand } from "../shared/project-intent";
 import { selectCloudTools, cloudAgentWire, cloudAgentAllowed, CLOUD_AGENT_NOTE, commonApp, builtinAppTarget } from "./cloud-agent";
@@ -437,6 +438,7 @@ let homeSingleton:HomeService|undefined;
 const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"home-config.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)});h.tariff=store.data.preferences.electricityTariff??0;return h;};
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
+const approvals=new ApprovalCenter();
 const handoffs=new HandoffQueue();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
 let inboxSingleton:Inbox|undefined;
@@ -2504,7 +2506,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           let result;
           if(guard.count>=guard.max)throw Error(`Batas ${guard.max} tindakan tercapai. Periksa hasil di Aktivitas sebelum melanjutkan.`);
           const label=call.function.name.slice(0,50);
-          let boxLevel:Level=4,boxApproved:boolean|undefined,boxShadow=false;
+          let boxLevel:Level=4,boxApproved:boolean|undefined,boxShadow=false,boxVia="";
           try {
             const parsed=parseToolArgs(call.function.arguments);
             guard.begin(call.function.name,parsed);
@@ -2516,11 +2518,16 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
               result={ok:true,outcome:"unverified" as const,result:{simulated:true,note:"SHADOW RUN: tindakan ini TIDAK dijalankan. Laporkan ke pengguna apa yang akan dilakukan dengan argumen ini, tanpa mengaku sudah dijalankan."}};
             }else{
               if(needsApproval(level,store.data.preferences.guardianLevel??3)){
-                if(remote)throw Error(`Guardian: tindakan level ${level} (${LEVEL_LABEL[level]}) butuh persetujuan di desktop.`);
                 const epoch=safety.token();
-                const ok=await dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${call.function.name}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true});
-                signal.throwIfAborted();safety.assert(epoch);boxApproved=ok.response===1;
-                if(!boxApproved)throw Error("Guardian: ditolak pemilik.");
+                // P2.4: the same request waits on the PC dialog and on a trusted phone; the first answer wins.
+                const pend=approvals.request({tool:call.function.name,level,label:LEVEL_LABEL[level],args:parsed,chatId});
+                const closeDialog=new AbortController(),onAbort=()=>pend.cancel();
+                signal.addEventListener("abort",onAbort,{once:true});
+                if(win&&!win.isDestroyed())void dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${call.function.name}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).${level<4?"\nBisa juga dijawab dari HP tepercaya (Menu → Persetujuan Guardian).":""}`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true,signal:closeDialog.signal}).then((r)=>{if(!closeDialog.signal.aborted)try{approvals.decide(pend.item.id,r.response===1,"pc");}catch{/* already answered elsewhere */}},()=>{try{approvals.decide(pend.item.id,false,"pc");}catch{/* already answered */}});
+                const answer=await pend.answered;closeDialog.abort();signal.removeEventListener("abort",onAbort);
+                signal.throwIfAborted();safety.assert(epoch);boxApproved=answer.allow;
+                if(answer.by==="phone")boxVia=" · dijawab dari "+(answer.device??"HP");
+                if(!boxApproved)throw Error(answer.by==="timeout"?"Guardian: tidak dijawab dalam 2 menit, dibatalkan.":"Guardian: ditolak pemilik"+(answer.by==="phone"?" dari HP":"")+".");
               }
               const completed=await action(
                 call.function.name,parsed,signal,specialist?.request??text,
@@ -2534,7 +2541,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
             if(e instanceof Error && e.message.startsWith("COMPUTER_USE_DENIED:"))throw Error("Computer Use dihentikan karena pengguna menolak tindakan.");
             result = { ok: false, outcome:"failed" as const, error: errorText(e) };
           }
-          try{blackBox().record({chatId,tool:call.function.name,level:boxLevel,args:parseToolArgsSafe(call.function.arguments),outcome:result.ok?result.outcome:"failed",via:cloudAgent?"cloud "+chosenName:"lokal "+chosenName,...(boxApproved!==undefined?{approved:boxApproved}:{}),...(boxShadow?{shadow:true}:{})});}catch{/* the Black Box must never break a turn */}
+          try{blackBox().record({chatId,tool:call.function.name,level:boxLevel,args:parseToolArgsSafe(call.function.arguments),outcome:result.ok?result.outcome:"failed",via:(cloudAgent?"cloud "+chosenName:"lokal "+chosenName)+boxVia,...(boxApproved!==undefined?{approved:boxApproved}:{}),...(boxShadow?{shadow:true}:{})});}catch{/* the Black Box must never break a turn */}
           result=withRecovery(call.function.name,result);
           taskSteps.push({tool:call.function.name,ok:result.ok,outcome:result.outcome,...("error" in result&&result.error?{error:String(result.error)}:{}),...(boxShadow?{simulated:true}:{})});
           guard.finish(result.ok,result.outcome!=="unverified");
@@ -2736,6 +2743,16 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "ownerPinStatus":return {configured:ownerPin().configured,encryption:osVault.available()};
     case "ownerPinSet":{if(remote)throw Error("Hanya di PC.");ownerPin().set(input.pin,input.current);store.log("ABUD Home PIN","success","PIN diatur");return {configured:true,encryption:osVault.available()};}
     case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
+    case "approvals":
+    case "approvalDecide":{
+      const dev=phoneCaller.getStore()?.device;
+      if(!remote||!dev||!dev.permissions.includes("computer:control"))throw Error("Persetujuan dari HP butuh izin Kontrol PC terbatas untuk perangkat ini.");
+      if(method==="approvals")return {items:approvals.pending().map(({id,tool,level,label,args,at,expiresAt,phoneAllowed})=>({id,tool,level,label,args,at,expiresAt,phoneAllowed}))};
+      const {id,allow}=input as {id:string;allow:boolean};
+      const a=approvals.decide(id,allow,"phone",dev.name);
+      store.log("ABUD Guardian","success",(a.allow?"Disetujui":"Ditolak")+" dari "+dev.name);
+      return {ok:true,allow:a.allow};
+    }
     case "pcControl":{
       const dev=phoneCaller.getStore()?.device;
       if(!remote||!dev||!dev.permissions.includes("computer:control"))throw Error("Perangkat ini tidak punya izin Kontrol PC terbatas.");

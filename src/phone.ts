@@ -57,6 +57,8 @@ function enterControls() {
   status("Terhubung. " + capabilities.explanation);
   el("sync").hidden = !!token || !identity;
   el("pcControl").hidden = !!token || !identity;
+  el("approvals").hidden = !!token || !identity;
+  if (!token && identity) void approvalsRefresh();
   if (!token && identity) void syncNow();
 }
 async function call<T>(method: string, input?: unknown): Promise<T> {
@@ -373,6 +375,41 @@ async function pcRefresh() {
     }));
   } catch (e) { el("pcStatus").textContent = (e as Error).message; el("pcActions").replaceChildren(); }
 }
+// Guardian approvals (P2.4): actions waiting for the owner, answered here or on the PC. Level 4 only on the PC.
+type Approval = { id: string; tool: string; level: number; label: string; args: string; expiresAt: number; phoneAllowed: boolean };
+let approvalsSeen = "";
+async function approvalsRefresh() {
+  if (!session || token || !identity) return;
+  let items: Approval[];
+  try { items = (await call<{ items: Approval[] }>("approvals")).items; }
+  catch (e) { el("approvalStatus").textContent = (e as Error).message; el("approvalList").replaceChildren(); el("approvalCount").textContent = ""; return; }
+  el("approvalCount").textContent = items.length ? `(${items.length})` : "";
+  el("approvalStatus").textContent = items.length ? "ABUD menunggu jawabanmu:" : "Tidak ada tindakan yang menunggu.";
+  const key = items.map((i) => i.id).join();
+  if (key && key !== approvalsSeen) { el<HTMLDetailsElement>("more").open = true; el<HTMLDetailsElement>("approvals").open = true; try { navigator.vibrate?.(150); } catch { /* optional */ } }
+  approvalsSeen = key;
+  el("approvalList").replaceChildren(...items.map((i) => {
+    const li = document.createElement("li");
+    const head = document.createElement("b"); head.textContent = `${i.tool} · level ${i.level} (${i.label})`;
+    const args = document.createElement("small"); args.textContent = i.args;
+    const left = document.createElement("small"); left.textContent = ` · sisa ${Math.max(0, Math.round((i.expiresAt - Date.now()) / 1000))} dtk`;
+    const row = document.createElement("div"); row.className = "pc-grid";
+    const answer = (allow: boolean) => async () => {
+      row.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try { await call("approvalDecide", { id: i.id, allow }); el("approvalStatus").textContent = allow ? "Disetujui. ABUD melanjutkan di PC." : "Ditolak. Tindakan tidak dijalankan."; }
+      catch (e) { el("approvalStatus").textContent = (e as Error).message; }
+      void approvalsRefresh();
+    };
+    const no = document.createElement("button"); no.type = "button"; no.className = "ghost"; no.textContent = "Tolak"; no.onclick = answer(false);
+    row.append(no);
+    if (i.phoneAllowed) { const yes = document.createElement("button"); yes.type = "button"; yes.textContent = "Izinkan sekali"; yes.onclick = answer(true); row.append(yes); }
+    else { const only = document.createElement("small"); only.textContent = "Level 4: setujui hanya di PC."; row.append(only); }
+    li.append(head, document.createElement("br"), args, left, row);
+    return li;
+  }));
+}
+el("approvals").addEventListener("toggle", () => { if (el<HTMLDetailsElement>("approvals").open) void approvalsRefresh(); });
+setInterval(() => { if (document.visibilityState === "visible") void approvalsRefresh(); }, 5000);
 el("pcControl").addEventListener("toggle", () => { if (el<HTMLDetailsElement>("pcControl").open) void pcRefresh(); });
 void (async () => {
   const p = pairingFromHash(location.hash);

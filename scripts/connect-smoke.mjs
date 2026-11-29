@@ -85,10 +85,12 @@ try {
   await mobile.locator("#deviceName").fill("HP Uji Connect");
   await mobile.locator("#pairSend").click();
   await mobile.locator("#controls").waitFor({ timeout: 15000 });
+  // The options live in the collapsed "Menu" since the chat-first phone layout.
+  await mobile.locator("#more > summary").click();
   await mobile.locator("#read").uncheck();
   await mobile.locator("#text").fill("Halo lewat perangkat tepercaya");
-  await mobile.locator("#form button").click();
-  await mobile.getByText("ABUD: Terhubung ke ABUD di PC.", { exact: true }).waitFor({ timeout: 8000 }).catch(async (e) => { console.log("STATUS:", await mobile.locator("#status").textContent(), "MSG:", await mobile.locator("#messages").textContent()); throw e; });
+  await mobile.locator("#form button.send").click();
+  await mobile.locator("#messages").getByText("Terhubung ke ABUD di PC.", { exact: true }).waitFor({ timeout: 8000 }).catch(async (e) => { console.log("STATUS:", await mobile.locator("#status").textContent(), "MSG:", await mobile.locator("#messages").textContent()); throw e; });
   const listed = await pc.evaluate(() => window.abud.call("connectDevices"));
   assert.equal(listed.devices.length, 1);
   assert.equal(listed.devices[0].name, "HP Uji Connect");
@@ -118,6 +120,7 @@ try {
   const taskTitle = "Ringkas laporan sinkron";
   await pc.evaluate((title) => window.abud.call("taskAdd", { title, kind: "reminder", due: Date.now() + 3_600_000, repeatMinutes: 0 }), taskTitle);
   await pc.evaluate(() => window.abud.call("reminderAdd", { title: "Minum obat (PC)", due: Date.now() + 7_200_000 }));
+  await mobile.locator("#more > summary").click();
   await mobile.locator("#sync summary").click();
   await mobile.locator("#syncNow").click();
   await mobile.locator("#syncTasks li", { hasText: taskTitle }).waitFor({ timeout: 8000 });
@@ -169,6 +172,34 @@ try {
   assert.match(await mobile.locator("#pcStatus").textContent(), /RAM bebas/);
   const offered = await mobile.locator("#pcActions button").evaluateAll((b) => b.map((x) => x.dataset.action));
   assert.deepEqual(offered, process.platform === "linux" ? ["lock", "emergency_stop"] : offered);
+  // Guardian approval from the phone (P2.4): at level 0 a create_note waits; the phone approves, the PC dialog closes.
+  await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, enableTools: true, guardianLevel: 0 } }); });
+  await app.evaluate(({ dialog }) => {
+    globalThis.__dlg = { shown: 0, closed: 0 };
+    globalThis.__prevShow = dialog.showMessageBox;
+    dialog.showMessageBox = (w, o) => { const x = o ?? w; if (x.title !== "ABUD Guardian") return Promise.resolve({ response: 1, checkboxChecked: false }); globalThis.__dlg.shown++; return new Promise((res) => x.signal?.addEventListener("abort", () => { globalThis.__dlg.closed++; res({ response: 0, checkboxChecked: false }); })); };
+    const sse = (delta, finish) => new Response(`data: ${JSON.stringify({ choices: [{ delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`);
+    globalThis.__prevFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      const b = (() => { try { return JSON.parse(init?.body ?? "{}"); } catch { return {}; } })();
+      const tools = (b.tools ?? []).map((t) => t.function?.name);
+      if (b.messages?.at(-1)?.role === "tool") return sse({ content: "Catatan roti tersimpan." }, "stop");
+      if (tools.includes("create_note")) return sse({ tool_calls: [{ index: 0, id: "call_note", type: "function", function: { name: "create_note", arguments: JSON.stringify({ title: "Belanja", body: "beli roti" }) } }] }, "tool_calls");
+      return globalThis.__prevFetch(url, init);
+    };
+  });
+  const turn = pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "eh bud, simpenin di notes ya: beli roti" }); });
+  await mobile.locator("#approvalList li").waitFor({ timeout: 20000 });
+  assert.match(await mobile.locator("#approvalList").textContent(), /create_note · level 1/);
+  await mobile.locator("#approvalList button", { hasText: "Izinkan sekali" }).click();
+  assert.match(String(await turn), /Catatan roti tersimpan/);
+  await mobile.locator("#approvalStatus").filter({ hasText: /Disetujui|Tidak ada/ }).waitFor({ timeout: 8000 });
+  const dlg = await app.evaluate(() => globalThis.__dlg);
+  assert.deepEqual(dlg, { shown: 1, closed: 1 }, "PC dialog shown once and closed by the phone answer");
+  const boxed = String(await pc.evaluate(async () => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text: "black box" }); }));
+  assert.match(boxed, /create_note \(level 1\) · success · disetujui · .*dijawab dari/, boxed);
+  await app.evaluate(({ dialog }) => { globalThis.fetch = globalThis.__prevFetch; dialog.showMessageBox = globalThis.__prevShow; });
+  await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, guardianLevel: 3 } }); });
   if (process.env.ABUD_PHONE_SHOT) await mobile.screenshot({ path: process.env.ABUD_PHONE_SHOT, fullPage: true });
   const stopButton = mobile.locator("#pcActions button[data-action=emergency_stop]");
   await stopButton.click();
@@ -188,12 +219,12 @@ try {
   // Revocation on the PC takes effect on the next request.
   await pc.evaluate((id) => window.abud.call("connectDevice", { id, op: "revoke" }), listed.devices[0].id);
   await mobile.locator("#text").fill("Masih bisa?");
-  await mobile.locator("#form button").click();
+  await mobile.locator("#form button.send").click();
   await mobile.locator("#status").filter({ hasText: /dicabut/ }).waitFor({ timeout: 10000 }).catch(async (e) => { console.log("STATUS:", await mobile.locator("#status").textContent(), "MSG:", await mobile.locator("#messages").textContent()); throw e; });
   await pc.evaluate(() => window.abud.call("phoneStop"));
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log("PASS: handoff PC <-> phone (banner + inbox on PC, chat opened on phone after sync).");
-  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, remote PC control gated by its own permission with two-tap Emergency Stop from the phone (resume only on PC), PC revocation. Dialog approval stubbed; not a physical phone.");
+  console.log("PASS: ABUD Connect in Electron/Chromium: QR link pairing with WebCrypto P-256 + owner approval, secret cleared from URL, signed chat, reconnect after reload with non-extractable key from IndexedDB, default permissions refuse files, sync of tasks/reminders/chats with task pause from the phone, offline-queued reminder delivered exactly once after the PC bridge restarts, remote PC control gated by its own permission, a Guardian approval answered from the phone (PC dialog closed, Black Box notes who answered), with two-tap Emergency Stop from the phone (resume only on PC), PC revocation. Dialog approval stubbed; not a physical phone.");
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

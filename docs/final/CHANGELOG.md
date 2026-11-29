@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.6 (2026-11-29, Persetujuan dari HP)
+- Guardian dari HP (roadmap P2.4): kalau ABUD butuh persetujuan untuk suatu tindakan, HP tepercaya dengan izin "Kontrol PC terbatas" melihatnya di Menu → Persetujuan Guardian dan bisa menjawab "Izinkan sekali" atau "Tolak". Jawaban pertama (PC atau HP) yang berlaku; dialog di PC menutup sendiri. Tanpa jawaban 2 menit = ditolak. Tindakan level 4 (kirim/hapus/bayar) hanya bisa disetujui di PC; HP hanya bisa menolak. Argumen yang mirip rahasia disamarkan di HP. Black Box mencatat siapa yang menjawab.
+- Permintaan dari HP yang butuh persetujuan kini menunggu jawaban (dari HP atau PC), tidak langsung ditolak.
+- Tes Electron untuk HP (`test:phone`, `test:connect`) diperbarui ke tata letak HP terbaru.
+
 ## 1.0.0-rc.5 (2026-11-29, P0 + roadmap P2)
 - Riset mendalam (P2.2): laporan riset dan riset web kini menandai temuan dari sumber berbeda yang mungkin bertentangan (angka berbeda dengan satuan sama, atau satu sumber menyangkal yang lain). ABUD tidak memutuskan mana yang benar.
 - Dokumen profesional (P2.6): dokumen buatan ABUD diverifikasi sebelum dilaporkan selesai (ada, tidak kosong, tanda format DOCX/PPTX/XLSX/PDF benar); kalau tidak valid, ABUD melapor gagal.

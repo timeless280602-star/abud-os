@@ -236,6 +236,8 @@ export const ipcSchemas = {
   ownerPinSet:z.object({pin:z.string().max(12),current:z.string().max(12).optional()}).strict(),
   ownerPinClear:z.object({current:z.string().max(12)}).strict(),
   pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
+  approvals:z.undefined(),
+  approvalDecide:z.object({id:z.string().uuid(),allow:z.boolean()}).strict(),
   usageReport:z.undefined(),
   missionStatus:z.undefined(),
   handoffToPc:z.object({chatId:z.string().uuid()}).strict(),
