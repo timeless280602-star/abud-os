@@ -1598,7 +1598,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         // Classifier may suggest a new topic, but this only narrows read-only context.
         const freshTopic=switched||intent==="chat_new";
         if(freshTopic)publicSession.markDialogue(chatId);
-        const publicContext=!statelessOnly&&!freshTopic&&!smallTalk&&allowPublic()&&contextAvailable?publicSession.dialogueContext(chatId):undefined;
+        // Public research context is public data: private-recall mode does not hide it from the follow-up ("jelasin ke anak 5 tahun").
+        const publicContext=!freshTopic&&!smallTalk&&allowPublic()&&contextAvailable?publicSession.dialogueContext(chatId):undefined;void statelessOnly;
         const assertDialogue=()=>{safe();if(!dialogueAllowed()||publicContext&&!allowPublic())throw Error("Izin percakapan berubah.");};
         const c=store.chat(chatId);assertDialogue();
         let answer="";let why=reason;let offer:ReadOffer|undefined;

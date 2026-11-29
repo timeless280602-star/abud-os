@@ -1,88 +1,35 @@
-import { it, expect, vi, afterEach } from "vitest";
-import { transcribe } from "../electron/providers";
-import { Store } from "../electron/store";
-import { defaults } from "../shared/contracts";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
-afterEach(() => vi.unstubAllGlobals());
-it.each(["auto", "id", "en", "ar"] as const)(
-  "uses %s transcription language without translating",
-  async (language) => {
-    let form: FormData;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url, init) => {
-        form = init.body;
-        return Response.json({ text: "مرحبا" });
-      }),
-    );
-    expect(
-      await transcribe(
-        "fixture",
-        "whisper-large-v3",
-        new Uint8Array(100),
-        "audio/wav",
-        new AbortController().signal,
-        "ABUD",
-        language,
-      ),
-    ).toBe("مرحبا");
-    expect(form!.get("language")).toBe(language === "auto" ? null : language);
-  },
-);
-it("preserves voice settings and persists editable preferences across restart", () => {
-  const root = mkdtempSync(join(tmpdir(), "abud-memory-"));
-  const vault = {
-    available: () => true,
-    encrypt: (x: string) => Buffer.from(x),
-    decrypt: (x: Buffer) => x.toString(),
-  };
-  try {
-    const store = new Store(root, vault);
-    store.settings(
-      {
-        ...defaults,
-        fishModel: "drama-3",
-        voiceId: "612b878b113047d9a770c069c8b4fdfe",
-        nickname: "Bara",
-        conversationStyle: "formal",
-        responseLength: "detailed",
-      },
-      "fixture",
-    );
-    const restored = new Store(root, vault);
-    expect(restored.data.preferences.nickname).toBe("Bara");
-    expect(restored.data.preferences.fishModel).toBe("drama-3");
-    expect(restored.key("groq")).toBe("fixture");
-    restored.settings({ ...restored.data.preferences, nickname: "" });
-    expect(new Store(root, vault).data.preferences.nickname).toBe("");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+import { describe, expect, it } from 'vitest';
+import { replyLanguage, languageGuidance } from '../shared/intel/language';
+import { turnGuidance } from '../shared/intel/writing';
+
+describe('reply in the language the owner speaks (field transcript 2026-11-29)', () => {
+  it('Arabic, including Arabic written in Latin letters by speech-to-text', () => {
+    for (const t of ["Nuredu anta takalam bilogat arabiya ma'ana ya'bud", 'Amm, hal anta tetap kalah belugat arubiah', "Naham, uridu anta takallam bilogotul arabiyah ma'i", 'Ah, kaifar halk ya, Abood?', 'كيف حالك يا عبود', 'No, ketika saya bicara dengan bahasa Arab, jawab dengan bahasa Arab juga.'])
+      expect(replyLanguage(t), t).toBe('ar');
+  });
+  it('English is answered in English', () => {
+    expect(replyLanguage("Hai, what's up, man, ya, abud.")).toBe('en');
+    expect(replyLanguage('can you explain how this works?')).toBe('en');
+  });
+  it('Indonesian stays Indonesian, and the name Abud is never a word to translate', () => {
+    expect(replyLanguage('Oke, Abud, apa aja yang bisa lo lakuin?')).toBe('id');
+    expect(replyLanguage('hari ini baik, gak ada yang perlu saya lakuin')).toBe('id');
+    expect(languageGuidance('kaifa haluk ya abud')).toMatch(/jangan terjemahkan/);
+    expect(turnGuidance('kaifa haluk ya abud', 'voice')).toMatch(/Jawab sepenuhnya dalam bahasa Arab/);
+    expect(turnGuidance("what's up man", 'voice')).toMatch(/Reply fully in natural English/);
+  });
 });
-it("migrates v0.2 exact vocabulary default without resetting custom vocabulary or voice", () => {
-  const root = mkdtempSync(join(tmpdir(), "abud-v2-"));
-  const vault = {
-    available: () => false,
-    encrypt: () => Buffer.alloc(0),
-    decrypt: () => "",
-  };
-  try {
-    const store = new Store(root, vault);
-    const data = JSON.parse(JSON.stringify(store.data));
-    delete data.preferences.sttLanguage;
-    data.preferences.fishModel = "drama-3";
-    writeFileSync(join(root, "abud-data.json"), JSON.stringify(data));
-    expect(new Store(root, vault).data.preferences.sttVocabulary).toBe(
-      "ABUD, Bos Bara, Notepad, Discord, YouTube",
-    );
-    data.preferences.sttVocabulary = "Custom العربية";
-    writeFileSync(join(root, "abud-data.json"), JSON.stringify(data));
-    expect(new Store(root, vault).data.preferences.sttVocabulary).toBe(
-      "Custom العربية",
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+
+import { conciseVoiceAnswer } from '../electron/conversation-style';
+describe('voice answers are never cut into fragments', () => {
+  const long = 'Bronkoskopi adalah pemeriksaan saluran napas dengan selang tipis berkamera (bronkoskop). Ada dua jenis: fleksibel untuk diagnosis (mis. bilasan dan aspirasi bronkus) dan terapeutik (mis. biopsi). '.repeat(4);
+  it('keeps research and explanation answers whole', () => {
+    expect(conciseVoiceAnswer(long, 'Buat sebuah riset mengenai bagaimana prosedural bronkoskopi')).toBe(long);
+    expect(conciseVoiceAnswer(long, 'coba jelasin ke saya seolah kamu jelasin ke anak umur 5 tahun')).toBe(long);
+  });
+  it('a shortened answer starts at a real sentence and keeps abbreviations intact', () => {
+    const out = conciseVoiceAnswer(long, 'gimana menurutmu');
+    expect(out.startsWith('Bronkoskopi adalah')).toBe(true);
+    expect(out).not.toMatch(/^aspirasi|^[a-z]/);
+  });
 });

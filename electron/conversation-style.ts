@@ -11,10 +11,12 @@ export function conversationGuidance(style:ConversationStyle,length:ResponseLeng
 // Keep ordinary voice turns short even if the provider ignores style. Do not truncate
 // explicit long-form requests or silently cut off a technical instruction mid-sentence.
 export function conciseVoiceAnswer(answer:string,request:string):string{
- if(/\b(?:detail|rinci|lengkap|karya tulis|makalah|essay|kode|code|step by step|langkah demi langkah|tabel)\b/i.test(request)&&! /\b(?:ringkas|singkat|pendek|intinya|kepanjangan)\b/i.test(request))return answer;
+ if(/\b(?:detail|rinci|lengkap|karya tulis|makalah|essay|kode|code|step by step|langkah demi langkah|tabel|riset|research|semua hal|jelaskan|jelasin|terangkan|uraikan|prosedur|prosedural|anak (?:umur|usia) \d+|seperti anak|eli5)\b/i.test(request)&&! /\b(?:ringkas|singkat|pendek|intinya|kepanjangan)\b/i.test(request))return answer;
  const plain=answer.trim();if(plain.split(/\s+/).length<=65&&!/^\s*\|/m.test(plain))return plain;
  const lines=plain.split(/\r?\n/).filter(x=>x.trim()&&!/^\s*\|/.test(x));
- const sentences=lines.flatMap(l=>l.trim().replace(/^[-*]\s+|^\d+\.\s+/,'').match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g)??[]).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=4&&x.split(/\s+/).length<=65&&!/:$/.test(x));
+ // Abbreviations such as "mis." or "dll." do not end a sentence; a fragment that starts mid-sentence is never spoken first.
+ const guard=(l:string)=>l.replace(/\b(mis|dll|dsb|dst|dr|drg|prof|no|vs|e\.g|i\.e|etc|sdr|tsb|yth|kab|kec|jl)\./gi,'$1\u2024');
+ const sentences=lines.flatMap(l=>guard(l.trim().replace(/^[-*]\s+|^\d+\.\s+/,'')).match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g)??[]).map(x=>x.trim().replace(/\u2024/g,'.')).filter(x=>x.split(/\s+/).length>=4&&x.split(/\s+/).length<=65&&!/:$/.test(x)&&!/^[a-z(),;]/.test(x)&&(x.match(/\(/g)??[]).length===(x.match(/\)/g)??[]).length);
  const selected:string[]=[];let words=0;for(const s of sentences){const n=s.split(/\s+/).length;if(words+n>65||selected.length>=3)break;selected.push(s);words+=n;}
  return selected.length?selected.join(' '):plain;
 }

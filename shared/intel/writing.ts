@@ -1,3 +1,4 @@
+import { languageGuidance } from './language';
 /**
  * Writing briefs: when the user asks ABUD to write an article, blog post, opinion piece, news story,
  * caption or press release, add a structure the model should follow. Style guidance only.
@@ -46,5 +47,5 @@ export function checkGuidance(raw: string): string {
 /** All per-turn style hints (tone and writing) in one string; empty for ordinary turns. */
 export function turnGuidance(text: string, mode: 'text' | 'voice' = 'text'): string {
   const e = readEmotion(text);
-  return emotionExtras(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text)));
+  return emotionExtras(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text))) + languageGuidance(text);
 }
