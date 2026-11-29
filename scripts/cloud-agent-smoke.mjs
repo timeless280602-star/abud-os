@@ -151,6 +151,23 @@ try {
   await pc.locator("button.ghost-control", { hasText: /^HANTU$/ }).waitFor({ timeout: 8000 });
   assert.match(String(await ask("halo bud, apa kabar?")), /Baik, Bos!/, "cloud chat works again after Ghost Mode is off");
   console.log("PASS: GHOST MODE in Electron: 'mode hantu' turned it on (with an honest note that there is no local AI), no cloud chat call was made, internet fetch and web links were refused while local addresses were not, the header switch turned it off, and cloud chat answered again.");
+  // CONTEXT SWITCH: "mode rapat" changes several settings at once, the header shows it, a manual change survives "mode normal".
+  const modeBefore = (await pc.evaluate(() => window.abud.call("snapshot"))).preferences;
+  assert.match(String(await ask("mode rapat")), /Mode Rapat aktif/);
+  let prefsNow = (await pc.evaluate(() => window.abud.call("snapshot"))).preferences;
+  assert.deepEqual([prefsNow.muted, prefsNow.autoRead, prefsNow.responseLength], [true, false, "short"]);
+  await pc.locator("button.mode-chip", { hasText: "MODE RAPAT" }).waitFor({ timeout: 8000 });
+  assert.match(String(await ask("gue mau main game dulu")), /Mode Game aktif/);
+  prefsNow = (await pc.evaluate(() => window.abud.call("snapshot"))).preferences;
+  assert.equal(prefsNow.visualQuality, "static"); assert.equal(prefsNow.bargeIn, modeBefore.bargeIn, "switching modes restored the meeting-only setting");
+  await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, muted: false } }); });
+  assert.match(String(await ask("mode apa sekarang?")), /mode Game/);
+  assert.match(String(await ask("mode normal")), /kecuali yang kamu ubah sendiri selama mode itu \(muted\)/);
+  prefsNow = (await pc.evaluate(() => window.abud.call("snapshot"))).preferences;
+  for (const k of ["autoRead", "responseLength", "visualQuality", "animationIntensity", "reducedMotion", "bargeIn"]) assert.deepEqual(prefsNow[k], modeBefore[k], k);
+  assert.equal(prefsNow.muted, false);
+  await pc.locator("button.mode-chip").waitFor({ state: "detached", timeout: 8000 });
+  console.log("PASS: CONTEXT SWITCH in Electron: 'mode rapat' and 'gue mau main game dulu' changed several settings at once with a header chip, switching modes started from the original values, 'mode normal' restored everything except the setting changed by hand.");
   // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
   await pc.locator("button[aria-label='Mission Control']").click();
   await pc.locator(".pulse polyline").first().waitFor({ timeout: 15000 });

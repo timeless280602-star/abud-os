@@ -93,6 +93,9 @@ Ketik **buatkan skill untuk …** lalu jelaskan kebiasaan kerja yang ingin diula
 ## Mode Hantu (tanpa internet)
 Tekan **HANTU** di bagian atas, atau ketik **mode hantu**. ABUD lalu tidak memakai internet sama sekali: tidak ada chat cloud, pencarian web, cuaca, atau membuka link; hanya AI lokal (Ollama) dan perangkat di jaringan rumah. Tombolnya berubah menjadi **HANTU AKTIF**. Matikan dengan menekan tombol itu lagi atau ketik **matikan mode hantu**. Di MacBook Air 2015 (tanpa Ollama), selama Mode Hantu aktif hanya perintah lokal yang bisa dipakai.
 
+## Mode situasi: rapat, fokus, game
+Ketik **mode rapat**, **mode fokus**, atau **mode game** (juga "gue mau main game dulu"). ABUD mengubah beberapa pengaturan sekaligus: suara, panjang jawaban, animasi 3D, dan notifikasi sistem (tetap masuk Inbox). Tanda mode muncul di atas; klik tanda itu atau ketik **mode normal** untuk mengembalikan pengaturanmu. Kalau selama mode itu kamu mengubah sesuatu sendiri, perubahanmu tidak ditimpa.
+
 ## Audio rapat (Meeting Observer)
 Windows merekam suara sistem (Zoom, Meet, Teams) setelah kamu setuju. Di Mac, ini butuh macOS 13 atau lebih baru dan izin Perekaman Layar. macOS 12 (misalnya MacBook Air 2015) tidak punya fitur ini dari sistem: pakai mikrofon, atau pasang driver audio gratis BlackHole lalu jadikan perangkat keluaran.
 
