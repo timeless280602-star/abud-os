@@ -7,3 +7,4 @@ release/
 artifacts/
 dist-bench/
 release-patch/
+!server/.env.example
