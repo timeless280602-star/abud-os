@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { safeUrl } from "./actions";
 export function searchUrl(site: "youtube" | "google", query: string) {
   const url = new URL(
@@ -19,7 +19,7 @@ export function chromeCandidates(env: NodeJS.ProcessEnv = process.env) {
 }
 /** macOS: Chrome when installed (system or user Applications), otherwise the default browser. */
 export function macBrowserCommand(url: string, exists: (p: string) => boolean, home: string): { args: string[]; browser: "chrome" | "default" } {
-  const chrome = ["/Applications/Google Chrome.app", home ? join(home, "Applications", "Google Chrome.app") : ""].filter(Boolean).find(exists);
+  const chrome = ["/Applications/Google Chrome.app", home ? posix.join(home, "Applications", "Google Chrome.app") : ""].filter(Boolean).find(exists);
   return chrome ? { args: ["-a", chrome, url], browser: "chrome" } : { args: [url], browser: "default" };
 }
 export async function openChrome(url: string, signal?: AbortSignal) {
