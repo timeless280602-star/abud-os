@@ -118,6 +118,30 @@ async def test_cached_embedder_calls_model_once_per_text():
     assert calls == [["a", "b"], ["c"], ["c"]]
 
 
+async def test_stream_closed_before_finish_is_not_a_complete_answer():
+    def cut(request):
+        part = {"id": "c", "choices": [{"index": 0, "delta": {"content": "setengah"}}]}
+        return httpx.Response(200, text=f"data: {json.dumps(part)}\n\n", headers={"content-type": "text/event-stream"})
+
+    b = OpenAICompatBackend("upstream", "http://x/v1", "m", client=httpx.AsyncClient(transport=httpx.MockTransport(cut)))
+    with pytest.raises(BackendError, match="sebelum selesai"):
+        [p async for p in b.stream({"messages": [{"role": "user", "content": "x"}]})]
+
+
+async def test_openai_embedder_prefixes_e5_query_and_passage():
+    sent = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        sent.append(body["input"])
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1, 0]} for i in range(len(body["input"]))]})
+
+    e = OpenAIEmbedder("http://v/v1", "intfloat/multilingual-e5-small", 2, client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    await e.embed(["kapan rapat"], "query")
+    await e.embed(["rapat senin"], "passage")
+    assert sent == [["query: kapan rapat"], ["passage: rapat senin"]]
+
+
 async def test_openai_embedder_checks_dimension():
     def handler(request):
         return httpx.Response(200, json={"data": [{"index": 1, "embedding": [0, 1]}, {"index": 0, "embedding": [3, 4]}]})

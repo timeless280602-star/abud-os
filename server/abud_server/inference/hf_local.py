@@ -58,7 +58,7 @@ class TransformersChatBackend:
         self._lock = asyncio.Lock()
 
     async def stream(self, request: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
-        from transformers import TextIteratorStreamer
+        from transformers import StoppingCriteria, StoppingCriteriaList, TextIteratorStreamer
 
         msgs = to_plain_messages(request.get("messages") or [])
         if not msgs:
@@ -75,6 +75,13 @@ class TransformersChatBackend:
         else:
             gen.update(do_sample=False)
         errors: list[BaseException] = []
+        stop = threading.Event()
+
+        class _Cancelled(StoppingCriteria):  # lets a disconnected client end generation early
+            def __call__(self, input_ids, scores, **kwargs) -> bool:
+                return stop.is_set()
+
+        gen["stopping_criteria"] = StoppingCriteriaList([_Cancelled()])
 
         def run() -> None:
             try:
@@ -85,26 +92,37 @@ class TransformersChatBackend:
                 streamer.end()
 
         async with self._lock:
-            threading.Thread(target=run, daemon=True).start()
-            cid = None
-            prompt_tokens = int(inputs["input_ids"].shape[-1])
-            produced = ""
-            it = iter(streamer)
-            while True:
-                piece = await asyncio.to_thread(next, it, None)
-                if piece is None:
-                    break
-                if piece:
-                    produced += piece
-                    c = chunk(self.model, {"content": piece}, cid=cid)
-                    cid = c["id"]
+            worker = threading.Thread(target=run, daemon=True)
+            worker.start()
+            try:
+                async for c in self._relay(streamer, inputs, max_new, errors):
                     yield c
-            if errors:  # before any text the router falls back; after it, the stream is reported as broken
-                raise BackendError(f"transformers: {type(errors[0]).__name__}: {errors[0]}")
-            out_tokens = len(self.tok(produced, add_special_tokens=False)["input_ids"]) if produced else 0
-            yield chunk(self.model, {}, finish="length" if out_tokens >= max_new else "stop", cid=cid)
-            yield chunk(self.model, cid=cid, usage={"prompt_tokens": prompt_tokens, "completion_tokens": out_tokens,
-                                                     "total_tokens": prompt_tokens + out_tokens})
+            finally:
+                # Hold the lock until generate() has really returned, even when the client went away,
+                # so two generations never share the model.
+                stop.set()
+                await asyncio.shield(asyncio.to_thread(worker.join))
+
+    async def _relay(self, streamer, inputs, max_new: int, errors: list[BaseException]) -> AsyncIterator[dict[str, Any]]:
+        cid = None
+        prompt_tokens = int(inputs["input_ids"].shape[-1])
+        produced = ""
+        it = iter(streamer)
+        while True:
+            piece = await asyncio.to_thread(next, it, None)
+            if piece is None:
+                break
+            if piece:
+                produced += piece
+                c = chunk(self.model, {"content": piece}, cid=cid)
+                cid = c["id"]
+                yield c
+        if errors:  # before any text the router falls back; after it, the stream is reported as broken
+            raise BackendError(f"transformers: {type(errors[0]).__name__}: {errors[0]}")
+        out_tokens = len(self.tok(produced, add_special_tokens=False)["input_ids"]) if produced else 0
+        yield chunk(self.model, {}, finish="length" if out_tokens >= max_new else "stop", cid=cid)
+        yield chunk(self.model, cid=cid, usage={"prompt_tokens": prompt_tokens, "completion_tokens": out_tokens,
+                                                 "total_tokens": prompt_tokens + out_tokens})
 
     async def ping(self) -> bool:
         return True

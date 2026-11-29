@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import queue
 import sys
+import time
 import types
 
 
@@ -54,8 +55,12 @@ class FakeLM:
         self.kwargs = kw
         if self.fail:
             raise RuntimeError("CUDA out of memory")
-        for piece in ("Halo ", "juga ", "Bos"):
+        for piece in getattr(self, "pieces", ("Halo ", "juga ", "Bos")):
+            if any(c(None, None) for c in kw["stopping_criteria"]):
+                break
             kw["streamer"].put_text(piece)
+            time.sleep(getattr(self, "delay", 0))
+        self.done = True
         kw["streamer"].end()
 
 
@@ -64,6 +69,8 @@ def install_fakes(monkeypatch):
     torch.no_grad = contextlib.nullcontext
     tr = types.ModuleType("transformers")
     tr.TextIteratorStreamer = FakeStreamer
+    tr.StoppingCriteria = type("StoppingCriteria", (), {})
+    tr.StoppingCriteriaList = list
     monkeypatch.setitem(sys.modules, "torch", torch)
     monkeypatch.setitem(sys.modules, "transformers", tr)
     return torch
@@ -121,3 +128,14 @@ async def test_hitting_the_token_limit_reports_length(monkeypatch):
     b = backend(monkeypatch)
     parts = [p async for p in b.stream({"messages": [{"role": "user", "content": "halo"}], "max_tokens": 3})]
     assert parts[-2]["choices"][0]["finish_reason"] == "length"
+
+
+async def test_client_disconnect_stops_generation_and_holds_lock_until_it_ends(monkeypatch):
+    b = backend(monkeypatch)
+    b.lm.pieces, b.lm.delay = tuple(f"t{i} " for i in range(200)), 0.01
+    agen = b.stream({"messages": [{"role": "user", "content": "halo"}]})
+    first = await agen.__anext__()
+    assert first["choices"][0]["delta"]["content"] == "t0 "
+    await agen.aclose()  # what Starlette does when the client goes away
+    assert getattr(b.lm, "done", False), "generate() returned before the lock was released"
+    assert not b._lock.locked()

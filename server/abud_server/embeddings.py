@@ -72,6 +72,8 @@ class OpenAIEmbedder:
 
     async def embed(self, texts: list[str], kind: str = "passage") -> list[list[float]]:
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
+        if "e5" in self.model.lower():  # OpenAI's API has no input type; E5 models take it as a text prefix
+            texts = [f"{'query' if kind == 'query' else 'passage'}: {t}" for t in texts]
         r = await self._client.post(self.url, json={"model": self.model, "input": texts}, headers=headers)
         r.raise_for_status()
         data = sorted(r.json()["data"], key=lambda d: d["index"])

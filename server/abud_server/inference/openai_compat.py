@@ -43,6 +43,7 @@ class OpenAICompatBackend:
                 if r.status_code >= 400:
                     detail = (await r.aread())[:300].decode("utf-8", "replace")
                     raise BackendError(f"{self.name}: HTTP {r.status_code} {detail}", r.status_code)
+                finished = False
                 async for line in r.aiter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -56,7 +57,10 @@ class OpenAICompatBackend:
                     if isinstance(part, dict) and part.get("error"):
                         raise BackendError(f"{self.name}: {str(part['error'])[:300]}")
                     if isinstance(part, dict):
+                        finished = finished or any((c or {}).get("finish_reason") for c in part.get("choices") or [])
                         yield part
+                if not finished:  # closed mid-answer: never pass a cut-off reply off as complete
+                    raise BackendError(f"{self.name}: stream berakhir sebelum selesai")
         except httpx.HTTPError as e:
             raise BackendError(f"{self.name}: koneksi gagal ({type(e).__name__})") from e
 
