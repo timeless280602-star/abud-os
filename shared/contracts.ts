@@ -302,6 +302,7 @@ export const ipcSchemas = {
   importedSkillRemove: z.string().min(1).max(64).regex(/^[a-z][a-z0-9-]*$/),
   skillStatus: z.undefined(),
   voiceStatus: z.undefined(),
+  platformCapabilities: z.undefined(),
   backupList: z.undefined(),
   backupCreate: z.undefined(),
   backupRestore: z.string().regex(/^\d{8}T\d{6}-[a-z0-9-]{1,40}$/i),

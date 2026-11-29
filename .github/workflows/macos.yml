@@ -32,6 +32,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:workspace-context
+      - name: macOS adapter on a real Mac (JXA helper, afplay)
+        run: |
+          set -e
+          L=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"list"}'); echo "list: $L"; echo "$L" | grep -q '"ok":true'
+          F=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"context-foreground","includeTitle":false}'); echo "foreground: $F"; echo "$F" | grep -q '"ok":true'
+          T=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"type","target":{"pid":1,"started":"0"},"text":"x"}'); echo "type: $T"; echo "$T" | grep -q '"ok":false'
+          U=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"agent-click"}'); echo "$U" | grep -q 'belum tersedia di macOS'
+          npx esbuild electron/alarm-wave.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/alarm-wave.cjs" --log-level=warning
+          node -e "require('fs').writeFileSync(process.env.RUNNER_TEMP+'/alarm-ci.wav',require(process.env.RUNNER_TEMP+'/alarm-wave.cjs').alarmWave())"
+          (/usr/bin/afplay "$RUNNER_TEMP/alarm-ci.wav" && echo 'afplay: played' || echo 'afplay: no audio device on runner (not a failure)')
       - run: npm run build
       - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
       - name: Ad-hoc sign so the arm64 build launches (no Apple Developer ID)

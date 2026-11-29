@@ -11,7 +11,7 @@ const MAX_FILE = 64 * 1024 * 1024;
 // Caches, downloads and large runtimes are rebuilt or re-downloaded; they are not owner data.
 // Chromium's own databases are held open while ABUD runs, so a copy of them could be torn; ABUD keeps nothing there it cannot rebuild.
 const SKIP = new Set([BACKUP_DIR, 'updates', 'skill-runtime', 'skill-output', 'skill-helpers', 'models', 'Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'Crashpad', 'blob_storage', 'Session Storage', 'Local Storage', 'IndexedDB', 'Service Worker', 'WebStorage', 'Network', 'shared_proto_db', 'Shared Dictionary', 'VideoDecodeStats', 'logs']);
-const LOCKS = /^(?:SingletonLock|SingletonCookie|SingletonSocket|LOCK|lockfile|.*\.lock|.*\.tmp|.*\.abud-restore)$/i;
+const LOCKS = /^(?:SingletonLock|SingletonCookie|SingletonSocket|LOCK|lockfile|.*\.lock|.*\.tmp|.*\.abud-restore|.*-shm)$/i;
 
 export type BackupFile = { path: string; bytes: number; sha256: string };
 export type BackupManifest = { id: string; reason: string; appVersion: string; createdAt: string; files: BackupFile[]; skipped: string[] };

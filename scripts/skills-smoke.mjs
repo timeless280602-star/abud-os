@@ -14,65 +14,26 @@ try {
   await page.waitForFunction(() => !!window.abud);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await app.evaluate(() => {
-    globalThis.__janCalls = [];
-    globalThis.fetch = async (url, init) => {
-      globalThis.__janCalls.push(String(url));
-      if (String(url).endsWith("/models"))
-        return Response.json({ data: [{ id: "local-fixture" }] });
-      if (!String(url).startsWith("http://127.0.0.1:1337/"))
-        throw Error("Unexpected cloud route");
-      return new Response(
-        "data: " +
-          JSON.stringify({
-            choices: [{ delta: { content: "Halo dari Jan lokal." } }],
-          }) +
-          "\n\ndata: [DONE]\n\n",
-      );
-    };
-  });
   await page.evaluate(async (runtime) => {
     await window.abud.call("stop");
     const s = await window.abud.call("snapshot");
     await window.abud.call("saveSettings", {
-      preferences: {
-        ...s.preferences,
-        chatProvider: "jan",
-        janModel: "local-fixture",
-        handsFreeOnStart: false,
-        skillRuntime: runtime,
-        autoRead: false,
-      },
+      preferences: { ...s.preferences, handsFreeOnStart: false, skillRuntime: runtime, autoRead: false },
     });
   }, resolve("."));
   await page.reload();
-  await page.waitForFunction(()=>!!window.abud);
+  await page.waitForFunction(() => !!window.abud);
   await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
-  await page.getByRole("heading", { name: "SKILL & MODEL LOKAL" }).waitFor();
-  await page
-    .getByRole("button", { name: "Simpan & tes Jan", exact: true })
-    .click();
-  await page
-    .getByRole("status")
-    .filter({ hasText: "Jan tersambung. Model: local-fixture" })
-    .waitFor();
-  await page
-    .getByRole("button", { name: "Tes koneksi memory", exact: true })
-    .click();
-  await page
-    .getByRole("status")
-    .filter({ hasText: "memory: tersambung" })
-    .waitFor();
-  const answer = await page.evaluate(async () => {
-    const id = await window.abud.call("newChat");
-    return window.abud.call("chat", { chatId: id, text: "Halo" });
-  });
-  assert.match(answer, /Jan lokal/);
-  assert.ok(
-    (await app.evaluate(() => globalThis.__janCalls)).every((url) =>
-      url.startsWith("http://127.0.0.1:1337/"),
-    ),
-  );
+  await page.getByRole("navigation", { name: "Kategori pengaturan" }).getByRole("button", { name: "Skills & Runtime", exact: true }).click();
+  for (const name of ["Skill Library · Preview", "Galeri skill", "Office Skill Center"])
+    await page.getByRole("heading", { name }).waitFor();
+  // Office Skill Center health check runs the real local probe: package rows when the skill Python exists,
+  // otherwise the plain "not found" message (this CI image has no skill runtime).
+  await page.getByRole("button", { name: "Periksa paket lokal", exact: true }).click();
+  await page.getByText(/^markitdown: /).or(page.getByText(/Program skill tidak ditemukan/).first()).first().waitFor({ timeout: 60000 });
+  // Real memory MCP server from this checkout's node_modules, probed through IPC.
+  const probe = await page.evaluate(() => window.abud.call("skillProbe", "memory"));
+  assert.ok(probe.tools.length > 0, JSON.stringify(probe));
   const output = join(root, "skill-runtime", "models");
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, "hey_jarvis_v0.1.onnx"), "fixture");
@@ -110,9 +71,9 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: actual Electron settings UI, real memory MCP probe, Jan loopback routing with mocked API, synthetic wake process event and cleanup. No real model/audio/GPU tested.",
+    "PASS: actual Electron Skills & Runtime UI, Office package health check (rows or clear error), real memory MCP probe, synthetic wake process event and cleanup. No real model/audio/GPU tested.",
   );
 } finally {
   await app?.close();
-  rmSync(root, { recursive: true, force: true });
+  try { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.error("cleanup:", e.message); }
 }

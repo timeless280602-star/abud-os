@@ -83,6 +83,7 @@ import {routineNotification} from "../shared/routine";
 import {localBriefing} from "./briefing";
 import { catalog, recipeContext, toolEnabled, assertSkillGroup } from "./skill-catalog";
 import { activeVoiceEngine, fishFailureReason, VoiceStatus } from "./voice-status";
+import { supports, platformsFor, capabilities } from "./platform";
 import { backupOnVersionChange, createBackup, listBackups, restoreBackup, KEEP_BACKUPS } from "./backup";
 import { checkForUpdate, downloadUpdate, verifyDownloaded, type UpdateCheck, type UpdateFile } from "./updater";
 import { pythonCandidates, localRequirements, needsPackages, probePackages, documentReadCheck } from "./skill-bootstrap";
@@ -1286,6 +1287,8 @@ async function action(
         if (!typingTarget) {
           const namedApp = /notepad/i.test(userRequest)
             ? "notepad"
+            : /textedit/i.test(userRequest)
+              ? "textedit"
             : /chrome/i.test(userRequest)
               ? "chrome"
               : "";
@@ -1633,7 +1636,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
 
     const offered=pendingReadOffer.take(chatId,text,safety.token());
-    const availableOffers=():ReadOffer[]=>{const p=store.data.preferences;return !remote&&p.enableTools?["ram",...(p.computerUse&&p.enableScreen&&process.platform==="win32"?["foreground" as const]:[])]:[];};
+    const availableOffers=():ReadOffer[]=>{const p=store.data.preferences;return !remote&&p.enableTools?["ram",...(p.computerUse&&p.enableScreen&&supports("activeWindow")?["foreground" as const]:[])]:[];};
     if(!direct&&offered&&availableOffers().includes(offered))direct={kind:"route",command:offered==="ram"?"/context resources":"/context foreground",voiceAllowed:true};
     const semanticAllowed=()=>{const p=store.data.preferences;return !remote&&p.enableTools&&cloudChat(p)&&p.groqSemanticIntent;};
     const cloudDialogueAllowed=()=>{const p=store.data.preferences;return !remote&&cloudChat(p)&&!p.autoRecallLocal;};
@@ -1741,7 +1744,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     }
     const quickContext=contextCommand(text);
     if(quickContext==="resources"||quickContext==="snapshot"||quickContext==="suggest"||quickContext==="foreground"){
-      const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||!p.enableTools)throw Error("Konteks lokal memerlukan desktop, Tools dan pairing HP mati.");if(quickContext!=="resources"&&(!p.enableScreen||!p.computerUse||process.platform!=="win32"))throw Error("Konteks aplikasi memerlukan Windows, Computer Use dan izin layar.");};
+      const epoch=safety.token();const guard=()=>{signal.throwIfAborted();safety.assert(epoch);const p=store.data.preferences;if(remote||!p.enableTools)throw Error("Konteks lokal memerlukan desktop, Tools dan pairing HP mati.");if(quickContext!=="resources"&&(!p.enableScreen||!p.computerUse||!supports("activeWindow")))throw Error("Konteks aplikasi memerlukan "+platformsFor("activeWindow")+", Computer Use dan izin layar.");};
       guard();store.chat(chatId);
       try{const report=await captureContext(quickContext,{foreground:includeTitle=>desktopOperation(async()=>{await new Promise(resolve=>setTimeout(resolve,350));guard();return windowsCommand(windowsScript,{mode:"context-foreground",includeTitle},signal);},true),memory:()=>({freeBytes:freemem(),totalBytes:totalmem()}),now:()=>new Date()},guard);guard();return localResult(report);}
       catch{guard();return "Snapshot konteks tidak tersedia. Pastikan aplikasi yang didukung sedang terbuka.";}
@@ -2239,7 +2242,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const assertContext=()=>{
           signal.throwIfAborted();safety.assert(epoch);
           if(remote||!store.data.preferences.enableTools)throw Error("Konteks hanya tersedia di desktop dengan Tools aktif dan pairing HP mati.");
-          if(!store.data.preferences.enableScreen||!store.data.preferences.computerUse||process.platform!=="win32")throw Error("Konteks aplikasi memerlukan Windows, Computer Use dan izin layar.");
+          if(!store.data.preferences.enableScreen||!store.data.preferences.computerUse||!supports("activeWindow"))throw Error("Konteks aplikasi memerlukan "+platformsFor("activeWindow")+", Computer Use dan izin layar.");
         };
         assertContext();
         const permission=await dialog.showMessageBox(win,{type:"question",title:"ABUD · Context Awareness",message:"Baca judul jendela aktif?",detail:"Judul jendela mungkin memuat data pribadi. ABUD akan bersembunyi sebentar. Hasil hanya di dialog lokal, tidak disimpan atau dikirim ke AI.",buttons:["Batal","Baca lokal"],defaultId:0,cancelId:0,noLink:true});
@@ -3225,6 +3228,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       workspaceObservation.clear();return true;
     }
     case "voiceStatus":return voiceStatus.view(store.data.preferences,process.platform);
+    case "platformCapabilities":return {platform:process.platform,arch:process.arch,capabilities:capabilities()};
     case "backupList":{
       if(remote)throw Error("Cadangan data hanya bisa dikelola di ABUD desktop.");
       return {keep:KEEP_BACKUPS,backups:listBackups(dataRoot()).map(({files,skipped,...m})=>({...m,files:files.length,bytes:files.reduce((n,f)=>n+f.bytes,0),skipped:skipped.length}))};
