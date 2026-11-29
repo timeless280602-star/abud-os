@@ -19,6 +19,8 @@ export const preferencesSchema = z
     cloudFallback: z.boolean().default(false),
     autoRecallLocal: z.boolean().default(false),
     memoryEmbeddingModel: z.string().trim().max(100).default(""),
+    workingMemory: z.boolean().default(true), // Mastra-style profile the model keeps up to date (electron/memory).
+    crossChatRecall: z.boolean().default(true), // Recall earlier cloud turns from other chats (BM25, no Ollama).
     computerUse: z.boolean().default(false),
     geminiModel: z.string().trim().max(100).default(""),
     janPort: z.number().int().min(1024).max(65535).default(1337),
