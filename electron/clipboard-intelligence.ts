@@ -45,7 +45,11 @@ export function legacyClipboard(c:{readText:()=>string;writeText:(t:string)=>voi
   writeText:async(t:string)=>{c.writeText(t);},
  };
 }
-export function createClipboardPort(api:ElectronClipboardAPI):ClipboardPort {
+type LegacyClipboard={readText:()=>string;writeText:(t:string)=>void;availableFormats:()=>string[]};
+// The macOS 12 legacy build ships Electron 43, whose clipboard is synchronous; adapt it to the async shape.
+const legacyElectron=()=>Number((process.versions as Record<string,string|undefined>).electron?.split('.')[0]??99)<44;
+export function createClipboardPort(input:ElectronClipboardAPI|LegacyClipboard):ClipboardPort {
+ const api:ElectronClipboardAPI=legacyElectron()?legacyClipboard(input as LegacyClipboard):input as ElectronClipboardAPI;
  return {
   async readText(){try{return await api.readText();}catch{throw Error('Clipboard tidak dapat dibaca.');}},
   async snapshot(){try{

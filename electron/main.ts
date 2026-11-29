@@ -65,7 +65,7 @@ import { conversationGuidance } from "./conversation-style";
 import { proactiveCommand, proactiveHelp, nextBriefing, dailyTitle, existingDaily, ProactiveAdvisor } from "./proactive";
 import { workflowCommand, workflowHelp, describeWorkflow, runWorkflow, stepLabel, planningCommand, naturalPlan, planningPrompt, decodePlannedWorkflow, type WorkflowRequest } from "./workflow";
 import { contextCommand, captureContext } from "./context-awareness";
-import { clipboardCommand, validateClipboard, clipboardPrompt, urlReport, ClipboardRecovery, createClipboardPort, legacyClipboard, sensitiveClipboard, type ElectronClipboardAPI } from "./clipboard-intelligence";
+import { clipboardCommand, validateClipboard, clipboardPrompt, urlReport, ClipboardRecovery, createClipboardPort, sensitiveClipboard } from "./clipboard-intelligence";
 import { UndoHistory, undoCommand } from "./undo";
 import { rankWindows, windowCommand, describeWindows } from "./window-control";
 import { resolveAgent, profileAllows } from "../shared/agent-profiles";
@@ -290,8 +290,7 @@ let win: BrowserWindow;
 let scheduler:LocalScheduler;
 const undoHistory=new UndoHistory();
 const clipboardRecovery=new ClipboardRecovery();
-// Electron 44+ has async ClipboardItem access; the macOS 12 legacy build ships Electron 43 (sync API).
-const clipboardPort=createClipboardPort(Number(process.versions.electron.split(".")[0])>=44?clipboard as unknown as ElectronClipboardAPI:legacyClipboard(clipboard as unknown as {readText:()=>string;writeText:(t:string)=>void;availableFormats:()=>string[]}));
+const clipboardPort=createClipboardPort(clipboard);
 let taskQueue:TaskQueue;
 let taskQueueError="";
 const proactiveAdvisor=new ProactiveAdvisor();
