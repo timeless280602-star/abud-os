@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, chmodSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { capabilities, supports, platformsFor } from '../electron/platform';
+import { macMajor, capabilities, supports, platformsFor } from '../electron/platform';
 import { macCommand, MAC_HELPER_MODES } from '../electron/desktop-tools';
 import { alarmCommand } from '../electron/alarm-player';
 import { validateForeground } from '../electron/context-awareness';
@@ -14,8 +14,8 @@ describe('capability table', () => {
     for (const s of Object.values(capabilities('win32'))) expect(s.available).toBe(true);
     for (const c of ['activeWindow', 'typing', 'alarmSound', 'localTts', 'screenCapture'] as const) expect(supports(c, 'darwin')).toBe(true);
     for (const c of ['visionAnalysis', 'windowControl', 'networkDiagnostics', 'meetingSystemAudio'] as const) {
-      expect(supports(c, 'darwin')).toBe(false);
-      expect(capabilities('darwin')[c].note.length).toBeGreaterThan(10);
+      expect(supports(c, 'darwin', '21.3.0')).toBe(false);
+      expect(capabilities('darwin', '21.3.0')[c].note.length).toBeGreaterThan(10);
     }
     expect(capabilities('darwin').typing.permission).toBe('accessibility');
     expect(platformsFor('activeWindow')).toBe('Windows atau macOS');
@@ -74,5 +74,14 @@ describe('alarm sound', () => {
   });
   it('windows.ps1 stays ASCII so PowerShell 5.1 parses it without a BOM', () => {
     expect(readFileSync('electron/windows.ps1', 'utf8')).not.toMatch(/[^\x00-\x7F]/);
+  });
+  it('macOS system audio for meetings: macOS 13+ yes, macOS 12 says why', () => {
+    expect(macMajor('21.3.0')).toBe(12);
+    expect(macMajor('22.1.0')).toBe(13);
+    expect(supports('meetingSystemAudio', 'darwin', '21.3.0')).toBe(false);
+    expect(capabilities('darwin', '21.3.0').meetingSystemAudio.note).toMatch(/BlackHole/);
+    expect(supports('meetingSystemAudio', 'darwin', '24.6.0')).toBe(true);
+    expect(capabilities('darwin', '24.6.0').meetingSystemAudio.permission).toBe('screen');
+    expect(supports('meetingSystemAudio', 'win32')).toBe(true);
   });
 });

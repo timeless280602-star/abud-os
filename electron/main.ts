@@ -92,7 +92,7 @@ import {routineNotification} from "../shared/routine";
 import {localBriefing} from "./briefing";
 import { catalog, recipeContext, toolEnabled, assertSkillGroup } from "./skill-catalog";
 import { activeVoiceEngine, fishFailureReason, VoiceStatus } from "./voice-status";
-import { supports, platformsFor, capabilities } from "./platform";
+import { supports, platformsFor, capabilities, MAC_LOOPBACK_FEATURES } from "./platform";
 import { backupOnVersionChange, createBackup, listBackups, restoreBackup, KEEP_BACKUPS } from "./backup";
 import { checkForUpdate, downloadUpdate, verifyDownloaded, type UpdateCheck, type UpdateFile } from "./updater";
 import { pythonCandidates, localRequirements, needsPackages, probePackages, documentReadCheck } from "./skill-bootstrap";
@@ -319,6 +319,8 @@ import {
 import { ZodError } from "zod";
 declare const __ABUD_BUILD__: string | undefined;
 app.setName("ABUD OS");
+// P2.3: on macOS 13+ let getDisplayMedia carry system audio (ScreenCaptureKit) for the Meeting Observer.
+if(process.platform==="darwin"&&supports("meetingSystemAudio")){const prev=app.commandLine.getSwitchValue("enable-features");app.commandLine.appendSwitch("enable-features",[prev,...MAC_LOOPBACK_FEATURES].filter(Boolean).join(","));}
 app.setPath("userData", join(app.getPath("appData"), "ABUD OS"));
 let win: BrowserWindow;
 let scheduler:LocalScheduler;
@@ -3830,7 +3832,7 @@ else {
       const epoch=safety.token();
       if (safety.locked || !request.frame || request.frame !== win.webContents.mainFrame || !trusted(request.frame.url) || !request.userGesture || !request.videoRequested || !store.data.preferences.enableScreen) { callback({}); return; }
       try {
-        if(request.audioRequested){if(process.platform!=="win32"){callback({});return;}const p=meetingLauncher.voiceTarget();const voiceAllowed=!!p&&meetingKey(p)===meetingCaptureKey&&Date.now()<=meetingCaptureGesture;meetingCaptureGesture=0;meetingCaptureKey="";if(!voiceAllowed){const consent=await dialog.showMessageBox(win,{type:"warning",title:"Meeting Observer",message:"Izinkan ABUD mendengarkan audio sistem Windows?",detail:"Audio dapat mencakup aplikasi lain. Tutup audio yang tidak relevan. Pastikan semua peserta mengizinkan pencatatan. Audio diproses lokal.",buttons:["Batal","Mulai observasi"],defaultId:0,cancelId:0});if(consent.response!==1){callback({});return;}}}
+        if(request.audioRequested){if(!supports("meetingSystemAudio")){callback({});return;}const p=meetingLauncher.voiceTarget();const voiceAllowed=!!p&&meetingKey(p)===meetingCaptureKey&&Date.now()<=meetingCaptureGesture;meetingCaptureGesture=0;meetingCaptureKey="";if(!voiceAllowed){const consent=await dialog.showMessageBox(win,{type:"warning",title:"Meeting Observer",message:`Izinkan ABUD mendengarkan audio sistem ${process.platform==="darwin"?"macOS":"Windows"}?`,detail:"Audio dapat mencakup aplikasi lain. Tutup audio yang tidak relevan. Pastikan semua peserta mengizinkan pencatatan. Audio diproses lokal.",buttons:["Batal","Mulai observasi"],defaultId:0,cancelId:0});if(consent.response!==1){callback({});return;}}}
         const id = store.data.preferences.screenDisplay || String(screen.getPrimaryDisplay().id);
         const sources = await desktopCapturer.getSources({types:["screen"], thumbnailSize:{width:0,height:0}});
         const source = sources.find(s => s.display_id === id);
