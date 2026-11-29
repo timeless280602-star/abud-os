@@ -96,6 +96,9 @@ try {
   const bar = pc.locator(".approval-bar li");
   await bar.waitFor({ timeout: 20000 });
   assert.match(await bar.textContent(), /create_note.*level 1 · buat lokal.*Otomatis ditolak dalam \d+ detik/s);
+  // P4 avatar: the core shows the real waiting state while the request is open.
+  const coreLabels = await pc.locator(".core3d").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  assert.ok(coreLabels.length > 0, "core is on screen"); assert.ok(coreLabels.some((l) => /Menunggu izinmu/.test(l)), "core shows the waiting approval: " + coreLabels.join(" | "));
   await bar.locator("button", { hasText: "Izinkan sekali" }).click();
   assert.match(String(await barTurn), /sudah gue catat/);
   await pc.locator(".approval-bar").waitFor({ state: "detached", timeout: 8000 });
@@ -104,7 +107,7 @@ try {
   assert.equal(view.entries[0]?.tool, "create_note"); assert.equal(view.check.ok, true); assert.ok(view.stats.refused >= 1, JSON.stringify(view.stats));
   assert.equal(view.entries[0].hash, undefined, "no hashes sent to the window");
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }); });
-  console.log("PASS: Approval Center UI: a pending Guardian request appeared in the main window with level and countdown, approving there ran the tool and closed the system dialog, and the Black Box view lists it as approved.");
+  console.log("PASS: Approval Center UI: a pending Guardian request appeared in the main window with level and countdown, the core showed 'Menunggu izinmu', approving there ran the tool and closed the system dialog, and the Black Box view lists it as approved.");
   // Black Box lists the actions and its hash chain is intact.
   const box = String(await ask("black box"));
   assert.match(box, /create_note/); assert.match(box, /simulasi/); assert.match(box, /ditolak/); assert.match(box, /Rantai hash utuh/);

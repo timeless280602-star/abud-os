@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CoreEngine } from './engine';
 import { detectCapability, pickQuality, type QualityPref } from './quality';
-import { activityFromStep, amplitude, visualTargets, type AppState, type VisualMode } from './visual-state';
+import { activityFromStep, amplitude, visualTargets, type AppState, type Signals, type VisualMode } from './visual-state';
 
 export interface Core3DProps {
   state: AppState;
@@ -11,6 +11,8 @@ export interface Core3DProps {
   intensity: number;
   reducedMotion: boolean;
   step?: { label: string; status: string } | null;
+  /** Guardian approval waiting / Emergency Stop, from the app's own events. */
+  signals?: Signals;
   /** 2D fallback rendered when WebGL is unavailable or disabled */
   fallback: ReactNode;
   onStats?: (s: { fps: number; tier: string; dpr: number; drawCalls: number }) => void;
@@ -18,7 +20,8 @@ export interface Core3DProps {
 
 const SLEEP_AFTER_MS = 4 * 60 * 1000;
 
-export function Core3D({ state, bins, mode, quality, intensity, reducedMotion, step, fallback, onStats }: Core3DProps) {
+export function Core3D({ state, bins, mode, quality, intensity, reducedMotion, step, signals, fallback, onStats }: Core3DProps) {
+  const approval = signals?.approval ?? 'none', locked = !!signals?.locked;
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<CoreEngine | null>(null);
   const [failed, setFailed] = useState('');
@@ -48,10 +51,10 @@ export function Core3D({ state, bins, mode, quality, intensity, reducedMotion, s
   // idle → sleeping after a quiet period; any state change wakes it
   useEffect(() => {
     setSleeping(false);
-    if (state !== 'idle') return;
+    if (state !== 'idle' || approval !== 'none' || locked) return;
     const id = window.setTimeout(() => setSleeping(true), SLEEP_AFTER_MS);
     return () => window.clearTimeout(id);
-  }, [state, step?.status]);
+  }, [state, step?.status, approval, locked]);
 
   // brief, honest completion/error flash driven by real task status
   const activity = activityFromStep(step);
@@ -64,21 +67,21 @@ export function Core3D({ state, bins, mode, quality, intensity, reducedMotion, s
 
   useEffect(() => {
     const live = step && (step.status === 'running') ? activity : flash ?? 'none';
-    engine.current?.setTargets(visualTargets(state, live, sleeping));
+    engine.current?.setTargets(visualTargets(state, live, sleeping, { approval, locked }));
     if (reducedMotion) engine.current?.renderOnce();
-  }, [state, activity, flash, sleeping, step, reducedMotion]);
+  }, [state, activity, flash, sleeping, step, reducedMotion, approval, locked]);
 
   useEffect(() => {
     const a = amplitude(state === 'listening' || state === 'speaking' ? bins : undefined);
     engine.current?.setAudio(a.level, a.low, a.high);
   }, [bins, state]);
 
-  const label = visualTargets(state, step?.status === 'running' ? activity : flash ?? 'none', sleeping).label;
+  const label = visualTargets(state, step?.status === 'running' ? activity : flash ?? 'none', sleeping, { approval, locked }).label;
   if (profile.tier === 'static' || failed) {
     return <div className="core3d core3d--fallback" data-reason={failed || 'static'} aria-label={`ABUD ${label}`}>{fallback}</div>;
   }
   return (
-    <div className={`core3d core3d--${mode} core3d--${state}${flash ? ' core3d--' + flash : ''}`} data-tier={profile.tier} role="img" aria-label={`ABUD ${mode === 'avatar' ? 'avatar holografik' : 'intelligence core'}: ${label}`}>
+    <div className={`core3d core3d--${mode} core3d--${state}${flash ? ' core3d--' + flash : ''}${approval !== 'none' ? ' core3d--approval' : ''}${locked ? ' core3d--locked' : ''}`} data-tier={profile.tier} role="img" aria-label={`ABUD ${mode === 'avatar' ? 'avatar holografik' : 'intelligence core'}: ${label}`}>
       <canvas ref={canvas} className="core3d__canvas" />
       <div className="core3d__label" aria-hidden="true">
         <span className="core3d__state">{label}</span>

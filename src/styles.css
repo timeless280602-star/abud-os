@@ -1763,3 +1763,6 @@ html.mini,html.mini body{margin:0;height:100%;overflow:hidden;background:#0b0306
 .mini-form input{flex:1;min-width:0}
 .mini-emergency{font-size:10px;letter-spacing:.4px;padding:4px 8px;border:1px solid var(--accent,#ff2a44);color:var(--accent-soft,#ff8a96);background:transparent;justify-self:start}
 html.mini .approval-bar{right:6px;bottom:6px;width:calc(100vw - 12px);max-height:calc(100vh - 12px)}
+/* P4 avatar: waiting approval and Emergency Stop are visible on the core label too. */
+.core3d--approval .core3d__state{color:#ffd0d6;text-shadow:0 0 12px rgba(255,60,90,.9)}
+.core3d--locked .core3d__state{color:#9aa0a6;text-shadow:none}
