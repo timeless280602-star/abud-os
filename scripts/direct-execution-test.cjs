@@ -21,7 +21,8 @@ function harness(opts={}){
   readBrowse:async(plan,{guard})=>{guard();calls.push(['read',plan.selected[0].url]);return {sources:[{id:1,title:'A',url:'https://example.org/a',text:'mock source evidence for OBS streaming',truncated:false}],failures:[]}},
   checkLocalBudget:()=>{throw Error('No Ollama')},runInternet:async(r,{guard})=>{guard();calls.push(['internet',r.query]);return 'Public result'},searchSocial:async(p,q,{guard})=>{guard();calls.push(['social',p,q]);return 'Social result'},
   readArticle:async(url,{guard})=>{guard();calls.push(['article',url]);return {title:'Article',url,text:'mock source evidence for OBS streaming',truncated:false}},
-  dialog:{showMessageBox:()=>{throw Error('Unexpected native modal')}},completion:()=>{throw Error('Unexpected model')},selfCorrect:()=>{},...require('../shared/intel/thinking.ts'),...require('../shared/intel/writing.ts'),scoreComplexity:require('../electron/core/model-router.ts').scoreComplexity
+  dialog:{showMessageBox:()=>{throw Error('Unexpected native modal')}},completion:()=>{throw Error('Unexpected model')},selfCorrect:()=>{},...require('../shared/intel/thinking.ts'),...require('../shared/intel/writing.ts'),scoreComplexity:require('../electron/core/model-router.ts').scoreComplexity,
+  ...require('../electron/article-deck.ts'),textDeckCommand:require('../shared/deck.ts').deckCommand,ownsTextDeck:()=>false,saveCommand:require('../shared/deck.ts').saveCommand,dataCommand:require('../shared/data-analysis.ts').dataCommand,tableFollowUp:()=>undefined,...require('../electron/core/emotion.ts'),...require('../electron/meeting-notes.ts'),...require('../electron/job-search.ts'),collectWebSearch:async()=>{throw Error('Unexpected web search')}
  };
  const dispatch=new Function(...Object.keys(env),compiled+';return dispatch;')(...Object.values(env));
  return {run:(t,m='voice',remote=false)=>dispatch(t,m,remote,controller.signal,'chat'),calls,controller,prefs,logs,chat};

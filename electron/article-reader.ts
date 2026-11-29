@@ -1,4 +1,4 @@
-import { Resolver } from 'node:dns/promises';
+import { Resolver, lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import { checkServerIdentity } from 'node:tls';
 import { isIP } from 'node:net';
@@ -25,7 +25,17 @@ export function articleUrl(raw:string){
 export function publicIPv4(ip:string){if(isIP(ip)!==4)return false;const [a,b,c]=ip.split('.').map(Number);return !(a===0||a===10||a===127||a>=224||a===100&&b>=64&&b<=127||a===169&&b===254||a===172&&b>=16&&b<=31||a===192||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113);}
 export function pinnedAddress(addresses:string[]){if(!addresses.length||addresses.length>32||addresses.some(a=>!publicIPv4(a)))throw Error('DNS tidak menghasilkan alamat IPv4 publik yang diizinkan.');return addresses[0];}
 export type ReaderPort={guard:()=>void;signal:AbortSignal;resolve?:(host:string,signal:AbortSignal)=>Promise<string[]>;download?:(u:URL,ip:string,signal:AbortSignal,guard:()=>void)=>Promise<string>};
-async function resolvePublic(host:string,signal:AbortSignal){signal.throwIfAborted();const resolver=new Resolver();const cancel=()=>resolver.cancel();signal.addEventListener('abort',cancel,{once:true});try{const a=await resolver.resolve4(host);signal.throwIfAborted();return a;}finally{signal.removeEventListener('abort',cancel);}}
+// Direct DNS (c-ares) first; if the configured server refuses it (e.g. a local DNS proxy on
+// 127.0.0.1 used by VPN/ad-blockers, which only serves the OS resolver), use the OS resolver.
+// Either way the caller still accepts only public IPv4 addresses and pins the one it connects to.
+export const DNS_FALLBACK_CODES=new Set(['ECONNREFUSED','ETIMEOUT','ESERVFAIL','EREFUSED','ECONNRESET']);
+export async function resolvePublic(host:string,signal:AbortSignal,direct?:(h:string)=>Promise<string[]>,system?:(h:string)=>Promise<string[]>){
+ signal.throwIfAborted();
+ const viaResolver=direct??(async(h:string)=>{const resolver=new Resolver();const cancel=()=>resolver.cancel();signal.addEventListener('abort',cancel,{once:true});try{return await resolver.resolve4(h);}finally{signal.removeEventListener('abort',cancel);}});
+ const viaSystem=system??(async(h:string)=>(await lookup(h,{all:true,family:4})).map(r=>r.address));
+ try{const a=await viaResolver(host);signal.throwIfAborted();return a;}
+ catch(e){signal.throwIfAborted();if(!DNS_FALLBACK_CODES.has((e as {code?:string})?.code??''))throw e;const a=await viaSystem(host);signal.throwIfAborted();return a;}
+}
 const MAX_BYTES=1024*1024;
 async function downloadPublic(u:URL,ip:string,signal:AbortSignal,guard:()=>void):Promise<string>{
  // Connect directly to the validated IP; preserve TLS SNI, hostname verification and Host header.
@@ -43,12 +53,14 @@ const clean=(s:string)=>s.replace(/<[^>]*>/g,' ').replace(/&(#x[0-9a-f]{1,6}|#\d
 export type Article={url:string;title:string;text:string;truncated:boolean};
 export function extractArticle(raw:string,url:string):Article{
  if(Buffer.byteLength(raw)>MAX_BYTES)throw Error('Respons terlalu besar.');
- if(/captcha|challenge-form|verify you are human|cf-chl-/i.test(raw))throw Error('Halaman meminta verifikasi manusia.');
+ // Interstitial challenge pages are refused (no bypass). A bare "captcha" word is not enough:
+ // ordinary articles mention it (Wikipedia ships it in page config), so it only counts on near-empty pages.
+ if(/challenge-form|verify you are human|are you a robot|cf-chl-|<title>\s*(?:just a moment|attention required)/i.test(raw))throw Error('Halaman meminta verifikasi manusia.');
  const html=raw.replace(/<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript|nav|footer|header|aside|form|iframe|svg)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi,' ');
  const title=clean(/<title\b[^>]*>([\s\S]{0,1000}?)<\/title\s*>/i.exec(html)?.[1]??'Artikel publik').slice(0,180);
  const area=/<article\b[^>]*>([\s\S]*?)<\/article\s*>/i.exec(html)?.[1]??/<main\b[^>]*>([\s\S]*?)<\/main\s*>/i.exec(html)?.[1]??html;
  const pieces:string[]=[];for(const m of area.matchAll(/<(p|h[1-4])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)){const t=clean(m[2]);if(t.length>=15&&!pieces.includes(t))pieces.push(t);if(pieces.length>=200)break;}
- const text=pieces.join('\n\n')||(!/<[a-z][^>]*>/i.test(raw)?clean(raw):'');if(text.length<80)throw Error('Teks artikel tidak cukup; mungkin perlu JavaScript, login, atau halaman lain.');if(sensitiveClipboard(title+'\n'+text))throw Error('Isi diduga mengandung kredensial.');
+ const text=pieces.join('\n\n')||(!/<[a-z][^>]*>/i.test(raw)?clean(raw):'');if(text.length<600&&/captcha/i.test(raw))throw Error('Halaman meminta verifikasi manusia.');if(text.length<80)throw Error('Teks artikel tidak cukup; mungkin perlu JavaScript, login, atau halaman lain.');if(sensitiveClipboard(title+'\n'+text))throw Error('Isi diduga mengandung kredensial.');
  return {url,title,text:text.slice(0,8000),truncated:text.length>8000||pieces.length>=200};
 }
 export async function readArticle(raw:string,p:ReaderPort){const u=articleUrl(raw);p.guard();const signal=AbortSignal.any([p.signal,AbortSignal.timeout(15000)]);signal.throwIfAborted();const ip=pinnedAddress(await (p.resolve??resolvePublic)(u.hostname,signal));p.guard();signal.throwIfAborted();const body=await (p.download??downloadPublic)(u,ip,signal,p.guard);p.guard();signal.throwIfAborted();return extractArticle(body,u.href);}

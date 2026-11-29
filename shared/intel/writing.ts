@@ -2,7 +2,7 @@
  * Writing briefs: when the user asks ABUD to write an article, blog post, opinion piece, news story,
  * caption or press release, add a structure the model should follow. Style guidance only.
  */
-import { readEmotion, emotionGuidance } from './emotion';
+import { readEmotion, emotionExtras } from './emotion';
 
 export type WritingKind = 'artikel' | 'opini' | 'berita' | 'caption' | 'rilis' | 'esai';
 export function writingKind(raw: string): WritingKind | undefined {
@@ -46,5 +46,5 @@ export function checkGuidance(raw: string): string {
 /** All per-turn style hints (tone and writing) in one string; empty for ordinary turns. */
 export function turnGuidance(text: string, mode: 'text' | 'voice' = 'text'): string {
   const e = readEmotion(text);
-  return emotionGuidance(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text)));
+  return emotionExtras(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text)));
 }

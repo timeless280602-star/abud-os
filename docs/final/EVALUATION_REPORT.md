@@ -1,4 +1,4 @@
-# Laporan evaluasi ABUD (2026-11-28)
+# Laporan evaluasi ABUD (2026-11-29)
 
 Dibuat oleh `npm run eval`. Mengukur lapisan deterministik yang memutuskan apa yang dilakukan ABUD atas permintaan berbahasa Indonesia, memakai kalimat yang sengaja berbeda dari unit test. Tanpa jaringan dan tanpa model.
 

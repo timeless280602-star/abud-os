@@ -1,33 +1,61 @@
-import { describe, expect, it } from 'vitest';
-import { readEmotion, emotionGuidance } from '../shared/intel/emotion';
+import { describe, it, expect } from 'vitest';
+import { detectMood, moodGuidance } from '../electron/core/emotion';
+import { conversationWire } from '../electron/conversation-core';
 
-describe('readEmotion', () => {
-  it('reads Indonesian slang moods', () => {
-    expect(readEmotion('capek banget lembur terus').mood).toBe('lelah');
-    expect(readEmotion('kesel bgt sama klien hari ini').mood).toBe('marah');
-    expect(readEmotion('aku deg-degan besok interview').mood).toBe('cemas');
-    expect(readEmotion('galau, ditolak lagi 😢').mood).toBe('sedih');
-    expect(readEmotion('yes akhirnya lulus sidang!! 🎉').mood).toBe('senang');
-    expect(readEmotion('jadwal rapat besok jam berapa').mood).toBe('netral');
+const mood = (t: string) => detectMood(t).mood;
+
+describe('emotion and humor awareness', () => {
+  it('reads common Indonesian feelings, formal and slang', () => {
+    expect(mood('Bud gw lagi sedih banget, baru putus sama pacar')).toBe('sad');
+    expect(mood('capek bgt hari ini abis begadang')).toBe('tired');
+    expect(mood('stres parah deadline numpuk semua')).toBe('stressed');
+    expect(mood('kesel banget sama bos gw')).toBe('angry');
+    expect(mood('gw deg-degan mau interview besok')).toBe('anxious');
+    expect(mood('akhirnya gw lulus sidang!!')).toBe('happy');
+    expect(mood('makasih banyak bud, lo the best')).toBe('grateful');
+    expect(mood('I feel so lonely today')).toBe('sad');
   });
-  it('sees jokes, sarcasm and venting', () => {
-    const j = readEmotion('wkwkwk kodingan gue jalan pas dosen liat doang');
-    expect(j.joking).toBe(true);
-    const tiredJoke = readEmotion('capek bgt wkwk');
-    expect(tiredJoke.mood).toBe('lelah'); expect(tiredJoke.joking).toBe(true);
-    const s = readEmotion('makasih banget ya, error lagi 🙄');
-    expect(s.sarcasm).toBe(true); expect(s.joking).toBe(false); expect(s.mood).not.toBe('senang');
-    expect(readEmotion('aku cuma mau curhat, gak usah kasih solusi').venting).toBe(true);
+
+  it('recognises jokes and playful swearing instead of anger', () => {
+    expect(mood('wkwkwk anjir lucu banget')).toBe('joking');
+    expect(mood('hahaha becanda doang bud')).toBe('joking');
+    expect(detectMood('ngakak gw 🤣').joking).toBe(true);
   });
-  it('treats self-harm talk as a crisis with a safety-first hint', () => {
-    const e = readEmotion('rasanya pengen mati aja');
-    expect(e.mood).toBe('krisis');
-    const g = emotionGuidance(e);
-    expect(g).toMatch(/119/); expect(g).toMatch(/jangan bercanda/i);
+
+  it('respects negation', () => {
+    expect(mood('gw gak capek kok, lanjut aja')).toBe('neutral');
+    expect(mood('nggak sedih, cuma nanya')).toBe('neutral');
   });
-  it('adds nothing for neutral turns and never lets ABUD claim feelings', () => {
-    expect(emotionGuidance(readEmotion('buka spotify'))).toBe('');
-    const g = emotionGuidance(readEmotion('wkwk lucu banget'));
-    expect(g).toMatch(/humor ringan/); expect(g).toMatch(/Jangan mengaku punya perasaan/);
+
+  it('stays neutral for ordinary requests and hyperbole', () => {
+    expect(mood('buatin ppt dari artikel ini')).toBe('neutral');
+    expect(mood('cek RAM PC gw')).toBe('neutral');
+    expect(mood('mati gaya nih gak ada kerjaan')).toBe('neutral');
+  });
+
+  it('flags explicit self-harm ideation as crisis, never as a joke', () => {
+    expect(mood('gw pengen bunuh diri aja')).toBe('crisis');
+    expect(mood('kadang kepikiran mengakhiri hidup wkwk')).toBe('crisis');
+    expect(moodGuidance(detectMood('i want to kill myself'))).toMatch(/112|119/);
+  });
+
+  it('intensity rises with intensifiers', () => {
+    expect(detectMood('sedih').intensity).toBe(1);
+    expect(detectMood('sedih banget').intensity).toBeGreaterThan(1);
+  });
+
+  it('guidance is tone-only and empty when neutral', () => {
+    expect(moodGuidance(detectMood('jam berapa sekarang'))).toBe('');
+    const g = moodGuidance(detectMood('capek banget'), 'voice');
+    expect(g).toMatch(/capek/);
+    expect(g).toMatch(/satu kalimat/);
+    expect(g).toMatch(/jangan sebut analisis/);
+  });
+
+  it('cloud dialogue prompt carries the mood guidance', () => {
+    const wire = conversationWire('gw lagi sedih banget bud', [], undefined, 'casual', 'short', 'text');
+    expect(wire[0].content).toMatch(/terdengar sedih/);
+    const neutral = conversationWire('jam berapa sekarang', [], undefined, 'casual', 'short', 'text');
+    expect(neutral[0].content).not.toMatch(/Konteks emosi/);
   });
 });

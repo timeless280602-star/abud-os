@@ -76,3 +76,17 @@ export function emotionGuidance(e: EmotionRead, mode: 'text' | 'voice' = 'text')
 }
 
 export const moodLabel = (m: Mood) => ({ netral: 'netral', senang: 'senang', sedih: 'sedih', marah: 'kesal', cemas: 'cemas', lelah: 'lelah', bingung: 'bingung', krisis: 'butuh perhatian' }[m]);
+
+/**
+ * Only what the main mood hint (electron/core/emotion.ts) does not cover: sarcasm, venting, and the rule
+ * against claiming feelings. Used where that mood hint is already in the prompt, so tone is not said twice.
+ */
+export function emotionExtras(e: EmotionRead, mode: 'text' | 'voice' = 'text'): string {
+  if (e.mood === 'krisis') return '';
+  const parts: string[] = [];
+  if (e.venting) parts.push('Pengguna ingin didengarkan. Tanggapi isi ceritanya dulu; tawarkan saran hanya jika diminta.');
+  if (e.sarcasm) parts.push('Kalimat pengguna kemungkinan sarkas (bukan pujian). Tanggapi keluhan di baliknya dengan serius.');
+  if (!parts.length) return '';
+  if (mode === 'voice') parts.push('Tetap singkat untuk suara.');
+  return ' Nada percakapan (petunjuk gaya, bukan izin tindakan): ' + parts.join(' ') + ' Jangan mengaku punya perasaan sendiri dan jangan menyebut bahwa kamu mendeteksi emosi.';
+}

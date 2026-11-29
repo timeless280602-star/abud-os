@@ -87,16 +87,35 @@ def run(p):
             slides=[{'title':x.split('\n',1)[0].strip()[:200],'body':(x.split('\n',1)[1] if '\n' in x else '').strip()} for x in parts] if len(parts)>1 and re.search(r'(?m)^#{1,2} ',body) else [{'title':title,'body':body}]
         # Split long body content over slides, instead of shrinking to unreadable text.
         import textwrap
-        for item in slides:
+        from pptx.enum.shapes import MSO_SHAPE
+        ACCENT='C8102E';MUTED='6B7280'
+        def bar(slide,x,y,w,h,color):
+            shape=slide.shapes.add_shape(MSO_SHAPE.RECTANGLE,x,y,w,h);shape.fill.solid();shape.fill.fore_color.rgb=RGBColor.from_string(color);shape.line.fill.background();shape.shadow.inherit=False;return shape
+        number=0
+        for index,item in enumerate(slides):
+            # A multi-slide deck opens with a dark title slide; everything stays editable text.
+            if index==0 and len(slides)>2:
+                slide=presentation.slides.add_slide(presentation.slide_layouts[6]);number+=1
+                bg=slide.background.fill;bg.solid();bg.fore_color.rgb=RGBColor.from_string('111827')
+                bar(slide,Inches(.8),Inches(2.55),Inches(1.2),Inches(.08),ACCENT)
+                head=slide.shapes.add_textbox(Inches(.8),Inches(2.8),Inches(11.7),Inches(1.9)).text_frame;head.word_wrap=True;head.auto_size=MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
+                para=head.paragraphs[0];para.text=item['title'];para.font.size=Pt(40);para.font.bold=True;para.font.color.rgb=RGBColor.from_string('FFFFFF')
+                if item['body'].strip():
+                    sub=slide.shapes.add_textbox(Inches(.8),Inches(4.8),Inches(11.7),Inches(1.4)).text_frame;sub.word_wrap=True
+                    para=sub.paragraphs[0];para.text=item['body'].strip()[:400];para.font.size=Pt(18);para.font.color.rgb=RGBColor.from_string('D1D5DB')
+                continue
             lines=[]
             for line in item['body'].splitlines() or ['']:
                 lines.extend(textwrap.wrap(line,width=83,replace_whitespace=False) or [''])
             for i in range(0,len(lines),10):
-                slide=presentation.slides.add_slide(presentation.slide_layouts[6]);head=slide.shapes.add_textbox(Inches(.7), Inches(.5), Inches(11.9), Inches(1.25)).text_frame
+                slide=presentation.slides.add_slide(presentation.slide_layouts[6]);number+=1
+                bar(slide,Inches(.7),Inches(.62),Inches(.09),Inches(.85),ACCENT)
+                head=slide.shapes.add_textbox(Inches(.95), Inches(.5), Inches(11.6), Inches(1.25)).text_frame
                 head.word_wrap=True;head.auto_size=MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE;para=head.paragraphs[0];para.text=item['title']+(' (lanjutan)' if i else '');para.font.size=Pt(30);para.font.bold=True;para.font.color.rgb=RGBColor.from_string(BLUE)
-                frame=slide.shapes.add_textbox(Inches(.8), Inches(1.9), Inches(11.7), Inches(5.1)).text_frame;frame.word_wrap=True
+                frame=slide.shapes.add_textbox(Inches(.95), Inches(1.95), Inches(11.5), Inches(4.9)).text_frame;frame.word_wrap=True
                 for j,line in enumerate(lines[i:i+10]):
-                    para=frame.paragraphs[0] if j==0 else frame.add_paragraph();para.text=line;para.font.size=Pt(22);para.space_after=Pt(6)
+                    para=frame.paragraphs[0] if j==0 else frame.add_paragraph();para.text=line;para.font.size=Pt(22);para.space_after=Pt(10);para.font.color.rgb=RGBColor.from_string('1F2937')
+                foot=slide.shapes.add_textbox(Inches(11.8),Inches(6.85),Inches(1.0),Inches(.4)).text_frame;para=foot.paragraphs[0];para.text=str(number);para.font.size=Pt(12);para.font.color.rgb=RGBColor.from_string(MUTED)
         path=output/'presentasi.pptx';presentation.save(path)
     elif fmt=='md':
         path=output/'dokumen.md';path.write_text('# '+title+'\n\n'+body,encoding='utf-8')

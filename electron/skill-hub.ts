@@ -243,6 +243,9 @@ export async function runProgram(
       shell: false,
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
+      // Input is UTF-8 JSON. Without this, Windows Python reads stdin as cp1252 and every
+      // non-ASCII character in generated documents ("•", "—", "é") becomes mojibake.
+      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
     });
     let output = "",
       error = "";
