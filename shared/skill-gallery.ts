@@ -33,14 +33,16 @@ export const GALLERY: GallerySkill[] = [
     guide: 'Buat tiga versi postingan dari informasi produk atau acara yang diberikan.\n\n- Versi singkat (maksimal 2 kalimat), versi bercerita, dan versi ajakan langsung.\n- Sebut hanya harga, tanggal, dan klaim yang diberikan pengguna.\n- Tambahkan paling banyak tiga tagar yang relevan.\n- Jangan memakai klaim kesehatan, keuangan, atau "terbaik" tanpa bukti dari pengguna.' },
 ];
 
-export interface SkillPack { v: 1; skills: { name: string; description: string; license: string; guide: string }[] }
+export interface SkillPack { v: 1; skills: { name: string; description: string; license: string; guide: string; manifest?: unknown }[] }
 /** Validates the shape of a pack; each skill is checked again by the library and guardian on install. */
 export function parsePack(input: unknown): SkillPack['skills'] {
   const x = input as Partial<SkillPack>;
   if (!x || x.v !== 1 || !Array.isArray(x.skills) || !x.skills.length || x.skills.length > 20) throw Error('Bukan paket skill ABUD (v1, 1–20 skill).');
   return x.skills.map((s) => {
     if (!s || typeof s !== 'object' || ['name', 'description', 'license', 'guide'].some((k) => typeof (s as Record<string, unknown>)[k] !== 'string')) throw Error('Isi paket skill tidak valid.');
-    return { name: s.name, description: s.description, license: s.license, guide: s.guide };
+    const manifest = (s as { manifest?: unknown }).manifest;
+    // The manifest is checked again (strictly) when the skill is added to the library.
+    return { name: s.name, description: s.description, license: s.license, guide: s.guide, ...(manifest && typeof manifest === 'object' ? { manifest } : {}) };
   });
 }
-export const makePack = (skills: SkillPack['skills']): SkillPack => ({ v: 1, skills: skills.map(({ name, description, license, guide }) => ({ name, description, license, guide })) });
+export const makePack = (skills: SkillPack['skills']): SkillPack => ({ v: 1, skills: skills.map(({ name, description, license, guide, manifest }) => ({ name, description, license, guide, ...(manifest ? { manifest } : {}) })) });

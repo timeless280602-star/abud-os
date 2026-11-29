@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.7 (2026-11-29, Skills manifest v2)
+- Skills manifest v2 (roadmap P2.5): SKILL.md boleh menyebut `os`, `arch`, `version` dan `min-abud`. Pengaturan → Skill Library menampilkan kesehatan tiap skill di perangkat ini (siap / tidak didukung + alasan / diblokir Guardian); `/skill` menolak skill yang tidak cocok dengan OS, prosesor atau versi ABUD. Paket skill membawa manifest.
+- Resep bawaan melaporkan kesehatannya per OS (dukungan OS, pengaturan yang perlu dinyalakan, izin macOS). Resep yang tidak bisa jalan di OS ini (misalnya kontrol jendela di macOS) tidak lagi ditawarkan ke AI.
+
 ## 1.0.0-rc.6 (2026-11-29, Persetujuan dari HP)
 - Guardian dari HP (roadmap P2.4): kalau ABUD butuh persetujuan untuk suatu tindakan, HP tepercaya dengan izin "Kontrol PC terbatas" melihatnya di Menu → Persetujuan Guardian dan bisa menjawab "Izinkan sekali" atau "Tolak". Jawaban pertama (PC atau HP) yang berlaku; dialog di PC menutup sendiri. Tanpa jawaban 2 menit = ditolak. Tindakan level 4 (kirim/hapus/bayar) hanya bisa disetujui di PC; HP hanya bisa menolak. Argumen yang mirip rahasia disamarkan di HP. Black Box mencatat siapa yang menjawab.
 - Permintaan dari HP yang butuh persetujuan kini menunggu jawaban (dari HP atau PC), tidak langsung ditolak.

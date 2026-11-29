@@ -12,6 +12,8 @@ type Status = {
   wakeActive: boolean;
   output: string;
 };
+// Manifest v2 health labels (same wording as electron/skill-manifest.ts HEALTH_LABEL).
+const HEALTH:Record<string,string>={siap:"Siap di perangkat ini","butuh-pengaturan":"Perlu pengaturan","butuh-izin-macos":"Perlu izin macOS","tidak-didukung":"Tidak didukung di perangkat ini",diblokir:"Diblokir Guardian"};
 export function SkillsPanel({
   api,
   category,
@@ -27,10 +29,10 @@ export function SkillsPanel({
   save: () => Promise<void>;
   onNotice: (s: string) => void;
 }) {
-  const [imports,setImports]=useState<{name:string;description:string;license:string}[]>();
+  const [imports,setImports]=useState<{name:string;description:string;license:string;manifest?:{version?:string;os?:string[];arch?:string[];minAbud?:string};health?:{status:string;issues:string[]}}[]>();
   const [importError,setImportError]=useState("");
   const [gallery,setGallery]=useState<{name:string;title:string;category:string;description:string;installed:boolean;review:string[]}[]>();
-  const refreshImports=async()=>{try{setImports(await api.call<{name:string;description:string;license:string}[]>("importedSkillList"));setImportError("");}catch(e){setImportError(e instanceof Error?e.message:"Registry skill gagal dibaca.");}};
+  const refreshImports=async()=>{try{setImports(await api.call<NonNullable<typeof imports>>("importedSkillList"));setImportError("");}catch(e){setImportError(e instanceof Error?e.message:"Registry skill gagal dibaca.");}};
   const [status, setStatus] = useState<Status>();
   const [working, setWorking] = useState(false);
   const [health,setHealth]=useState<Record<string,string|null>>();
@@ -93,7 +95,7 @@ export function SkillsPanel({
             {importError&&<p role="alert">{importError}</p>}
             {!importError&&imports===undefined&&<small>Memuat daftar…</small>}
             {imports?.length===0&&<small>Belum ada skill impor.</small>}
-            {imports?.map(skill=><div key={skill.name}><strong>{skill.name}</strong><p>{skill.description}</p><small>Lisensi: {skill.license} (deklarasi)</small><p>Di chat desktop: <code>/skill {skill.name} instruksi</code></p><button aria-label={`Hapus skill ${skill.name}`} onClick={()=>void run(async()=>{onNotice(await api.call<string>("importedSkillRemove",skill.name));await refreshImports();})}>Hapus skill</button></div>)}
+            {imports?.map(skill=><div key={skill.name}><strong>{skill.name}</strong><p>{skill.description}</p><small>Lisensi: {skill.license} (deklarasi){skill.manifest?.version?` · v${skill.manifest.version}`:""}{skill.manifest?.os?` · ${skill.manifest.os.join("/")}`:""}</small>{skill.health&&<p className={skill.health.status==="siap"?"ok":"warn"}>{HEALTH[skill.health.status]??skill.health.status}{skill.health.issues.length?`: ${skill.health.issues.join(" ")}`:""}</p>}<p>Di chat desktop: <code>/skill {skill.name} instruksi</code></p><button aria-label={`Hapus skill ${skill.name}`} onClick={()=>void run(async()=>{onNotice(await api.call<string>("importedSkillRemove",skill.name));await refreshImports();})}>Hapus skill</button></div>)}
           </section>
           <section className="fields workspace-skill-card skill-gallery" hidden={category!=="skills"}>
             <h4><Layers size={20}/> Galeri skill</h4>
