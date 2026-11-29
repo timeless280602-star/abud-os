@@ -263,7 +263,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         s = svc(request)
         req = body.model_dump(exclude_none=True, exclude={"stream", "backend"})
         cacheable = body.temperature == 0 and not body.tools
-        key = cache_key("chat", req) if cacheable else ""
+        key = cache_key("chat", [body.backend or "", req]) if cacheable else ""
         if cacheable:
             hit = await s.cache.get(key)
             if hit:

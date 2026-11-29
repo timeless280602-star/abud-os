@@ -99,3 +99,25 @@ async def test_generation_error_before_any_text_lets_router_fall_back(monkeypatc
     b = backend(monkeypatch, fail=True)
     with pytest.raises(BackendError, match="out of memory"):
         [p async for p in b.stream({"messages": [{"role": "user", "content": "halo"}]})]
+
+
+async def test_error_after_partial_text_is_not_a_clean_answer(monkeypatch):
+    import pytest
+
+    from abud_server.inference import BackendError
+
+    b = backend(monkeypatch)
+
+    def half(**kw):
+        kw["streamer"].put_text("Halo ")
+        raise RuntimeError("CUDA out of memory")
+
+    b.lm.generate = half
+    with pytest.raises(BackendError, match="out of memory"):
+        [p async for p in b.stream({"messages": [{"role": "user", "content": "halo"}]})]
+
+
+async def test_hitting_the_token_limit_reports_length(monkeypatch):
+    b = backend(monkeypatch)
+    parts = [p async for p in b.stream({"messages": [{"role": "user", "content": "halo"}], "max_tokens": 3})]
+    assert parts[-2]["choices"][0]["finish_reason"] == "length"

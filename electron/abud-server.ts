@@ -74,7 +74,7 @@ export class AbudServerClient {
   }
 
   async search(namespace: string, query: string, k = 5, signal?: AbortSignal): Promise<MemoryHit[]> {
-    return (await this.call<{ hits: MemoryHit[] }>('/v1/memory/search', { body: { namespace, query, k }, signal })).hits;
+    return (await this.call<{ hits?: MemoryHit[] }>('/v1/memory/search', { body: { namespace, query, k }, signal })).hits ?? [];
   }
 
   remove(namespace: string, ids: string[] | 'all', signal?: AbortSignal) {

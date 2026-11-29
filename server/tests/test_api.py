@@ -108,6 +108,15 @@ def test_sampled_or_tool_chat_is_never_cached(make_client):
     assert len(b.calls) == 4
 
 
+def test_cache_is_per_requested_backend(make_client):
+    a, b = FakeBackend("vllm", pieces=("v",)), FakeBackend("upstream", pieces=("u",))
+    c, _ = make_client(backends=[a, b])
+    body = {"temperature": 0, "messages": [{"role": "user", "content": "x"}]}
+    assert c.post("/v1/chat/completions", headers=AUTH, json=body).json()["choices"][0]["message"]["content"] == "v"
+    r = c.post("/v1/chat/completions", headers=AUTH, json=body | {"backend": "upstream"})
+    assert r.headers["x-abud-cache"] == "miss" and r.json()["choices"][0]["message"]["content"] == "u"
+
+
 def test_prefer_backend(make_client):
     a, b = FakeBackend("vllm"), FakeBackend("upstream", pieces=("u",))
     c, _ = make_client(backends=[a, b])

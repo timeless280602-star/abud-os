@@ -99,10 +99,10 @@ class TransformersChatBackend:
                     c = chunk(self.model, {"content": piece}, cid=cid)
                     cid = c["id"]
                     yield c
-            if errors and not produced:
+            if errors:  # before any text the router falls back; after it, the stream is reported as broken
                 raise BackendError(f"transformers: {type(errors[0]).__name__}: {errors[0]}")
             out_tokens = len(self.tok(produced, add_special_tokens=False)["input_ids"]) if produced else 0
-            yield chunk(self.model, {}, finish="stop", cid=cid)
+            yield chunk(self.model, {}, finish="length" if out_tokens >= max_new else "stop", cid=cid)
             yield chunk(self.model, cid=cid, usage={"prompt_tokens": prompt_tokens, "completion_tokens": out_tokens,
                                                      "total_tokens": prompt_tokens + out_tokens})
 
