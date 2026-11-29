@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.16 (2026-11-29, PULSE: angka langsung)
+- PULSE (roadmap P3): Mission Control kini punya bagian angka langsung, yaitu CPU PC, RAM bebas, dan memori yang dipakai ABUD sendiri (semua proses Electron). Ketiganya digambar sebagai garis beberapa menit terakhir; arahkan kursor ke garis untuk melihat nilainya. Ada juga "Kecepatan AI" (median dan p95 waktu jawab 15 menit terakhir, jumlah panggilan lokal/cloud, token per detik) dari waktu yang benar-benar terukur, plus status situs SENTINEL (aktif, tidak bisa diakses, SSL hampir habis) dengan ikon dan teks, tidak hanya warna. "Lihat angka" menampilkan tabelnya.
+- Hemat untuk Mac lama: angka hanya diambil setiap 2 detik selama Mission Control terbuka dan jendela terlihat. Tidak ada pengambilan data di latar belakang.
+
 ## 1.0.0-rc.15 (2026-11-29, SENTINEL: pantau situs dan server)
 - SENTINEL (roadmap P3): ABUD bisa memantau situs web, API, atau server/VPS milikmu lewat HTTP(S). Ketik "pantau situs tokoku.com" atau "awasi server https://api.contoh.id/health tiap 10 menit" (1–60 menit, standar 5), atau tulis di Inbox → Tambah pemantauan. Situs langsung dicek sekali dan hasilnya ditampilkan.
 - Yang dicek: kode status HTTP, waktu respons, dan masa berlaku sertifikat SSL. ABUD mengabari lewat Inbox dan notifikasi kalau situs tidak bisa diakses 2× berturut-turut (supaya satu gangguan kecil tidak jadi alarm), saat situs pulih, dan sekali saat sertifikat tinggal 14 hari atau kurang. "status situs" menampilkan hasil cek terakhir semua situs.

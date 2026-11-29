@@ -51,3 +51,7 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - `npm run test:cloud-agent`: "pantau server <url> tiap 2 menit" checks at once (HTTP 200 with time), duplicate refused, a 404 site from the Inbox form reported failing, "status situs" lists both.
 - `npm run test:sentinel` (about 3 minutes): the real 30 s monitor timer reported the server down after 2 failed checks (150 s) and its recovery, both in the Inbox.
 - One-off probe of https://github.com/ from the cloud container: HTTP 200, 70 ms, certificate days read (26). This container's network goes through a TLS-inspecting proxy, so the days shown are the proxy's certificate, not GitHub's. Not checked: a real site's own certificate from a home PC, and notifications on a real Mac or Windows PC.
+
+## RC16 PULSE (2026-11-29, Linux, mock model)
+- `tests/pulse.test.ts`: 4 tests (rate limit, buffer cap, invalid samples dropped, fresh line after a closed panel, AI median/p95/tokens per second from measured calls only, empty state).
+- `npm run test:cloud-agent`: Mission Control draws live CPU/RAM/ABUD-memory lines, AI median from the measured mock calls, and both SENTINEL sites with state text; a screenshot was checked by eye.

@@ -84,6 +84,9 @@ Setelah ABUD berhasil melakukan sesuatu, misalnya "simpenin di notes: beli susu"
 ## Pantau situs dan server (SENTINEL)
 Ketik **pantau situs tokoku.com** atau **awasi server https://api.contoh.id/health tiap 10 menit**. ABUD langsung mengecek sekali, lalu mengecek lagi sesuai jadwal (standar tiap 5 menit) selama ABUD menyala. Kamu dikabari di Inbox dan lewat notifikasi kalau situs tidak bisa diakses dua kali berturut-turut, saat pulih, dan kalau sertifikat SSL tinggal 14 hari. **status situs** menampilkan hasil terakhir. Jeda atau hapus pemantauan di Inbox → Pemantauan. ABUD hanya membuka alamatnya seperti pengunjung biasa: tidak login dan tidak mengirim apa pun.
 
+## Angka langsung (PULSE)
+Buka **Mission Control**. Di atas ada CPU PC, RAM bebas, memori ABUD, kecepatan AI 15 menit terakhir, dan status situs yang kamu pantau. Garisnya diperbarui tiap 2 detik selama layar ini terbuka; arahkan kursor ke garis untuk melihat nilai di titik itu, atau buka "Lihat angka" untuk tabelnya. Kalau memori ABUD terus naik selama berjam-jam, catat angkanya untuk laporan.
+
 ## Audio rapat (Meeting Observer)
 Windows merekam suara sistem (Zoom, Meet, Teams) setelah kamu setuju. Di Mac, ini butuh macOS 13 atau lebih baru dan izin Perekaman Layar. macOS 12 (misalnya MacBook Air 2015) tidak punya fitur ini dari sistem: pakai mikrofon, atau pasang driver audio gratis BlackHole lalu jadikan perangkat keluaran.
 

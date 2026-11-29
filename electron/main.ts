@@ -16,6 +16,7 @@ import { SyncLog, type SyncKind } from "./connect/sync";
 import { reviewAnswer } from "../shared/intel/self-check";
 import { MonitorEngine, parseMonitorRequest, siteRequest, type MonitorRule, type MonitorSnapshot, type SiteProbe } from "../shared/monitor";
 import { probeSite, dueSites, describeProbe } from "./sentinel";
+import { PulseRecorder, buildPulse, type PulseSite } from "../shared/pulse";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
@@ -503,6 +504,7 @@ const toInbox=(source:InboxSource,title:string,detail="",ref?:string)=>{try{if(i
 const monitorEngine=new MonitorEngine();
 // SENTINEL: latest check per watched site, and when each was last checked (checks follow each rule's interval).
 const siteProbes=new Map<string,SiteProbe>(),siteLast=new Map<string,number>();
+const pulse=new PulseRecorder();
 const monitorFile=()=>join(dataRoot(),"monitor-rules.json");
 let monitorRules:MonitorRule[]|undefined;
 function rules():MonitorRule[]{
@@ -3579,6 +3581,15 @@ async function dispatch(method: Method, input: any, remote = false) {
       return store.snapshot(hotkeyError);
     case "metrics":
       return metrics();
+    case "pulse":{
+      if(remote)throw Error("Hanya di PC.");
+      const now=Date.now();
+      // ABUD's own memory: every Electron process (main, windows, GPU), in MB.
+      const appMB=app.getAppMetrics().reduce((a,m)=>a+(m.memory?.workingSetSize??0),0)/1024;
+      pulse.add({at:now,cpu:metrics().cpu,freeRamGiB:freemem()/2**30,appMB});
+      const sites:PulseSite[]=rules().flatMap(r=>r.kind==="site"?[{label:r.label,enabled:r.enabled,...(siteProbes.get(r.url)??{})}]:[]);
+      return buildPulse({now,samples:pulse.list(now),totalRamGiB:totalmem()/2**30,usage:usageLedger(),sites});
+    }
     case "stop":
       pendingReadOffer.clear();stopWake();
       active?.abort();
