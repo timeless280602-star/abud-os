@@ -22,6 +22,7 @@ describe('patch for an installed ABUD', () => {
     expect(sh).toMatch(/--options runtime --entitlements "\$ENT"/);
     expect(sh).toMatch(/trap restore ERR/);
     expect(sh).not.toMatch(/xattr|spctl|--master-disable/);
-    expect(apple).toMatch(/if application id "id\.abud\.desktop" is running then/);
+    expect(apple).toMatch(/pkill -TERM -x 'ABUD OS'/);
+    expect(apple).not.toMatch(/application id/);
   });
 });

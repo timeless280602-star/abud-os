@@ -9,12 +9,9 @@ on run
 		if appPath ends with "/" then set appPath to text 1 thru -2 of appPath
 	end try
 	display dialog "Patch ABUD OS __VERSION__ (__BUILD__) memperbarui ABUD tanpa pasang ulang. Data, chat, memori dan pengaturanmu tidak disentuh." & return & return & "ABUD akan ditutup sebentar. Setelah patch, macOS mungkin meminta izin mikrofon dan lainnya sekali lagi." buttons {"Batal", "Pasang patch"} default button 2 cancel button 1 with title "Patch ABUD OS" with icon note
+	-- Close ABUD without naming it to AppleScript (that would be resolved at compile time and could launch it).
 	try
-		if application id "id.abud.desktop" is running then tell application id "id.abud.desktop" to quit
-	end try
-	delay 2
-	try
-		do shell script "/usr/bin/pkill -x 'ABUD OS' || true"
+		do shell script "/usr/bin/pkill -TERM -x 'ABUD OS' || true; sleep 3; /usr/bin/pkill -KILL -x 'ABUD OS' || true"
 	end try
 	delay 1
 	set res to POSIX path of (path to me) & "Contents/Resources/"
