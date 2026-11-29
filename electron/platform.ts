@@ -3,6 +3,7 @@
 // the JXA helper (macos.js), afplay and the system speech voice. "available" means the code path exists;
 // it is not a claim that it was verified on real hardware.
 import type { MacPermission } from './mac-permissions';
+import { release } from 'node:os';
 
 export type Capability =
   | 'activeWindow' | 'typing' | 'windowControl' | 'screenCapture' | 'visionAnalysis' | 'appIntegration'
@@ -35,7 +36,7 @@ const mac: Table = {
   visionAnalysis: no('Analisis layar memakai Ollama vision lokal, yang belum diaktifkan untuk macOS.'),
   appIntegration: no('Integrasi aplikasi belum ada adapter macOS.'),
   networkDiagnostics: no('Diagnosis jaringan belum ada adapter macOS.'),
-  meetingSystemAudio: no('macOS tidak memberi audio sistem ke Electron tanpa driver tambahan.'),
+  meetingSystemAudio: no('macOS 12 ke bawah tidak memberi audio sistem ke aplikasi. Pakai mikrofon, atau driver gratis BlackHole lalu pilih BlackHole sebagai mikrofon.'),
   alarmSound: { available: true, adapter: '/usr/bin/afplay', note: '' },
   localTts: { available: true, adapter: 'say', note: '' },
   gpuTelemetry: no('Telemetri GPU belum tersedia di macOS.'),
@@ -45,11 +46,29 @@ const mac: Table = {
 const other: Table = Object.fromEntries(Object.keys(windows).map((k) => [k, no('Belum didukung di OS ini.')])) as Table;
 other.alarmSound = { available: true, adapter: 'paplay', note: 'Kalau paplay tidak ada, bunyi bip sistem.' };
 
-export function capabilities(platform: NodeJS.Platform = process.platform): Table {
-  return platform === 'win32' ? windows : platform === 'darwin' ? mac : other;
+/** macOS major version from the Darwin kernel release (Darwin 22 = macOS 13). */
+export function macMajor(darwinRelease: string = release()): number {
+  const d = Number(String(darwinRelease).split('.')[0]);
+  return Number.isFinite(d) && d >= 20 ? d - 9 : d >= 4 ? 10 : 0;
 }
-export function supports(capability: Capability, platform: NodeJS.Platform = process.platform): boolean {
-  return capabilities(platform)[capability].available;
+/**
+ * P2.3: system audio for the Meeting Observer on macOS 13+ comes from ScreenCaptureKit through
+ * Electron's loopback audio. macOS 12 has no such API; the table says so instead of failing silently.
+ * Not yet verified on a real Mac with a meeting: the code path exists, the test is on the final list.
+ */
+export function macSystemAudio(darwinRelease: string = release()): Support {
+  return macMajor(darwinRelease) >= 13
+    ? { available: true, adapter: 'ScreenCaptureKit (Electron loopback audio)', permission: 'screen', note: 'Butuh izin Screen Recording. Belum diuji di Mac sungguhan.' }
+    : mac.meetingSystemAudio;
+}
+/** Chromium features that route macOS system audio into getDisplayMedia (unknown names are ignored). */
+export const MAC_LOOPBACK_FEATURES = ['MacLoopbackAudioForScreenShare', 'MacSckSystemAudioLoopbackOverride'];
+export function capabilities(platform: NodeJS.Platform = process.platform, darwinRelease?: string): Table {
+  if (platform === 'darwin') return { ...mac, meetingSystemAudio: macSystemAudio(darwinRelease) };
+  return platform === 'win32' ? windows : other;
+}
+export function supports(capability: Capability, platform: NodeJS.Platform = process.platform, darwinRelease?: string): boolean {
+  return capabilities(platform, darwinRelease)[capability].available;
 }
 /** User-facing name of the OS, for messages like "memerlukan Windows atau macOS". */
 export function platformsFor(capability: Capability): string {

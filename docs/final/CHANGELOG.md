@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.9 (2026-11-29, Audio rapat di macOS)
+- Meeting Observer di macOS (roadmap P2.3): di macOS 13 atau lebih baru, audio sistem diambil lewat ScreenCaptureKit (loopback audio Electron), dengan dialog izin yang sama seperti di Windows. Belum diuji di Mac sungguhan; masuk daftar tes akhir.
+- macOS 12 (termasuk MacBook Air 2015) tidak punya API audio sistem. ABUD sekarang menjelaskannya dan menyarankan mikrofon atau driver gratis BlackHole, bukan gagal diam-diam.
+- Tabel kemampuan membaca versi macOS sungguhan (dari versi kernel Darwin).
+
 ## 1.0.0-rc.8 (2026-11-29, OCR layar di perangkat)
 - Vision lanjutan (roadmap P2.1): tool baru `read_screen_text` membaca TEKS di layar dengan OCR bawaan OS, di perangkat: Windows.Media.Ocr di Windows, Vision di macOS (10.15+, jadi jalan di MacBook Air 2015 dengan macOS 12). Tidak butuh Ollama atau AI vision.
 - Masking: password, PIN, OTP/kode verifikasi, nomor kartu (cek Luhn), NIK 16 digit, nomor rekening, API key/token/JWT, email, dan nomor telepon disamarkan sebelum teks dipakai model mana pun. Agen cloud boleh memakai tool ini karena yang dikirim hanya teks yang sudah disamarkan; screenshot tidak pernah dikirim.
