@@ -21,8 +21,10 @@ import { buildMission } from "../shared/mission";
 import { HandoffQueue } from "../shared/handoff";
 import { GALLERY, parsePack, makePack } from "../shared/skill-gallery";
 import { addVersion, families as studioFamilies, history as studioHistory, sanitizeStudio, type StudioEntry, type StudioFormat } from "../shared/studio";
-import { fileCommand, parseQuery, search as searchFiles, formatHits, type FileIndex } from "../shared/file-index";
-import { walkFolders } from "./file-index";
+import { fileCommand, parseQuery, search as searchFiles, formatHits, buildIndex, type FileIndex, type FileRecord } from "../shared/file-index";
+import { walkRecords } from "./file-index";
+import { fullAccessRoots, fullAccessAllows, isBlocked, RUNNABLE_EXT, ACCESS_DIALOG, accessCommand, openFileCommand, accessStatusText, type AccessGrant, type AccessContext } from "./device-access";
+import { listApps, appRoots, matchApp, appOpenCommand, type InstalledApp } from "./app-catalog";
 import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP, answerTableQuestion } from "../shared/data-analysis";
 import { deckCommand as textDeckCommand, deckPrompt as textDeckPrompt, parseDeck as parseTextDeck, extractiveDeck, deckToDocument, saveCommand, type Deck as TextDeck } from "../shared/deck";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
@@ -135,6 +137,7 @@ import {
   upscaleJob,
   buzzJob,
   type SkillName,
+  type ReadAccess,
 } from "./skill-hub";
 import { permitsLocal } from "./model-setup";
 import { createLocalRuntime, wingetPath, ollamaPaths, probeOllama, executableExists, runInstaller, parseWingetProgress, wingetStatusLine, OLLAMA_INSTALL_ARGS } from "./local-runtime";
@@ -442,18 +445,108 @@ const insideOutput=(path:string)=>{const base=join(dataRoot(),"skill-output")+se
 // F12: on-demand local file index over approved folders only (never built in the background).
 let fileIndexCache:FileIndex|undefined|null,fileIndexBuilding:Promise<FileIndex>|undefined;
 const fileIndexPath=()=>join(dataRoot(),"file-index.json");
+// Full device access: one native consent, revocable, stored outside preferences so a renderer cannot set it.
+const accessGrantFile=()=>join(dataRoot(),"device-access.json");
+function accessGrant():AccessGrant{try{const v=JSON.parse(readFileSync(accessGrantFile(),"utf8"));return {enabled:v?.enabled===true,...(typeof v?.grantedAt==="string"?{grantedAt:v.grantedAt}:{})};}catch{return {enabled:false};}}
+function writeAccessGrant(enabled:boolean){const tmp=accessGrantFile()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(enabled?{enabled,grantedAt:new Date().toISOString()}:{enabled:false,revokedAt:new Date().toISOString()}),{mode:0o600});renameSync(tmp,accessGrantFile());}
+const accessContext=():AccessContext=>({platform:process.platform,home:app.getPath("home"),env:process.env,dataRoot:dataRoot()});
+function deviceRoots(){
+  return fullAccessRoots(accessContext(),()=>{
+    if(process.platform==="win32")return "DEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l=>l+":\\").filter(d=>{try{return statSync(d).isDirectory();}catch{return false;}});
+    if(process.platform==="darwin"){try{return readdirSync("/Volumes").map(v=>"/Volumes/"+v);}catch{return [];}}
+    return [];
+  });
+}
+function readAccess():ReadAccess|undefined{
+  if(!accessGrant().enabled)return undefined;
+  const ctx=accessContext(),roots=deviceRoots();
+  return {roots,allows:(resolved:string)=>fullAccessAllows(resolved,roots,ctx)};
+}
+/** Folders the file index covers: the approved skill folders, plus the whole device when full access is on. */
+function indexRoots(){const access=readAccess();return [...new Set([...store.data.preferences.skillFolders,...(access?.roots??[])])];}
 function loadFileIndex():FileIndex|undefined{
   if(fileIndexCache===undefined){try{const v=JSON.parse(readFileSync(fileIndexPath(),"utf8"));fileIndexCache=v?.v===1&&Array.isArray(v.files)?v:null;}catch{fileIndexCache=null;}}
   if(!fileIndexCache)return undefined;
-  // A folder removed from the approved list drops out of results immediately.
-  const roots=store.data.preferences.skillFolders;
-  return {...fileIndexCache,files:fileIndexCache.files.filter(f=>roots.some(r=>f.path===r||f.path.startsWith(r.endsWith(sep)?r:r+sep)))};
+  // A folder removed from the approved list, or full access revoked, drops out of results immediately.
+  const folders=store.data.preferences.skillFolders,access=readAccess();
+  const inFolder=(p:string)=>folders.some(r=>p===r||p.startsWith(r.endsWith(sep)?r:r+sep));
+  return {...fileIndexCache,files:fileIndexCache.files.filter(f=>inFolder(f.path)||!!access?.allows(f.path))};
+}
+const DOC_TEXT_EXT=new Set(["pdf","docx","pptx","xlsx"]);
+/** Reads the start of recent PDF/Word/PowerPoint/Excel files so search finds words inside them. */
+async function addDocumentText(records:FileRecord[],signal:AbortSignal){
+  let c:ReturnType<typeof skillConfig>;try{c=skillConfig();}catch{return 0;}
+  const docs=records.filter(r=>DOC_TEXT_EXT.has(r.ext)&&!r.text&&r.size>0&&r.size<=25*1024*1024).sort((x,y)=>y.mtime-x.mtime).slice(0,600);
+  const deadline=Date.now()+5*60_000;let added=0;
+  for(let i=0;i<docs.length&&Date.now()<deadline;i+=40){
+    signal.throwIfAborted();const batch=docs.slice(i,i+40);
+    try{const out=JSON.parse(await runProgram(c.python,[join(helperScripts(),"extract_text.py")],{paths:batch.map(d=>d.path),chars:4000},signal,90000)) as {texts:Record<string,string>};
+      for(const d of batch){const t=out.texts?.[d.path];if(t){d.text=t;added++;}}}
+    catch(e){signal.throwIfAborted();store.log("Indeks file","failed","isi dokumen: "+errorText(e));break;}
+  }
+  return added;
 }
 async function buildFileIndex(signal:AbortSignal):Promise<FileIndex>{
-  const roots=store.data.preferences.skillFolders;
-  if(!roots.length)throw Error("Belum ada folder yang diizinkan. Tambahkan dulu di Pengaturan → Skills → folder yang diizinkan.");
-  fileIndexBuilding??=walkFolders(roots,signal).then(ix=>{const tmp=fileIndexPath()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(ix),{mode:0o600});renameSync(tmp,fileIndexPath());fileIndexCache=ix;store.log("Indeks file","success",`${ix.files.length} file dari ${roots.length} folder`);return ix;}).finally(()=>{fileIndexBuilding=undefined;});
+  const roots=indexRoots();
+  if(!roots.length)throw Error("Belum ada folder yang diizinkan. Tambahkan dulu di Pengaturan → Skills → folder yang diizinkan, atau ketik \"izinkan akses penuh\".");
+  const full=accessGrant().enabled,ctx=accessContext();
+  fileIndexBuilding??=(async()=>{
+    const {records,skipped}=await walkRecords(roots,signal,undefined,full?{skip:p=>isBlocked(p,ctx),maxFiles:FULL_INDEX_FILES}:{});
+    const docs=await addDocumentText(records,signal);
+    const ix=buildIndex(records,roots,skipped,Date.now(),full?FULL_INDEX_FILES:undefined);
+    const tmp=fileIndexPath()+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(ix),{mode:0o600});renameSync(tmp,fileIndexPath());fileIndexCache=ix;
+    store.log("Indeks file","success",`${ix.files.length} file dari ${roots.length} lokasi${docs?`, isi ${docs} dokumen`:""}`);
+    return ix;
+  })().finally(()=>{fileIndexBuilding=undefined;});
   return fileIndexBuilding;
+}
+const FULL_INDEX_FILES=40_000;
+/** Chat routes for full access, opening a file, and opening any installed app. Desktop only. */
+let appCache:{at:number;apps:InstalledApp[]}|undefined;
+function installedApps(){if(!appCache||Date.now()-appCache.at>10*60_000)appCache={at:Date.now(),apps:listApps(process.platform,appRoots(process.platform,process.env,app.getPath("home")))};return appCache.apps;}
+function deviceRoute(text:string){
+  if(accessCommand(text)||openFileCommand(text))return true;
+  const a=appOpenCommand(text);if(!a)return false;
+  if(a.kind==="list"||a.explicit)return true;
+  return accessGrant().enabled&&!!matchApp(a.name,installedApps())?.exact;
+}
+async function deviceAnswer(text:string,signal:AbortSignal):Promise<string|undefined>{
+  const acc=accessCommand(text);
+  if(acc?.kind==="status")return accessStatusText(accessGrant(),deviceRoots());
+  if(acc?.kind==="revoke"){writeAccessGrant(false);appCache=undefined;store.log("Akses penuh","success","dicabut");return "Akses penuh dicabut. ABUD kembali hanya membaca folder yang kamu tambahkan di Pengaturan → Skills, dan hasil pencarian dari lokasi lain langsung disembunyikan.";}
+  if(acc?.kind==="grant")return grantDeviceAccess();
+  const fileQuery=openFileCommand(text);
+  if(fileQuery){
+    let ix:FileIndex;try{ix=loadFileIndex()??await buildFileIndex(signal);}catch(e){signal.throwIfAborted();return errorText(e);}
+    const hits=searchFiles(ix,parseQuery(fileQuery),5).filter(h=>!RUNNABLE_EXT.test(h.name));
+    if(!hits.length)return `File "${fileQuery}" tidak ditemukan${accessGrant().enabled?"":" di folder yang diizinkan (akses penuh belum aktif)"}. Kalau filenya baru, ketik "indeks file saya" dulu.`;
+    let c:ReturnType<typeof skillConfig>;try{c=skillConfig();}catch(e){return errorText(e);}
+    const path=permittedFile(hits[0].path,c.folders,c.access);
+    const err=await shell.openPath(path);if(err)return "File tidak bisa dibuka: "+err;
+    store.log("Buka file","success",hits[0].name);
+    return `Membuka ${hits[0].name}\n${hits[0].dir}${hits.length>1?`\n\nFile lain yang mirip:\n${hits.slice(1).map(h=>`- ${h.name} (${h.dir})`).join("\n")}`:""}`;
+  }
+  const a=appOpenCommand(text);if(!a)return undefined;
+  if(!accessGrant().enabled&&applicationCommand(text))return undefined; // the fixed /apps list handles it
+  if(!accessGrant().enabled)return a.kind==="list"||a.explicit?"Untuk membuka aplikasi apa pun yang terinstal, nyalakan akses penuh dulu: ketik \"izinkan akses penuh\" (ada konfirmasi). Tanpa itu, ABUD hanya membuka Discord, OBS, Spotify, Chrome, Edge, Notepad, dan Calculator lewat \"/apps open\".":undefined;
+  const apps=installedApps();
+  if(a.kind==="list"){
+    const shown=apps.slice(0,80).map(x=>x.name).join(", ");
+    return apps.length?`${apps.length} aplikasi terinstal ditemukan di menu Start/Applications:\n${shown}${apps.length>80?", …":""}\n\nKetik "buka aplikasi <nama>". Terminal, registry, uninstaller, dan alat disk tidak ditawarkan.`:"Tidak ada aplikasi yang terbaca dari menu Start/Applications di perangkat ini.";
+  }
+  const m=matchApp(a.name,apps);
+  if(!m)return a.explicit?`Aplikasi "${a.name}" tidak ditemukan di menu Start/Applications. Ketik "daftar aplikasi" untuk melihat yang ada.`:undefined;
+  if(!m.exact&&!a.explicit)return undefined;
+  const err=await shell.openPath(m.app.target);if(err)return `${m.app.name} tidak bisa dibuka: ${err}`;
+  store.log("Buka aplikasi","success",m.app.name);
+  return `Membuka ${m.app.name}.${m.exact?"":` (paling mirip dengan "${a.name}")`} Jendela dan kesiapan aplikasinya belum diverifikasi.`;
+}
+async function grantDeviceAccess(){
+  if(accessGrant().enabled)return accessStatusText(accessGrant(),deviceRoots());
+  const r=await dialog.showMessageBox(win,{type:"warning",buttons:["Batal","Izinkan akses penuh"],defaultId:0,cancelId:0,noLink:true,...ACCESS_DIALOG});
+  if(r.response!==1)return "Akses penuh tidak diaktifkan.";
+  writeAccessGrant(true);appCache=undefined;store.log("Akses penuh","success","diizinkan pemilik");
+  return accessStatusText(accessGrant(),deviceRoots())+"\n\nKetik \"indeks file saya\" supaya ABUD bisa mencari di semua file, termasuk isi PDF dan Word. Prosesnya bisa beberapa menit.";
 }
 async function fileAnswer(text:string,signal:AbortSignal):Promise<string|undefined>{
   const cmd=fileCommand(text);if(!cmd)return undefined;
@@ -480,14 +573,14 @@ async function dataAnswer(text:string,signal:AbortSignal,chatId?:string):Promise
   if(cmd.kind==="help")return DATA_HELP;
   const c=skillConfig();if(!c.documents||!c.files)return "Analisis data butuh Tools, Skill Files dan Skill Documents aktif di Pengaturan → Skills.";
   let path:string;
-  if(/[\\/]|^[a-z]:/i.test(cmd.target)){try{path=permittedFile(cmd.target,c.folders);}catch(e){return e instanceof Error?e.message:String(e);}}
+  if(/[\\/]|^[a-z]:/i.test(cmd.target)){try{path=permittedFile(cmd.target,c.folders,c.access);}catch(e){return e instanceof Error?e.message:String(e);}}
   else{
     const ix=loadFileIndex()??await buildFileIndex(signal);const want=cmd.target.toLowerCase();
     const pool=ix.files.filter(f=>DATA_EXT.has(f.ext));
     const exact=pool.find(f=>f.name.toLowerCase()===want);
     const hit=exact??searchFiles({...ix,files:pool},parseQuery(cmd.target),1)[0];
     if(!hit)return `File data "${cmd.target}" tidak ditemukan di folder yang diizinkan. ${pool.length?`Ada ${pool.length} file CSV/Excel di indeks; coba sebut namanya persis.`:"Belum ada file CSV/Excel di indeks; tambahkan foldernya di Pengaturan → Skills lalu ketik \"indeks file saya\"."}`;
-    path=permittedFile(hit.path,c.folders);
+    path=permittedFile(hit.path,c.folders,c.access);
   }
   if(!DATA_EXT.has(extname(path).slice(1).toLowerCase()))return "Format yang didukung: CSV, TSV, dan XLSX.";
   const raw=JSON.parse(await runProgram(c.python,[join(helperScripts(),"dataset.py")],{path,sheet:cmd.sheet,mode:"rows"},signal,120000)) as {header:string[];rows:string[][];truncated:boolean;sheet?:string};
@@ -641,6 +734,7 @@ function skillConfig() {
         process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
       ),
     folders: [...p.skillFolders, output],
+    access: readAccess(),
     browser: p.skillBrowser,
     files: p.skillFiles,
     memory: p.skillMemory,
@@ -658,7 +752,7 @@ function skillHub() {
 function helperScripts() {
   const dest = join(dataRoot(), "skill-helpers");
   mkdirSync(dest, { recursive: true });
-  for (const name of ["documents.py", "wake.py", "dataset.py", "meeting_stt.py"])
+  for (const name of ["documents.py", "wake.py", "dataset.py", "meeting_stt.py", "extract_text.py"])
     writeFileSync(
       join(dest, name),
       readFileSync(join(__dirname, "python", name)),
@@ -987,7 +1081,7 @@ async function action(
         break;
       case "analyze_dataset": {
         const c=skillConfig(); if(!c.documents||!c.files)throw Error("Aktifkan skill file dan dokumen.");
-        const path=permittedFile(args.path,c.folders);
+        const path=permittedFile(args.path,c.folders,c.access);
         result=JSON.parse(await runProgram(c.python,[join(helperScripts(),"dataset.py")],{path,sheet:args.sheet},signal??new AbortController().signal));
         break;
       }
@@ -1221,6 +1315,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     if(textDeckCommand(text)&&ownsTextDeck(text,chatId)){if(remote||phone?.enabled)return localResult("Membuat PPT hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await deckAnswer(text,chatId,signal);if(answer)return localResult(answer);}
     if(dataCommand(text)){if(remote||phone?.enabled)return localResult("Analisis data hanya tersedia di ABUD desktop.");const answer=await dataAnswer(text,signal,chatId);if(answer)return localResult(answer);}
     if(!remote&&!phone?.enabled){const follow=tableFollowUp(text,chatId);if(follow)return localResult(follow);}
+    if(deviceRoute(text)){if(remote||phone?.enabled)return localResult("Akses file dan aplikasi perangkat hanya tersedia langsung di ABUD desktop.");const answer=await deviceAnswer(text,signal);if(answer)return localResult(answer);}
     const tpl=templateCommand(text);
     if(tpl){
       if(remote||phone?.enabled)return localResult("Template hanya tersedia di ABUD desktop.");
@@ -1294,7 +1389,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote&&!phone?.enabled?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=!!deckCommand(text)||!!textDeckCommand(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -2160,7 +2255,7 @@ async function createCalendarEvent(input:CalendarInput,signal?:AbortSignal,guard
 function scheduledDataset(path:unknown){
   if(typeof path!=="string"||! /\.(csv|xlsx)$/i.test(path))throw Error("Pilih CSV atau XLSX.");
   const c=skillConfig();if(!c.documents||!c.files)throw Error("Aktifkan skill file dan dokumen.");
-  return permittedFile(path,c.folders);
+  return permittedFile(path,c.folders,c.access);
 }
 async function executeScheduled(task:ScheduledTask,signal:AbortSignal):Promise<TaskOutput>{
   signal.throwIfAborted();
@@ -2331,6 +2426,9 @@ async function dispatch(method: Method, input: any, remote = false) {
       });
     }
     case "monitorList":return {rules:rules(),folders:store.data.preferences.skillFolders};
+    case "deviceAccessStatus":{const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text:accessStatusText(g,deviceRoots())};}
+    case "deviceAccessGrant":{const text=await grantDeviceAccess();const g=accessGrant();return {...g,roots:g.enabled?deviceRoots():[],text};}
+    case "deviceAccessRevoke":{writeAccessGrant(false);appCache=undefined;store.log("Akses penuh","success","dicabut");return {enabled:false,roots:[],text:accessStatusText({enabled:false},[])};}
     case "monitorFromText":{
       if(remote)throw Error("Hanya di PC.");
       const req=parseMonitorRequest(input);if(!req)throw Error('Belum paham. Contoh: "pantau folder Downloads, kabari kalau ada file PDF baru", "kabari kalau RAM di bawah 2 GB", "kabari kalau pintu depan tidak terkunci".');
@@ -2954,7 +3052,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
       const explicitGoogle=googleRoute(input.text);
       // Local document/deck/data commands about the shown result keep their own deterministic route.
-      const localDoc=!!(saveCommand(input.text)||textDeckCommand(input.text)||deckCommand(input.text)||dataCommand(input.text)||tableFollowUp(input.text,input.chatId));
+      const localDoc=!!(saveCommand(input.text)||textDeckCommand(input.text)||deckCommand(input.text)||dataCommand(input.text)||tableFollowUp(input.text,input.chatId)||deviceRoute(input.text));
       if(store.data.preferences.enableTools&&!localDoc&&!(explicitGoogle&&"input" in explicitGoogle)&&contextHub.list(input.chatId).length){
         stopWake();
         const handled=await exclusive(signal=>followUp(input.chatId,input.text,signal));

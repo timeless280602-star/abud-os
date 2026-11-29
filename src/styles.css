@@ -1721,3 +1721,6 @@ main > .notice {
 .local-report pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(38vh,380px);overflow:auto;margin:8px 0 0;font:inherit;font-size:13px;line-height:1.5;user-select:text;}
 
 .handsfree-bar .last-heard{display:block;max-width:70ch;white-space:normal;overflow-wrap:anywhere;color:var(--accent-soft);}
+.device-access { display: grid; gap: 6px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--accent-deep); border-radius: 10px; }
+.device-access small { color: var(--text-2, inherit); line-height: 1.45; }
+.device-access button { justify-self: start; }

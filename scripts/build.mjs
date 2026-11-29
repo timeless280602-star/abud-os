@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync } from "node:fs";
 mkdirSync("dist-electron/python", { recursive: true });
-for (const name of ["documents.py", "wake.py", "local_stt.py", "meeting_stt.py", "dataset.py", "requirements-documents.txt"])
+for (const name of ["documents.py", "wake.py", "local_stt.py", "meeting_stt.py", "dataset.py", "extract_text.py", "requirements-documents.txt"])
   copyFileSync(`python/${name}`, `dist-electron/python/${name}`);
 copyFileSync("electron/windows.ps1", "dist-electron/windows.ps1");
 copyFileSync("electron/local-tts.ps1", "dist-electron/local-tts.ps1");

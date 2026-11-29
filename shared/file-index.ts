@@ -28,9 +28,9 @@ function termCounts(rec: FileRecord): Record<string, number> {
   for (const w of tokenize(rec.text ?? '')) counts.set(w, (counts.get(w) ?? 0) + 1);
   return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1]).slice(0, LIMITS.termsPerFile));
 }
-export function buildIndex(records: FileRecord[], roots: string[], skipped = 0, now = Date.now()): FileIndex {
-  const files = records.slice(0, LIMITS.files).map((r) => ({ ...r, ...(r.text ? { text: r.text.slice(0, LIMITS.storedChars) } : {}), terms: termCounts({ ...r, text: r.text?.slice(0, LIMITS.textChars) }) }));
-  return { v: 1, builtAt: now, roots, files, skipped: skipped + Math.max(0, records.length - LIMITS.files) };
+export function buildIndex(records: FileRecord[], roots: string[], skipped = 0, now = Date.now(), max = LIMITS.files): FileIndex {
+  const files = records.slice(0, max).map((r) => ({ ...r, ...(r.text ? { text: r.text.slice(0, LIMITS.storedChars) } : {}), terms: termCounts({ ...r, text: r.text?.slice(0, LIMITS.textChars) }) }));
+  return { v: 1, builtAt: now, roots, files, skipped: skipped + Math.max(0, records.length - max) };
 }
 
 export interface SearchQuery { words: string[]; ext?: string[]; since?: number }

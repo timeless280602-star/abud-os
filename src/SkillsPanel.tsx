@@ -213,6 +213,7 @@ export function SkillsPanel({
             >
               Buka folder hasil ABUD
             </button>
+            <DeviceAccessCard api={api} onNotice={onNotice} />
           </section>
           <section className="fields workspace-skill-card" hidden={category!=="skills"}>
             <h4><Wrench size={20}/> Aplikasi pendukung</h4>
@@ -295,5 +296,32 @@ export function SkillsPanel({
         </div>
       </fieldset>
     </section>
+  );
+}
+
+type AccessState = { enabled: boolean; grantedAt?: string; roots: string[]; text: string };
+/** Full device access: granted only through the native confirmation in the main process, revocable here. */
+function DeviceAccessCard({ api, onNotice }: { api: API; onNotice: (m: string) => void }) {
+  const [state, setState] = useState<AccessState>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void api.call<AccessState>("deviceAccessStatus").then(setState).catch(() => undefined); }, [api]);
+  const act = async (channel: "deviceAccessGrant" | "deviceAccessRevoke") => {
+    setBusy(true);
+    try { const next = await api.call<AccessState>(channel); setState(next); onNotice(next.text); }
+    catch (e) { onNotice(e instanceof Error ? e.message : "Gagal"); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="device-access" aria-live="polite">
+      <strong>Akses penuh perangkat: {state?.enabled ? "aktif" : "mati"}</strong>
+      <small>
+        {state?.enabled
+          ? `ABUD boleh membaca dan membuka file di ${state.roots.join(", ")}, dan membuka aplikasi yang terinstal. Folder sistem, AppData, data ABUD, dan file mirip kunci tetap dikunci.`
+          : "Saat mati, ABUD hanya membaca folder yang kamu tambahkan di atas. Saat aktif, ABUD bisa mencari semua file (termasuk isi PDF dan Word) dan membuka aplikasi apa pun yang terinstal."}
+      </small>
+      {state?.enabled
+        ? <button type="button" disabled={busy} onClick={() => void act("deviceAccessRevoke")}>Cabut akses penuh</button>
+        : <button type="button" disabled={busy} onClick={() => void act("deviceAccessGrant")}>Izinkan akses penuh…</button>}
+    </div>
   );
 }

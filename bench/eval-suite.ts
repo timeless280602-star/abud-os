@@ -21,6 +21,8 @@ import { councilCommand } from '../electron/expert-council';
 import { GALLERY } from '../shared/skill-gallery';
 import { readEmotion } from '../shared/intel/emotion';
 import { dataCommand, parseNumber, answerTableQuestion } from '../shared/data-analysis';
+import { accessCommand, openFileCommand } from '../electron/device-access';
+import { appOpenCommand } from '../electron/app-catalog';
 import { deckCommand, saveCommand } from '../shared/deck';
 import { articleCommand } from '../electron/article-reader';
 import { writingKind, checkGuidance } from '../shared/intel/writing';
@@ -119,6 +121,11 @@ const salesR = [['2026-01-10', 'Kopi', '100.000'], ['2026-01-20', 'Teh', '50.000
 route('lanjutan data: bulan apa omzet paling jelek?', /^Bulan dengan Omzet terendah: Feb 2026 \(Rp50\.000\)/.test(answerTableQuestion(salesH, salesR, 'bulan apa omzet paling jelek?') ?? ''));
 route('lanjutan data: total omzet kopi', /^Total Omzet \(Kopi\): Rp130\.000/.test(answerTableQuestion(salesH, salesR, 'total omzet kopi berapa') ?? ''));
 route('lanjutan data tidak membajak obrolan biasa', answerTableQuestion(salesH, salesR, 'ceritain lelucon dong') === undefined);
+route('izinkan akses penuh', accessCommand('izinkan akses penuh')?.kind === 'grant');
+route('cabut akses penuh', accessCommand('tolong cabut akses penuh')?.kind === 'revoke');
+route('"akses penuh itu apa" bukan perintah', !accessCommand('akses penuh itu apa'));
+route('bukain aplikasi zoom', appOpenCommand('bukain aplikasi zoom')?.kind === 'open');
+route('"buka file laporan" bukan buka aplikasi', !appOpenCommand('buka file laporan') && openFileCommand('buka file laporan') === 'laporan');
 
 const t0 = performance.now();
 const results = Object.entries(cats).map(([id, c]) => {

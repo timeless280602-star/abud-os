@@ -246,6 +246,7 @@ export const ipcSchemas = {
   inboxList:z.object({source:z.enum(["monitor","reminder","task","home","connect","gmail"]).optional(),unread:z.boolean().optional()}).strict().optional(),
   inboxMark:z.union([z.literal("all"),z.string().uuid()]),
   inboxClearRead:z.undefined(), inboxGmail:z.undefined(), monitorList:z.undefined(),
+  deviceAccessStatus:z.undefined(), deviceAccessGrant:z.undefined(), deviceAccessRevoke:z.undefined(),
   monitorFromText:z.string().trim().min(5).max(300),
   monitorToggle:z.object({id:z.string().uuid(),enabled:z.boolean()}).strict(),
   monitorRemove:z.string().uuid(),

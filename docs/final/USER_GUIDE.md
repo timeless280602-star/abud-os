@@ -39,6 +39,19 @@ Ketik atau ucapkan dengan bahasa sehari-hari:
 
 Bila perintah ambigu (misalnya ruangan yang tidak ada), ABUD bertanya balik dan tidak menebak.
 
+## Akses penuh file dan aplikasi
+
+Secara bawaan ABUD hanya membaca folder yang kamu tambahkan di Pengaturan → Skills. Supaya tidak repot menambah folder satu per satu, ketik "izinkan akses penuh" atau tekan **Izinkan akses penuh…** di Pengaturan → Skills. Windows atau macOS akan menampilkan satu konfirmasi; ABUD tidak bisa menyalakannya sendiri.
+
+Setelah aktif:
+- "indeks file saya" mengindeks folder pengguna dan drive data lain (D:, E:, …), termasuk kata di dalam PDF, Word, PowerPoint, dan Excel. Pencarian lalu memakai "cari file …".
+- "buka file laporan keuangan" membuka dokumen yang paling cocok dengan aplikasinya.
+- "buka aplikasi zoom", "buka excel", dan "daftar aplikasi" bekerja untuk semua aplikasi di menu Start (Windows) atau folder Applications (macOS).
+
+Yang tetap dikunci: folder Windows, Program Files, ProgramData, AppData, data internal ABUD, folder .ssh dan sejenisnya, serta file yang mirip kunci atau kata sandi. ABUD tidak pernah menjalankan program dari file (.exe, .bat, skrip). Terminal, registry, uninstaller, dan alat disk tidak ditawarkan. Akses penuh hanya berlaku di ABUD desktop, tidak lewat HP atau remote.
+
+Cabut kapan saja dengan "cabut akses penuh" atau tombol **Cabut akses penuh**. Hasil pencarian dari luar folder yang diizinkan langsung hilang.
+
 ## HP sebagai remote
 1. Pengaturan → Mobile → Aktifkan pairing HP → "Pasangkan perangkat baru (QR)".
 2. Pindai QR dari HP yang satu jaringan Wi-Fi, lalu cocokkan sidik jari yang muncul di PC dan HP sebelum menyetujui.

@@ -71,8 +71,11 @@ export function within(root: string, path: string) {
   const rel = relative(root, path);
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
-export function permittedFile(path: string, folders: string[]) {
+/** Full device access (see device-access.ts): extra read roots with their own exclusions. */
+export interface ReadAccess { roots: string[]; allows: (resolved: string) => boolean }
+export function permittedFile(path: string, folders: string[], access?: ReadAccess) {
   const resolved = realpathSync(path);
+  if (access?.allows(resolved)) return resolved;
   if (!folders.some((f) => within(realpathSync(f), resolved)))
     throw Error("File berada di luar folder skill yang diizinkan.");
   return resolved;
@@ -82,6 +85,7 @@ export interface SkillConfig {
   node: string;
   python: string;
   folders: string[];
+  access?: ReadAccess;
   browser: boolean;
   files: boolean;
   memory: boolean;
@@ -314,7 +318,7 @@ export async function documentJob(
   const job = jobDirectory(root, "document");
   const payload: Record<string, unknown> = { ...input, output: job };
   if (input.operation === "read") {
-    const file = permittedFile(String(input.path), c.folders);
+    const file = permittedFile(String(input.path), c.folders, c.access);
     if (statSync(file).size > 40 * 1024 * 1024)
       throw Error("Dokumen maksimal 40 MB.");
     if (
@@ -352,7 +356,7 @@ export async function upscaleJob(
 ) {
   if (!c.upscayl || !c.upscaylModels)
     throw Error("Pilih upscayl-bin.exe dan folder models Upscayl.");
-  const path = permittedFile(file, c.folders);
+  const path = permittedFile(file, c.folders, c.access);
   if (![".png", ".jpg", ".jpeg", ".webp"].includes(extname(path).toLowerCase()))
     throw Error("Pilih gambar PNG/JPG/WebP.");
   const model = "upscayl-standard-4x";
@@ -393,7 +397,7 @@ export async function buzzJob(
   signal: AbortSignal,
 ) {
   if (!c.buzz) throw Error("Pilih executable Buzz di Pengaturan.");
-  const path = permittedFile(file, c.folders);
+  const path = permittedFile(file, c.folders, c.access);
   if (
     ![
       ".wav",
