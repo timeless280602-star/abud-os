@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { BlackBox, blackBoxReport, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows } from '../electron/guardian';
+import { BlackBox, blackBoxReport, blackBoxView, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows } from '../electron/guardian';
 import { toolDefinitions } from '../electron/actions';
 
 describe('access levels', () => {
@@ -78,4 +78,42 @@ describe('Black Box', () => {
     expect(b.record({ chatId: 'c', tool: 'create_note', level: 1, args: { body: 'x'.repeat(1000) }, outcome: 'x', via: 'x' }).args.length).toBeLessThan(310);
   });
   it('empty box says so', () => expect(blackBoxReport(box().b)).toMatch(/kosong/));
+});
+
+describe('approval center black box view', () => {
+  const fresh = () => new BlackBox(join(mkdtempSync(join(tmpdir(), 'abud-boxview-')), 'box.jsonl'));
+  const fill = (b: BlackBox) => {
+    b.record({ chatId: 'c', tool: 'current_time', level: 0, args: {}, outcome: 'success', via: 'lokal' });
+    b.record({ chatId: 'c', tool: 'create_note', level: 1, args: {}, outcome: 'success', via: 'cloud', approved: true });
+    b.record({ chatId: 'c', tool: 'open_url', level: 2, args: {}, outcome: 'failed', via: 'cloud', approved: false });
+    b.record({ chatId: 'c', tool: 'type_text', level: 3, args: {}, outcome: 'unverified', via: 'cloud', shadow: true });
+    b.record({ chatId: 'c', tool: 'open_app', level: 2, args: {}, outcome: 'failed', via: 'lokal' });
+  };
+  it('lists newest first with counts and an intact chain, without hashes', () => {
+    const b = fresh(); fill(b);
+    const v = blackBoxView(b);
+    expect(v.entries.map((e) => e.tool)).toEqual(['open_app', 'type_text', 'open_url', 'create_note', 'current_time']);
+    expect(v.stats).toEqual({ total: 5, approved: 1, refused: 1, shadow: 1, failed: 1, byLevel: { 0: 1, 1: 1, 2: 2, 3: 1, 4: 0 } });
+    expect(v.check).toEqual({ ok: true, count: 5 });
+    expect(v.entries[0]).not.toHaveProperty('hash');
+    expect(v.entries[0]).not.toHaveProperty('prev');
+  });
+  it('filters by outcome and level; a refusal is not counted as a failure', () => {
+    const b = fresh(); fill(b);
+    expect(blackBoxView(b, { filter: 'disetujui' }).entries.map((e) => e.tool)).toEqual(['create_note']);
+    expect(blackBoxView(b, { filter: 'ditolak' }).entries.map((e) => e.tool)).toEqual(['open_url']);
+    expect(blackBoxView(b, { filter: 'simulasi' }).entries.map((e) => e.tool)).toEqual(['type_text']);
+    expect(blackBoxView(b, { filter: 'gagal' }).entries.map((e) => e.tool)).toEqual(['open_app']);
+    expect(blackBoxView(b, { level: 2 }).entries.map((e) => e.tool)).toEqual(['open_app', 'open_url']);
+    expect(blackBoxView(b, { limit: 2 }).entries).toHaveLength(2);
+  });
+  it('reports a tampered log', () => {
+    const b = fresh(); fill(b);
+    const f = (b as unknown as { file: string }).file;
+    writeFileSync(f, readFileSync(f, 'utf8').replace('create_note', 'create_n0te'));
+    expect(blackBoxView(new BlackBox(f)).check).toMatchObject({ ok: false, brokenAt: 1 });
+  });
+  it('an empty box is an empty, intact view', () => {
+    expect(blackBoxView(fresh())).toMatchObject({ entries: [], check: { ok: true, count: 0 }, stats: { total: 0 } });
+  });
 });

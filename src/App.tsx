@@ -14,6 +14,7 @@ import { StudioPanel } from "./StudioPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
 import { MacSetup } from "./MacSetup";
+import { ApprovalBar, GuardianLogPanel } from "./ApprovalCenter";
 import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
@@ -788,7 +789,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC9</span>
+          <span className="version">PERSONAL AI / V1.0 RC10</span>
         </div>
         <div className="top-status">
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}
@@ -1089,6 +1090,7 @@ export default function App() {
         {tab === "studio" && api && <StudioPanel api={api}/>}
         {api && <ReauthPrompt api={api} />}
         {api && <MacSetup api={api} />}
+        {api && <ApprovalBar api={api} />}
         {tab === "meeting" && api && <MeetingPanel api={api} busy={working||handsFree||screenRec||!!safetyStatus?.locked} voiceStart={meetingVoiceStart} onVoiceStartConsumed={()=>setMeetingVoiceStart(false)}/>}
         {tab === "chat" && (
           <div className="chat-layout">
@@ -1606,6 +1608,7 @@ function SettingsPanel({
         <p className="help">Untuk Mac tanpa Ollama. Permintaan seperti "bukain Spotify" atau "ingetin jam 7" langsung dijalankan oleh model cloud lewat tool ABUD (izin dan konfirmasi tetap sama), bukan dijawab "ucapkan perintah ini". Hanya tool yang relevan dikirim; hasil tool dipotong dan disaring dari kredensial. Layar langsung dan memori lintas sesi tidak pernah dikirim.</p>
         <label>Guardian: AI boleh bertindak tanpa bertanya sampai<select value={String(p.guardianLevel??3)} onChange={e=>field("guardianLevel",Number(e.target.value) as Preferences["guardianLevel"])}><option value="0">Level 0 · baca saja</option><option value="1">Level 1 · buat catatan/timer/dokumen lokal</option><option value="2">Level 2 · buka aplikasi, file, web</option><option value="3">Level 3 · ketik/klik di aplikasi lain, jadwal (konfirmasi bawaan tetap)</option></select></label>
         <p className="help">Di atas level ini ABUD meminta izin dulu untuk setiap tindakan AI. Level 4 (kirim, hapus, bayar) selalu bertanya. Semua tindakan tercatat di Black Box berantai hash: ketik "black box". Coba tanpa menjalankan apa pun: "simulasikan: &lt;permintaan&gt;".</p>
+        <GuardianLogPanel api={api!}/>
         <p className="help">Matikan jika ingin memakai Groq dan tool langsung tanpa mencoba Ollama saat chat gagal. Tindakan privat yang khusus lokal tetap membutuhkan runtime lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.selfCheck} onChange={e=>field("selfCheck",e.target.checked)}/> Koreksi diri: periksa jawaban sebelum disimpan</label>
         <p className="help">Cek lokal tanpa biaya: hitungan "a x b = c", klaim sudah melakukan tindakan padahal tidak ada tindakan, tautan yang tidak berasal dari sumber, dan bahasa jawaban. Temuan ditambahkan sebagai catatan, jawaban asli tidak diubah diam-diam.</p>

@@ -12,7 +12,11 @@ export interface ApprovalAnswer { allow: boolean; by: 'pc' | 'phone' | 'timeout'
 
 export class ApprovalCenter {
   private items = new Map<string, { item: PendingApproval; done: (a: ApprovalAnswer) => void }>();
+  private listeners = new Set<() => void>();
   constructor(private now = () => Date.now(), private ttlMs = 120_000) {}
+  /** Called whenever a request opens or settles, so the PC approval bar and phone can refresh. */
+  onChange(fn: () => void): () => void { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
+  private changed() { for (const fn of this.listeners) { try { fn(); } catch { /* a listener never breaks approvals */ } } }
 
   /** Opens a request. `answered` settles with the first answer; `cancel` withdraws it (turn stopped). */
   request(r: { tool: string; level: Level; label: string; args: unknown; chatId: string }): { item: PendingApproval; answered: Promise<ApprovalAnswer>; cancel: () => void } {
@@ -23,6 +27,7 @@ export class ApprovalCenter {
     const timer = setTimeout(() => this.finish(item.id, { allow: false, by: 'timeout' }), this.ttlMs);
     timer.unref?.();
     this.items.set(item.id, { item, done: (a) => { clearTimeout(timer); settle(a); } });
+    this.changed();
     return { item, answered, cancel: () => this.finish(item.id, { allow: false, by: 'cancel' }) };
   }
   /** Requests still waiting, newest first. Expired ones are denied on the way. */
@@ -43,6 +48,7 @@ export class ApprovalCenter {
   private finish(id: string, a: ApprovalAnswer) {
     const x = this.items.get(id); if (!x) return;
     this.items.delete(id); x.done(a);
+    this.changed();
   }
 }
 

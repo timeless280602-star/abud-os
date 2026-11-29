@@ -31,7 +31,7 @@ import { explainCommand, decisionTrail, explainTrail } from "./core/cortex";
 import { planGuidance, withRecovery, stepReport, type StepRecord } from "./task-engine";
 import { ApprovalCenter } from "./approval-center";
 import { maskSensitive } from "../shared/ocr-mask";
-import { BlackBox, blackBoxReport, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
+import { BlackBox, blackBoxReport, blackBoxView, type BoxFilter, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
 import { projectCommand } from "../shared/project-intent";
 import { selectCloudTools, cloudAgentWire, cloudAgentAllowed, CLOUD_AGENT_NOTE, commonApp, builtinAppTarget } from "./cloud-agent";
 import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP, answerTableQuestion } from "../shared/data-analysis";
@@ -478,6 +478,7 @@ const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
 const approvals=new ApprovalCenter();
+approvals.onChange(()=>{try{if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"approvals"});}catch{/* window closing */}});
 const skillRuntime=()=>({platform:process.platform,arch:process.arch,abudVersion:app.getVersion()});
 const handoffs=new HandoffQueue();
 // F15/F18: universal inbox and owner-defined monitors (notify only, never act).
@@ -2566,7 +2567,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
                 const pend=approvals.request({tool:call.function.name,level,label:LEVEL_LABEL[level],args:parsed,chatId});
                 const closeDialog=new AbortController(),onAbort=()=>pend.cancel();
                 signal.addEventListener("abort",onAbort,{once:true});
-                if(win&&!win.isDestroyed())void dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${call.function.name}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).${level<4?"\nBisa juga dijawab dari HP tepercaya (Menu → Persetujuan Guardian).":""}`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true,signal:closeDialog.signal}).then((r)=>{if(!closeDialog.signal.aborted)try{approvals.decide(pend.item.id,r.response===1,"pc");}catch{/* already answered elsewhere */}},()=>{try{approvals.decide(pend.item.id,false,"pc");}catch{/* already answered */}});
+                if(win&&!win.isDestroyed())void dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${call.function.name}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).${level<4?"\nBisa juga dijawab di kartu Guardian di jendela ABUD atau dari HP tepercaya (Menu → Persetujuan Guardian).":"\nBisa juga dijawab di kartu Guardian di jendela ABUD."}`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true,signal:closeDialog.signal}).then((r)=>{if(!closeDialog.signal.aborted)try{approvals.decide(pend.item.id,r.response===1,"pc");}catch{/* already answered elsewhere */}},()=>{try{approvals.decide(pend.item.id,false,"pc");}catch{/* already answered */}});
                 const answer=await pend.answered;closeDialog.abort();signal.removeEventListener("abort",onAbort);
                 signal.throwIfAborted();safety.assert(epoch);boxApproved=answer.allow;
                 if(answer.by==="phone")boxVia=" · dijawab dari "+(answer.device??"HP");
@@ -2788,13 +2789,19 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "ownerPinClear":{if(remote)throw Error("Hanya di PC.");ownerPin().clear(input.current);store.log("ABUD Home PIN","success","PIN dihapus");return {configured:false,encryption:osVault.available()};}
     case "approvals":
     case "approvalDecide":{
-      const dev=phoneCaller.getStore()?.device;
-      if(!remote||!dev||!dev.permissions.includes("computer:control"))throw Error("Persetujuan dari HP butuh izin Kontrol PC terbatas untuk perangkat ini.");
+      // P4 Approval Center UI: the PC window answers as "pc"; a phone needs its own Kontrol PC permission.
+      const dev=remote?phoneCaller.getStore()?.device:undefined;
+      if(remote&&(!dev||!dev.permissions.includes("computer:control")))throw Error("Persetujuan dari HP butuh izin Kontrol PC terbatas untuk perangkat ini.");
       if(method==="approvals")return {items:approvals.pending().map(({id,tool,level,label,args,at,expiresAt,phoneAllowed})=>({id,tool,level,label,args,at,expiresAt,phoneAllowed}))};
       const {id,allow}=input as {id:string;allow:boolean};
-      const a=approvals.decide(id,allow,"phone",dev.name);
-      store.log("ABUD Guardian","success",(a.allow?"Disetujui":"Ditolak")+" dari "+dev.name);
+      const a=dev?approvals.decide(id,allow,"phone",dev.name):approvals.decide(id,allow,"pc");
+      store.log("ABUD Guardian","success",(a.allow?"Disetujui":"Ditolak")+(dev?" dari "+dev.name:" di Approval Center PC"));
       return {ok:true,allow:a.allow};
+    }
+    case "guardianLog":{
+      if(remote)throw Error("Black Box hanya bisa dibuka di PC.");
+      const o=(input??{}) as {filter?:BoxFilter;level?:Level;limit?:number};
+      return {...blackBoxView(blackBox(),o),autoLevel:store.data.preferences.guardianLevel??3};
     }
     case "pcControl":{
       const dev=phoneCaller.getStore()?.device;

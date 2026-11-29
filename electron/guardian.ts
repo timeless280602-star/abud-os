@@ -92,3 +92,29 @@ export function blackBoxReport(box: BlackBox, limit = 15): string {
   const line = (e: BoxEntry) => `- ${new Date(e.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })} · ${e.tool} (level ${e.level}) · ${e.shadow ? 'simulasi' : e.outcome}${e.approved === true ? ' · disetujui' : e.approved === false ? ' · ditolak' : ''} · ${e.via}`;
   return `Black Box, ${items.length} tindakan terakhir:\n${items.map(line).join('\n')}\n\n${check.ok ? `Rantai hash utuh (${check.count} catatan): tidak ada yang diubah atau dihapus.` : `Peringatan: rantai hash putus di catatan ke-${(check.brokenAt ?? 0) + 1}. File log mungkin diubah di luar ABUD.`}`;
 }
+
+export type BoxFilter = 'semua' | 'disetujui' | 'ditolak' | 'simulasi' | 'gagal';
+export interface BoxView {
+  entries: Omit<BoxEntry, 'prev' | 'hash'>[];
+  check: { ok: boolean; count: number; brokenAt?: number };
+  stats: { total: number; approved: number; refused: number; shadow: number; failed: number; byLevel: Record<Level, number> };
+}
+const matches = (e: BoxEntry, f: BoxFilter) =>
+  f === 'semua' || (f === 'disetujui' && e.approved === true) || (f === 'ditolak' && e.approved === false) || (f === 'simulasi' && !!e.shadow) || (f === 'gagal' && !e.shadow && e.outcome === 'failed' && e.approved !== false);
+/**
+ * Approval Center UI (roadmap P4): the Black Box as a filterable list, newest first, with counts and
+ * the hash-chain check. Counts cover the last `scan` entries, so a huge log stays cheap to show.
+ */
+export function blackBoxView(box: BlackBox, opts: { limit?: number; filter?: BoxFilter; level?: Level; scan?: number } = {}): BoxView {
+  const all = box.entries(opts.scan ?? 500);
+  const byLevel: Record<Level, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+  const stats = { total: all.length, approved: 0, refused: 0, shadow: 0, failed: 0, byLevel };
+  for (const e of all) {
+    byLevel[e.level] = (byLevel[e.level] ?? 0) + 1;
+    if (e.approved === true) stats.approved++; if (e.approved === false) stats.refused++;
+    if (e.shadow) stats.shadow++; else if (e.outcome === 'failed' && e.approved !== false) stats.failed++;
+  }
+  const f = opts.filter ?? 'semua', limit = Math.max(1, Math.min(200, opts.limit ?? 50));
+  const entries = all.filter((e) => matches(e, f) && (opts.level === undefined || e.level === opts.level)).reverse().slice(0, limit).map(({ prev: _p, hash: _h, ...rest }) => rest);
+  return { entries, check: box.verify(), stats };
+}
