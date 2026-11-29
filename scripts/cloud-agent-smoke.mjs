@@ -87,6 +87,24 @@ try {
   assert.ok(asked.includes("ABUD Guardian"), "Guardian asked: " + asked.join(","));
   const refused = seen.slice(gBefore).find((b) => b.messages.at(-1).role === "tool");
   assert.ok(refused && /ditolak pemilik/.test(refused.messages.at(-1).content), "refusal goes back to the model");
+  // P4 Approval Center UI: the same request waits in the main window; clicking there approves and closes the dialog.
+  await app.evaluate(({ dialog }) => {
+    globalThis.__dlg = { shown: 0, closed: 0 };
+    dialog.showMessageBox = (w, o) => { const x = o ?? w; if (x.title !== "ABUD Guardian") return Promise.resolve({ response: 1, checkboxChecked: false }); globalThis.__dlg.shown++; return new Promise((res) => x.signal?.addEventListener("abort", () => { globalThis.__dlg.closed++; res({ response: 0, checkboxChecked: false }); })); };
+  });
+  const barTurn = ask("eh bud, simpenin di notes ya: beli susu");
+  const bar = pc.locator(".approval-bar li");
+  await bar.waitFor({ timeout: 20000 });
+  assert.match(await bar.textContent(), /create_note.*level 1 · buat lokal.*Otomatis ditolak dalam \d+ detik/s);
+  await bar.locator("button", { hasText: "Izinkan sekali" }).click();
+  assert.match(String(await barTurn), /sudah gue catat/);
+  await pc.locator(".approval-bar").waitFor({ state: "detached", timeout: 8000 });
+  assert.deepEqual(await app.evaluate(() => globalThis.__dlg), { shown: 1, closed: 1 }, "PC dialog closed by the approval bar answer");
+  const view = await pc.evaluate(() => window.abud.call("guardianLog", { filter: "disetujui" }));
+  assert.equal(view.entries[0]?.tool, "create_note"); assert.equal(view.check.ok, true); assert.ok(view.stats.refused >= 1, JSON.stringify(view.stats));
+  assert.equal(view.entries[0].hash, undefined, "no hashes sent to the window");
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }); });
+  console.log("PASS: Approval Center UI: a pending Guardian request appeared in the main window with level and countdown, approving there ran the tool and closed the system dialog, and the Black Box view lists it as approved.");
   // Black Box lists the actions and its hash chain is intact.
   const box = String(await ask("black box"));
   assert.match(box, /create_note/); assert.match(box, /simulasi/); assert.match(box, /ditolak/); assert.match(box, /Rantai hash utuh/);

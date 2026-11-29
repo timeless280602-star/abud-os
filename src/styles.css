@@ -1731,3 +1731,19 @@ main > .notice {
 .mac-setup-rows li small{display:block;opacity:.75}
 .mac-setup-rows li[data-state=granted] .mac-state{color:#6fe39a}
 .mac-setup-rows li:not([data-state=granted]) .mac-state{color:#ff8a8a}
+/* P4 Approval Center: pending Guardian requests in the main window, and the Black Box list. */
+.approval-bar{position:fixed;right:16px;bottom:16px;z-index:9000;width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto;padding:12px 14px;border:1px solid rgba(255,40,60,.55);border-radius:12px;background:rgba(14,4,8,.96);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 24px rgba(255,30,60,.25)}
+.approval-bar h2{margin:0 0 8px;font-size:15px;letter-spacing:.04em}
+.approval-bar ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.approval-bar li{display:grid;gap:8px;padding:8px 10px;border:1px solid rgba(255,40,60,.25);border-radius:8px}
+.approval-bar li[data-level="4"]{border-color:rgba(255,60,60,.8)}
+.approval-bar code{display:block;margin-top:4px;font-size:12px;opacity:.85;word-break:break-all;white-space:pre-wrap}
+.approval-bar small{display:block;margin-top:4px;opacity:.75}
+.approval-level{opacity:.8;font-size:12px}
+.approval-bar .row{display:flex;gap:8px;justify-content:flex-end}
+.guardian-log{margin-top:12px}
+.guardian-ok{color:#6fe39a}
+.guardian-stats{opacity:.85}
+.guardian-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.guardian-filters button[aria-pressed=true]{border-color:#ff2a44;background:rgba(255,40,60,.18)}
+.guardian-table th[scope=row]{cursor:help}

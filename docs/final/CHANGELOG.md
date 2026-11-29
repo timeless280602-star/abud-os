@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.10 (2026-11-29, Approval Center di PC)
+- Approval Center UI (roadmap P4): permintaan izin Guardian kini juga muncul sebagai kartu di pojok kanan bawah jendela ABUD, dengan nama tool, level, argumen (rahasia disamarkan) dan hitung mundur 2 menit. "Izinkan sekali" atau "Tolak" di kartu itu menutup dialog sistem dan HP; jawaban pertama yang berlaku. Kartu selalu tampil di atas HUD.
+- Pengaturan → AI → Guardian menampilkan Black Box sebagai tabel: tindakan terbaru dulu, filter disetujui / ditolak / simulasi / gagal dan per level, jumlah per jenis, dan cek rantai hash. Penolakan tidak dihitung sebagai kegagalan. Hash tidak dikirim ke jendela; Black Box tidak bisa dibuka dari HP.
+
 ## 1.0.0-rc.9 (2026-11-29, Audio rapat di macOS)
 - Meeting Observer di macOS (roadmap P2.3): di macOS 13 atau lebih baru, audio sistem diambil lewat ScreenCaptureKit (loopback audio Electron), dengan dialog izin yang sama seperti di Windows. Belum diuji di Mac sungguhan; masuk daftar tes akhir.
 - macOS 12 (termasuk MacBook Air 2015) tidak punya API audio sistem. ABUD sekarang menjelaskannya dan menyarankan mikrofon atau driver gratis BlackHole, bukan gagal diam-diam.

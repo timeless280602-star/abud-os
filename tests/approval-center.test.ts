@@ -53,4 +53,11 @@ describe('approval center', () => {
     expect(r.item.args).toContain('[disamarkan]');
     expect(r.item.args.length).toBeLessThanOrEqual(241);
   });
+  it('tells listeners when a request opens and settles', () => {
+    const c = new ApprovalCenter(); let n = 0;
+    const off = c.onChange(() => n++);
+    const r = req(c); expect(n).toBe(1);
+    c.decide(r.item.id, true, 'pc'); expect(n).toBe(2);
+    off(); req(c).cancel(); expect(n).toBe(2);
+  });
 });

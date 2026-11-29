@@ -196,6 +196,7 @@ export type AppEvent =
   | { type: "state"; state: State }
   | { type: "provider"; provider: "groq" | "jan" | "ollama" | "gemini" | "9router" }
   | { type: "macSetup" }
+  | { type: "approvals" }
   | { type: "delta"; chatId: string; text: string }
   | { type: "changed" }
   | { type: "handoff"; chatId: string; title: string; device: string }
@@ -238,6 +239,7 @@ export const ipcSchemas = {
   pcControl:z.object({action:z.enum(["status","lock","volume_up","volume_down","mute","play_pause","emergency_stop"])}).strict(),
   approvals:z.undefined(),
   approvalDecide:z.object({id:z.string().uuid(),allow:z.boolean()}).strict(),
+  guardianLog:z.object({filter:z.enum(["semua","disetujui","ditolak","simulasi","gagal"]).optional(),level:z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3),z.literal(4)]).optional(),limit:z.number().int().min(1).max(200).optional()}).strict().optional(),
   usageReport:z.undefined(),
   missionStatus:z.undefined(),
   handoffToPc:z.object({chatId:z.string().uuid()}).strict(),
