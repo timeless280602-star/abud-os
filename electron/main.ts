@@ -141,6 +141,7 @@ import {
 } from "electron";
 import { agendaQuestion, parseAgenda, merge as mergeAgenda, nextQuestion, draftTimes, describeDraft, type AgendaDraft } from "../shared/agenda";
 import { windowsTaskXml, windowsCreateArgs, windowsDeleteArgs, macReminderArgs, MAC_DELETE_SCRIPT, systemQuestion, formatSystem, parseBattery, type SystemSnapshot } from "./os-integration";
+import { replayCommand, ReplayStore, fill as fillReplay, describeReplay, type ReplayStep } from "./command-replay";
 import { miniBounds, miniCommand, MINI_METHODS, MINI_EVENTS, MINI_SIZE } from "./mini-window";
 import { macStatus, requestMac, MAC_ORDER, type MacPermission, type MacPermissionPorts, type PermState } from "./mac-permissions";
 import { join, dirname, basename, sep, extname } from "node:path";
@@ -480,6 +481,10 @@ const homeService=()=>{const h=homeSingleton??=new HomeService(join(dataRoot(),"
 const syncLog=new SyncLog();
 const pcControl=new PcControl();
 const approvals=new ApprovalCenter();
+type LastRun={request:string;steps:ReplayStep[];at:number};
+const lastRuns=new Map<string,LastRun>();let lastRunAny:LastRun|undefined;
+let replayStoreSingleton:ReplayStore|undefined;
+const replays=()=>replayStoreSingleton??=new ReplayStore(join(dataRoot(),"replays.json"),new Set(toolDefinitions.map(t=>t.function.name)));
 approvals.onChange(()=>emit({type:"approvals"}));
 const skillRuntime=()=>({platform:process.platform,arch:process.arch,abudVersion:app.getVersion()});
 const handoffs=new HandoffQueue();
@@ -1181,6 +1186,67 @@ function settingsEffects() {
       path: process.execPath,
     });
 }
+/** Guardian approval for one tool call (agent turn or Command Replay): PC card/dialog or trusted phone, first answer wins. */
+async function guardianGate(tool:string,level:Level,parsed:unknown,chatId:string,signal:AbortSignal):Promise<{approved?:boolean;via:string;refusal?:string}>{
+  if(!needsApproval(level,store.data.preferences.guardianLevel??3))return {via:""};
+  const epoch=safety.token();
+  // P2.4: the same request waits on the PC dialog and on a trusted phone; the first answer wins.
+  const pend=approvals.request({tool:tool,level,label:LEVEL_LABEL[level],args:parsed,chatId});
+  const closeDialog=new AbortController(),onAbort=()=>pend.cancel();
+  signal.addEventListener("abort",onAbort,{once:true});
+  if(win&&!win.isDestroyed())void dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${tool}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).${level<4?"\nBisa juga dijawab di kartu Guardian di jendela ABUD atau dari HP tepercaya (Menu → Persetujuan Guardian).":"\nBisa juga dijawab di kartu Guardian di jendela ABUD."}`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true,signal:closeDialog.signal}).then((r)=>{if(!closeDialog.signal.aborted)try{approvals.decide(pend.item.id,r.response===1,"pc");}catch{/* already answered elsewhere */}},()=>{try{approvals.decide(pend.item.id,false,"pc");}catch{/* already answered */}});
+  const answer=await pend.answered;closeDialog.abort();signal.removeEventListener("abort",onAbort);
+  signal.throwIfAborted();safety.assert(epoch);
+  const via=answer.by==="phone"?" · dijawab dari "+(answer.device??"HP"):"";
+  if(!answer.allow)return {approved:false,via,refusal:(answer.by==="timeout"?"Guardian: tidak dijawab dalam 2 menit, dibatalkan.":"Guardian: ditolak pemilik"+(answer.by==="phone"?" dari HP":"")+".")};
+  return {approved:true,via};
+}
+/** Command Replay: run a saved tool sequence again. Same validation, Guardian levels and Black Box as a normal turn. */
+async function runReplay(name:string,values:string[],chatId:string,shadow:boolean,signal:AbortSignal):Promise<string>{
+  const r=replays().get(name);
+  if(!r){const all=replays().list();return `Perintah "${name}" belum ada.${all.length?" Yang tersimpan:\n"+all.map(describeReplay).join("\n"):" Simpan dulu dengan \"simpan sebagai perintah <nama>\" setelah ABUD berhasil melakukan sesuatu."}`;}
+  const steps=fillReplay(r,values);
+  {
+    const lines:string[]=[];let ok=0;
+    for(const [i,st] of steps.entries()){
+      signal.throwIfAborted();
+      const label=`Replay ${name}: ${st.tool}`;
+      emit({type:"taskStep",chatId,count:i+1,max:steps.length,label,status:"running"});
+      const level=toolLevel(st.tool,st.args);
+      let outcome:"success"|"unverified"|"failed"="failed",approved:boolean|undefined,via="",err="",simulated=false;
+      try{
+        if(!toolEnabled(st.tool,store.data.preferences,false))throw Error("tool ini sedang dimatikan di Pengaturan.");
+        if(shadow&&!shadowAllows(level)){simulated=true;outcome="unverified";}
+        else{
+          const gate=await guardianGate(st.tool,level,st.args,chatId,signal);approved=gate.approved;via=gate.via;if(gate.refusal)throw Error(gate.refusal);
+          const done=await action(st.tool,st.args,signal,r.request,undefined,true);
+          outcome=done.outcome;
+        }
+      }catch(e){if(signal.aborted)throw e;err=errorText(e);}
+      try{blackBox().record({chatId,tool:st.tool,level,args:st.args,outcome:err?"failed":outcome,via:"replay "+name+via,...(approved!==undefined?{approved}:{}),...(simulated?{shadow:true}:{})});}catch{/* the Black Box must never break a run */}
+      emit({type:"taskStep",chatId,count:i+1,max:steps.length,label,status:err?"failed":simulated?"unverified":outcome});
+      if(err){lines.push(`✗ ${st.tool}: ${err}`);break;}
+      if(simulated){lines.push(`○ ${st.tool} (simulasi, tidak dijalankan): ${JSON.stringify(st.args).slice(0,200)}`);continue;}
+      ok++;lines.push(`✓ ${st.tool}${outcome!=="success"?" ("+outcome+")":""}`);
+    }
+    if(!shadow&&ok===steps.length){try{replays().markRun(name);}catch{/* counter only */}}
+    store.log("Command Replay",ok===steps.length||shadow?"success":"failed",`${name} · ${ok}/${steps.length}`);
+    const head=shadow?`Simulasi perintah "${name}" (tidak ada yang dijalankan kecuali baca saja):`:ok===steps.length?`Perintah "${name}" dijalankan, ${ok}/${steps.length} langkah berhasil:`:`Perintah "${name}" berhenti di langkah ${ok+1} dari ${steps.length}:`;
+    const filled=r.params.length?`\nIsian: ${r.params.map((p,i)=>`${i+1}="${values[i]??p}"`).join(", ")}`:"";
+    return `${head}\n${lines.join("\n")}${filled}`;
+  }
+}
+function replayHandle(cmd:Exclude<ReturnType<typeof replayCommand>,undefined>,chatId:string):string|undefined{
+  if(cmd.kind==="list"){const all=replays().list();return all.length?`Perintah tersimpan (${all.length}):\n${all.map(describeReplay).join("\n")}\n\nJalankan: "jalankan perintah <nama> dengan <isian>". Pisahkan beberapa isian dengan |.`:"Belum ada perintah tersimpan. Setelah ABUD berhasil melakukan sesuatu, ketik \"simpan sebagai perintah <nama>\".";}
+  if(cmd.kind==="delete")return replays().remove(cmd.name)?`Perintah "${cmd.name}" dihapus.`:`Perintah "${cmd.name}" tidak ditemukan.`;
+  if(cmd.kind==="save"){
+    const run=lastRuns.get(chatId)??lastRunAny;
+    if(!run||!run.steps.length)return "Belum ada tindakan berhasil yang bisa disimpan. Minta ABUD melakukan sesuatu dulu (misalnya membuat catatan), lalu \"simpan sebagai perintah <nama>\".";
+    const r=replays().save(cmd.name,run.request,run.steps);
+    return `Tersimpan sebagai perintah "${r.name}": ${r.steps.map(x=>x.tool).join(" → ")}.${r.params.length?`\nIsian yang bisa diganti: ${r.params.map((p,i)=>`${i+1}="${p}"`).join(", ")}.\nContoh: "jalankan perintah ${r.name} dengan ${r.params.map(()=>"…").join(" | ")}".`:`\nJalankan lagi: "jalankan perintah ${r.name}".`}\nSetiap langkah tetap lewat Guardian seperti biasa.`;
+  }
+  return undefined;
+}
 async function action(
   name: string,
   input: unknown,
@@ -1568,6 +1634,12 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     // Shadow Run: the AI plans with real read-only tools; everything else is simulated, nothing changes.
     const shadowReq=remote?undefined:shadowCommand(text);
     if(shadowReq)store.log("Guardian","success","Shadow Run dimulai");
+    // Command Replay (P3): save / list / delete / run a recorded tool sequence. Desktop only.
+    {const rc=remote?undefined:replayCommand(shadowReq??text);
+      if(rc){store.chat(chatId);let reply:string;
+        try{reply=rc.kind==="run"?await runReplay(rc.name,rc.values,chatId,!!shadowReq,signal):replayHandle(rc,chatId)??"";}
+        catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}
+        return localResult(reply);}}
     const calc=proCalc(text);
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
     const pack=/^\/template (impor|ekspor)$/i.exec(text.trim());
@@ -2543,6 +2615,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const viaRouter=routerOn();chosen={name:viaRouter?prefs.routerModel:GROQ_MODEL};plan={mode:"cloud",maxTokens:1536};chosenName=chosen.name;
       }
       const taskSteps:StepRecord[]=[];
+      const turnRecorded:ReplayStep[]=[];
       {const pg=planGuidance(shadowReq??text);if(pg&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+pg};}
       if(shadowReq&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+"\nSHADOW RUN: pengguna meminta simulasi untuk: "+JSON.stringify(shadowReq)+". Pakai tool seperti biasa; tool baca-saja benar-benar jalan, tool lain hanya disimulasikan dan hasilnya berlabel simulated. Akhiri dengan rencana langkah demi langkah apa yang AKAN dilakukan, dan jangan mengaku sudah menjalankan apa pun."};
       for (let round = 0; round < maxRounds; round++) {
@@ -2597,18 +2670,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
               boxShadow=true;
               result={ok:true,outcome:"unverified" as const,result:{simulated:true,note:"SHADOW RUN: tindakan ini TIDAK dijalankan. Laporkan ke pengguna apa yang akan dilakukan dengan argumen ini, tanpa mengaku sudah dijalankan."}};
             }else{
-              if(needsApproval(level,store.data.preferences.guardianLevel??3)){
-                const epoch=safety.token();
-                // P2.4: the same request waits on the PC dialog and on a trusted phone; the first answer wins.
-                const pend=approvals.request({tool:call.function.name,level,label:LEVEL_LABEL[level],args:parsed,chatId});
-                const closeDialog=new AbortController(),onAbort=()=>pend.cancel();
-                signal.addEventListener("abort",onAbort,{once:true});
-                if(win&&!win.isDestroyed())void dialog.showMessageBox(win,{type:"question",title:"ABUD Guardian",message:`Izinkan ABUD menjalankan ${call.function.name}?`,detail:`Level ${level}: ${LEVEL_LABEL[level]}.\nArgumen: ${JSON.stringify(parsed).slice(0,300)}\nBatas otomatis kamu: level ${store.data.preferences.guardianLevel??3} (Pengaturan → AI → Guardian).${level<4?"\nBisa juga dijawab di kartu Guardian di jendela ABUD atau dari HP tepercaya (Menu → Persetujuan Guardian).":"\nBisa juga dijawab di kartu Guardian di jendela ABUD."}`,buttons:["Tolak","Izinkan sekali"],defaultId:0,cancelId:0,noLink:true,signal:closeDialog.signal}).then((r)=>{if(!closeDialog.signal.aborted)try{approvals.decide(pend.item.id,r.response===1,"pc");}catch{/* already answered elsewhere */}},()=>{try{approvals.decide(pend.item.id,false,"pc");}catch{/* already answered */}});
-                const answer=await pend.answered;closeDialog.abort();signal.removeEventListener("abort",onAbort);
-                signal.throwIfAborted();safety.assert(epoch);boxApproved=answer.allow;
-                if(answer.by==="phone")boxVia=" · dijawab dari "+(answer.device??"HP");
-                if(!boxApproved)throw Error(answer.by==="timeout"?"Guardian: tidak dijawab dalam 2 menit, dibatalkan.":"Guardian: ditolak pemilik"+(answer.by==="phone"?" dari HP":"")+".");
-              }
+              {const gate=await guardianGate(call.function.name,level,parsed,chatId,signal);boxApproved=gate.approved;boxVia=gate.via;if(gate.refusal)throw Error(gate.refusal);}
               const completed=await action(
                 call.function.name,parsed,signal,specialist?.request??text,
                 remote ? undefined : (image) => { assistant.screenshot = "data:image/jpeg;base64," + image.toString("base64"); },
@@ -2622,6 +2684,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
             result = { ok: false, outcome:"failed" as const, error: errorText(e) };
           }
           try{blackBox().record({chatId,tool:call.function.name,level:boxLevel,args:parseToolArgsSafe(call.function.arguments),outcome:result.ok?result.outcome:"failed",via:(cloudAgent?"cloud "+chosenName:"lokal "+chosenName)+boxVia,...(boxApproved!==undefined?{approved:boxApproved}:{}),...(boxShadow?{shadow:true}:{})});}catch{/* the Black Box must never break a turn */}
+          // Command Replay: remember the tools that really succeeded in this turn, so "simpan sebagai perintah …" can save them.
+          if(!remote&&!boxShadow&&result.ok&&result.outcome==="success"){const args=parseToolArgsSafe(call.function.arguments);if(args&&typeof args==="object"&&!Array.isArray(args)){turnRecorded.push({tool:call.function.name,args:args as Record<string,unknown>});const run={request:shadowReq??text,steps:turnRecorded,at:Date.now()};lastRuns.set(chatId,run);lastRunAny=run;}}
           result=withRecovery(call.function.name,result);
           taskSteps.push({tool:call.function.name,ok:result.ok,outcome:result.outcome,...("error" in result&&result.error?{error:String(result.error)}:{}),...(boxShadow?{simulated:true}:{})});
           guard.finish(result.ok,result.outcome!=="unverified");

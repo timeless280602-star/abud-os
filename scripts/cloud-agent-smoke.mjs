@@ -56,6 +56,23 @@ try {
   const log = JSON.stringify(snap.activity ?? []);
   assert.match(log, /create_note/, "tool ran in ABUD (activity log)");
   assert.match(log, /Agen cloud/, "cloud agent logged");
+  // Command Replay: the tool sequence that just worked is saved under a name and run again with a new value.
+  assert.match(String(await ask("tolong simpenin di notes: beli susu")), /sudah gue catat/);
+  const saved = String(await ask("simpan sebagai perintah belanja"));
+  assert.match(saved, /belanja/, saved); assert.match(saved, /create_note/, saved); assert.match(saved, /beli susu/, saved);
+  const callsBeforeReplay = seen.length;
+  const replayed = String(await ask("jalankan perintah belanja dengan beli roti"));
+  assert.match(replayed, /1\/1 langkah berhasil/, replayed); assert.match(replayed, /beli roti/, replayed);
+  assert.equal(seen.length, callsBeforeReplay, "replay runs without asking the model");
+  const replayBox = await pc.evaluate(() => window.abud.call("guardianLog", { limit: 5 }));
+  assert.equal(replayBox.entries[0]?.tool, "create_note"); assert.match(replayBox.entries[0].via, /replay belanja/); assert.match(replayBox.entries[0].args, /beli roti/);
+  assert.match(String(await ask("daftar perintah")), /belanja: create_note · isian: 1="beli susu" · dipakai 1×/);
+  assert.match(String(await ask("jalankan perintah belanja dengan a | b")), /hanya punya 1 isian/);
+  assert.match(String(await ask("jalankan perintah tidakada")), /belum ada/);
+  const shadowReplay = String(await ask("simulasikan: jalankan perintah belanja dengan beli teh"));
+  assert.match(shadowReplay, /Simulasi perintah "belanja"/, shadowReplay); assert.match(shadowReplay, /○ create_note \(simulasi/, shadowReplay); assert.match(shadowReplay, /beli teh/, shadowReplay);
+  assert.equal((await pc.evaluate(() => window.abud.call("guardianLog", { limit: 1 }))).entries[0].shadow, true, "simulated replay step logged as simulation");
+  console.log("PASS: Command Replay in Electron: a successful create_note turn was saved as 'belanja' with the request words as a slot, replayed with a new value without a model call, logged in the Black Box as 'replay belanja', listed with its run count, simulated under Shadow Run without running; at Guardian level 0 the replay step asked for approval, the refusal stopped it and was logged, and the command was deleted.");
   // A natural "open app" request on a device without that app: the tool is really tried and fails honestly.
   const before = seen.length;
   const spotify = String(await ask("tolong bukain spotify dong, mau dengerin lagu"));
@@ -87,6 +104,14 @@ try {
   assert.ok(asked.includes("ABUD Guardian"), "Guardian asked: " + asked.join(","));
   const refused = seen.slice(gBefore).find((b) => b.messages.at(-1).role === "tool");
   assert.ok(refused && /ditolak pemilik/.test(refused.messages.at(-1).content), "refusal goes back to the model");
+  // A replay gains no authority: at level 0 the same Guardian dialog asks, and a refusal stops the step.
+  globalThis.__guardianCount = (await app.evaluate(() => globalThis.__guardian.length));
+  const refusedReplay = String(await ask("jalankan perintah belanja dengan beli gula"));
+  assert.match(refusedReplay, /berhenti di langkah 1/, refusedReplay); assert.match(refusedReplay, /ditolak pemilik/, refusedReplay);
+  assert.ok((await app.evaluate(() => globalThis.__guardian.length)) > globalThis.__guardianCount, "Guardian asked for the replay step");
+  const rb = await pc.evaluate(() => window.abud.call("guardianLog", { limit: 1 }));
+  assert.equal(rb.entries[0].approved, false); assert.match(rb.entries[0].via, /replay belanja/);
+  assert.match(String(await ask("hapus perintah belanja")), /dihapus/);
   // P4 Approval Center UI: the same request waits in the main window; clicking there approves and closes the dialog.
   await app.evaluate(({ dialog }) => {
     globalThis.__dlg = { shown: 0, closed: 0 };

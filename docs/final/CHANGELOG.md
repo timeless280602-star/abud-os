@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.14 (2026-11-29, Command Replay)
+- Command Replay (roadmap P3, modul TASK FORCE): rangkaian tool yang baru saja berhasil bisa disimpan dengan nama lalu dijalankan lagi. Ketik "simpan sebagai perintah belanja" setelah ABUD berhasil, lalu "jalankan perintah belanja dengan beli roti". Kata dari permintaan asli yang muncul di argumen tool otomatis menjadi isian (maksimal 4, pisahkan dengan |). Perintah lain: "daftar perintah", "hapus perintah <nama>", "/replay <nama> <isian>".
+- Replay tidak menambah wewenang: setiap langkah tetap lewat validasi tool, saklar tool di Pengaturan, level Guardian (termasuk dialog izin dan Approval Center), Shadow Run ("simulasikan: jalankan perintah …"), Emergency Stop, dan tercatat di Black Box dengan sumber "replay <nama>". Penolakan menghentikan langkah berikutnya. Replay tidak memanggil model AI, jadi cepat dan gratis.
+- Batas: maksimal 8 langkah per perintah dan 30 perintah, disimpan di file data ABUD (izin 600); file yang diubah di luar ABUD dengan tool yang tidak dikenal ditolak. Hanya dari ABUD desktop, tidak dari HP.
+
 ## 1.0.0-rc.13 (2026-11-29, Uji ketahanan dan dokumentasi)
 - Uji ketahanan baru `npm run test:soak` (roadmap P4): mengulang chat, izin Guardian (di jendela, ditolak, dari mode mini), mode mini dan Emergency Stop puluhan kali di Electron, mengukur memori, listener, timer dan DOM. Hasil 60 putaran di TEST_RESULTS.md: tanpa kebocoran yang terukur.
 - Perbaikan: jendela utama yang disembunyikan (tutup ke tray) tidak lagi membatalkan pertanyaan yang sedang dijawab mode mini.
