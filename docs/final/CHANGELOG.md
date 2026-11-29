@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.18 (2026-11-29, Mode Hantu)
+- GHOST MODE / Mode Hantu (roadmap CORTEX): satu saklar agar ABUD tidak memakai internet. Nyalakan dengan tombol HANTU di atas, chat "mode hantu", atau Pengaturan → AI. Selama aktif: chat cloud (9Router/Groq) mati, pencarian web, cuaca, membuka link dan skill browser disembunyikan dari AI, semua koneksi internet ABUD (fetch, halaman di jendela ABUD, membuka link) ditolak sebelum keluar, dan SENTINEL hanya mengecek situs di jaringan rumah (situs lain dilewati, tidak dianggap mati). AI lokal, perangkat di jaringan rumah, dan semua data di PC tetap jalan.
+- Jujur soal batas: di Mac tanpa Ollama, chat AI tidak bisa menjawab selama Mode Hantu aktif (ABUD mengatakannya saat dinyalakan); perintah lokal tetap jalan. Program lain (misalnya Ollama mengunduh model) tidak ikut diblokir. "status mode hantu" dan "matikan mode hantu" tersedia di chat.
+
 ## 1.0.0-rc.17 (2026-11-29, FORGE: buat skill sendiri)
 - FORGE (roadmap P3): ketik "buatkan skill untuk merangkum notulen rapat jadi poin aksi" dan AI menyusun SKILL.md (nama, deskripsi, langkah). Selama menyusun, AI tidak diberi tool apa pun. Lalu ketik "pasang skill ini" (atau "pasang skill <nama>"): ABUD mengambil rancangan terakhir di percakapan itu, memeriksanya dengan parser dan Skill Guardian yang sama seperti impor file, lalu meminta konfirmasi di PC sebelum memasang. Pemasangan dicatat di Black Box.
 - Skill hasil Forge hanya panduan teks: tidak bisa memanggil tool, membuka file, atau memakai internet. Pakai dengan "/skill <nama> <permintaan>". Rancangan yang meminta password, API key atau akses lain ditolak Skill Guardian.

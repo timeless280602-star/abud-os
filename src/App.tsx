@@ -797,9 +797,10 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC17</span>
+          <span className="version">PERSONAL AI / V1.0 RC18</span>
         </div>
         <div className="top-status">
+          {api&&<button className={"diagnostics-control ghost-control"+(p.ghostMode?" on":"")} aria-pressed={!!p.ghostMode} title={p.ghostMode?"Mode Hantu aktif: ABUD tidak memakai internet. Klik untuk mematikan.":"Mode Hantu: putus dari internet, hanya AI lokal dan jaringan rumah"} onClick={()=>void run(async()=>{await api.call("ghostSet",{on:!p.ghostMode});})}>{p.ghostMode?"HANTU AKTIF":"HANTU"}</button>}
           {api&&<button className="diagnostics-control" title="Mode mini: jendela kecil selalu di atas" onClick={()=>void api.call("miniToggle").catch(()=>{})}>MINI</button>}
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}
           {api&&<button className="diagnostics-control" onClick={()=>void run(async()=>{setDiagnostics(JSON.stringify(await api.call("diagnostics"),null,2));})}>DIAG</button>}
@@ -1615,6 +1616,8 @@ function SettingsPanel({
         <label className="checkbox"><input type="checkbox" checked={p.localFallback} onChange={e=>field("localFallback",e.target.checked)}/> Izinkan fallback chat ke Ollama lokal</label>
         <label className="checkbox"><input type="checkbox" checked={p.cloudAgent!==false} onChange={e=>field("cloudAgent",e.target.checked)}/> Agen cloud: 9Router/Groq menjalankan tool ABUD saat tidak ada AI lokal</label>
         <p className="help">Untuk Mac tanpa Ollama. Permintaan seperti "bukain Spotify" atau "ingetin jam 7" langsung dijalankan oleh model cloud lewat tool ABUD (izin dan konfirmasi tetap sama), bukan dijawab "ucapkan perintah ini". Hanya tool yang relevan dikirim; hasil tool dipotong dan disaring dari kredensial. Layar langsung dan memori lintas sesi tidak pernah dikirim.</p>
+        <label className="checkbox"><input type="checkbox" checked={!!p.ghostMode} onChange={e=>field("ghostMode",e.target.checked)}/> Mode Hantu: ABUD tidak memakai internet sama sekali</label>
+        <p className="help">Chat cloud, pencarian web, cuaca dan membuka link dimatikan; hanya AI lokal (Ollama) dan perangkat di jaringan rumah. Bisa juga lewat tombol HANTU di atas atau chat "mode hantu". Program lain seperti Ollama sendiri tidak ikut diblokir.</p>
         <label>Guardian: AI boleh bertindak tanpa bertanya sampai<select value={String(p.guardianLevel??3)} onChange={e=>field("guardianLevel",Number(e.target.value) as Preferences["guardianLevel"])}><option value="0">Level 0 · baca saja</option><option value="1">Level 1 · buat catatan/timer/dokumen lokal</option><option value="2">Level 2 · buka aplikasi, file, web</option><option value="3">Level 3 · ketik/klik di aplikasi lain, jadwal (konfirmasi bawaan tetap)</option></select></label>
         <p className="help">Di atas level ini ABUD meminta izin dulu untuk setiap tindakan AI. Level 4 (kirim, hapus, bayar) selalu bertanya. Semua tindakan tercatat di Black Box berantai hash: ketik "black box". Coba tanpa menjalankan apa pun: "simulasikan: &lt;permintaan&gt;".</p>
         <GuardianLogPanel api={api!}/>

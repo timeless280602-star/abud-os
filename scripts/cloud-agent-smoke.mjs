@@ -137,6 +137,20 @@ try {
   assert.match(String(await pc.evaluate(({ id }) => window.abud.call("chat", { chatId: id, text: "pasang skill ini" }), { id: forgeId })), /sudah ada/);
   assert.match(String(await ask("pasang skill ini")), /Belum ada rancangan skill/);
   console.log("PASS: FORGE in Electron: 'buatkan skill untuk …' drafted a SKILL.md without tools, 'pasang skill ini' showed the PC confirmation and installed it as a text-only skill, a second install was refused, and a chat without a draft explains how to start.");
+  // GHOST MODE: one switch cuts ABUD off the internet (cloud chat, fetch, web links), keeps local commands, and turns off again.
+  const ghostOnReply = String(await ask("mode hantu"));
+  assert.match(ghostOnReply, /Mode Hantu aktif/, ghostOnReply); assert.match(ghostOnReply, /AI lokal \(Ollama\) tidak tersedia/, ghostOnReply);
+  await pc.locator("button.ghost-control", { hasText: "HANTU AKTIF" }).waitFor({ timeout: 8000 });
+  const ghostBefore = seen.length;
+  await ask("halo bud, apa kabar?").catch(() => undefined);
+  assert.equal(seen.length, ghostBefore, "no cloud chat call while Ghost Mode is on");
+  const blocked = await app.evaluate(async ({ shell }) => ({ fetch: await fetch("https://example.com/").then(() => "sent", (e) => e.message), open: await shell.openExternal("https://example.com/").then(() => "opened", (e) => e.message), local: await fetch("http://127.0.0.1:9/").then(() => "sent", (e) => (/Mode Hantu/.test(e.message) ? "ghost" : "network")) }));
+  assert.match(blocked.fetch, /Mode Hantu aktif/); assert.match(blocked.open, /Mode Hantu aktif/); assert.equal(blocked.local, "network", "local addresses are not blocked by Ghost Mode");
+  assert.match(String(await ask("status mode hantu")), /Mode Hantu aktif/);
+  await pc.locator("button.ghost-control").click();
+  await pc.locator("button.ghost-control", { hasText: /^HANTU$/ }).waitFor({ timeout: 8000 });
+  assert.match(String(await ask("halo bud, apa kabar?")), /Baik, Bos!/, "cloud chat works again after Ghost Mode is off");
+  console.log("PASS: GHOST MODE in Electron: 'mode hantu' turned it on (with an honest note that there is no local AI), no cloud chat call was made, internet fetch and web links were refused while local addresses were not, the header switch turned it off, and cloud chat answered again.");
   // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
   await pc.locator("button[aria-label='Mission Control']").click();
   await pc.locator(".pulse polyline").first().waitFor({ timeout: 15000 });

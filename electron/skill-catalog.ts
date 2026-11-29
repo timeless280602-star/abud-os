@@ -3,13 +3,16 @@ import { freeTools } from './free-policy';
 import { recipeHealth } from './skill-manifest';
 
 // Bundled recipes are guidance, never executable code or authorization grants.
-type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'>;
+type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'> & { ghostMode?: boolean };
+/** Tools that reach the internet; hidden from the AI while Ghost Mode is on. */
+const internetTools = new Set(['open_url','open_chrome','search_web','web_research','current_weather']);
 const desktopOnly = new Set(['create_routine','analyze_dataset','calendar_create','calendar_upcoming','recall_history','window_list','window_find','window_inspect','window_focus','window_click','capture_screenshot','read_screen_text','open_installed_app','open_file']);
 export function allowedSkillGroups(p:Policy) {
- return (['browser','files','memory'] as const).filter(k=>p[k==='browser'?'skillBrowser':k==='files'?'skillFiles':'skillMemory']);
+ return (['browser','files','memory'] as const).filter(k=>!(k==='browser'&&p.ghostMode)&&p[k==='browser'?'skillBrowser':k==='files'?'skillFiles':'skillMemory']);
 }
 export function toolEnabled(name:string,p:Policy,remote:boolean) {
  if(!p.enableTools||!freeTools(name)||(remote&&desktopOnly.has(name)))return false;
+ if(p.ghostMode&&internetTools.has(name))return false;
  if(name==='skill_list'||name==='skill_run')return allowedSkillGroups(p).length>0;
  if(name==='document_read'||name==='document_create'||name==='analyze_dataset')return p.skillDocuments&&p.skillFiles;
  if(name==='upscale_image'||name==='transcribe_file')return p.skillFiles;
