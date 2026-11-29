@@ -25,3 +25,18 @@ Test baru: `tests/intel-core.test.ts`, `tests/orchestrator.test.ts`, `tests/core
 2. Percakapan suara hands-free dengan mikrofon asli + TTS Drama 3.
 3. Ollama lokal dengan model nyata (router, tool loop, jawaban model).
 4. Installer Windows Portable/Setup di Windows asli; DMG di Mac Intel & Apple Silicon (izin mikrofon di bawah hardened runtime).
+
+## Uji ketahanan / soak (2026-11-29, rc.13, Linux x64 + Xvfb)
+
+`SOAK_ROUNDS=60 npm run test:soak` dengan model tiruan (bukan 9Router/Groq asli). Satu putaran = chat singkat; setiap 5 putaran tool yang menunggu izin Guardian (bergantian: disetujui di kartu jendela, ditolak, dijawab dari mode mini); setiap 10 putaran mode mini buka/tanya/tutup; setiap 15 putaran Emergency Stop + resume.
+
+| Ukuran | Hasil |
+|---|---|
+| Putaran / giliran | 60 / 82, 0 gagal, 0 izin tertinggal, 1 jendela tersisa |
+| Heap main (awal → akhir) | 11,5 → 14,9 MB; pertumbuhan kuartal akhir vs kuartal awal 0,4 MB |
+| Heap renderer (awal → akhir) | 7,6 → 9,0 MB; pertumbuhan 0,5 MB |
+| Handle aktif / listener jendela / node DOM | 1 → 1 / 6 → 6 / 286 → 287 |
+| p95 waktu | chat 33 ms, izin 417 ms, mode mini 423 ms, Emergency 40 ms |
+| Black Box | 12 catatan, rantai hash utuh |
+
+Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuhan heap ≥ 40 MB, listener/handle/DOM bertambah, giliran hilang, izin tertinggal, rantai hash putus, p95 chat ≥ 5 dtk. Belum diuji: berjam-jam di Mac/Windows nyata dengan model dan suara asli.

@@ -3911,6 +3911,8 @@ else {
         )
           throw Error("Sumber tidak diizinkan");
         if(fromMini&&!MINI_METHODS.has(String(method)))throw Error("Operasi tidak diizinkan di mode mini");
+        // A hidden main window stops its own voice loop with "stop"; it must not cancel what mini mode is answering.
+        if(!fromMini&&method==="stop"&&miniOpen()&&!win.isVisible())return {ok:true,value:undefined};
         if (typeof method !== "string" || !Object.hasOwn(ipcSchemas, method))
           throw Error("Operasi tidak diizinkan");
         const m = method as Method;

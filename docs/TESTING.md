@@ -56,3 +56,6 @@ Mock secret vault hanya dipasang oleh test runner di proses Electron sementara. 
 9. Minta CMD/PowerShell/arbitrary shell: tidak tersedia. Activity hanya menunjukkan hasil tool yang benar-benar dijalankan.
 10. Coba hotkey yang bentrok, kosongkan hotkey, reduced motion, minimize-to-tray, buka ulang dari tray, keluar. Tes single-instance dan startup Windows terpasang.
 11. Hapus satu chat, ekspor chat, hapus seluruh histori, reset dan hapus kredensial; perhatikan dialog konfirmasi dan hasil setelah restart.
+
+## Uji ketahanan
+`npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:soak` (opsional `SOAK_ROUNDS=60`, `SOAK_REPORT=laporan.json`). Jalankan di X11/Xvfb, bukan `--ozone-platform=headless`, karena mode mini butuh jendela sungguhan. Tutup Electron lain yang masih jalan dari tes sebelumnya: kunci satu-instance membuat aplikasi baru langsung keluar.
