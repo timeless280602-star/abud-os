@@ -27,6 +27,7 @@ import { fullAccessRoots, fullAccessAllows, isBlocked, RUNNABLE_EXT, ACCESS_DIAL
 import { listApps, appRoots, matchApp, appOpenCommand, type InstalledApp } from "./app-catalog";
 import { openMemoryCore, type MemoryCore } from "./memory/core-db";
 import { ProjectWorkspace } from "./project-workspace";
+import { explainCommand, decisionTrail, explainTrail } from "./core/cortex";
 import { planGuidance, withRecovery, stepReport, type StepRecord } from "./task-engine";
 import { BlackBox, blackBoxReport, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
 import { projectCommand } from "../shared/project-intent";
@@ -759,6 +760,8 @@ let memoryCoreDb:MemoryCore|undefined,workspaceSvc:ProjectWorkspace|undefined;
 /** Memory Core (SQLite FTS5, JSON fallback) for projects; opened on first use. */
 const memoryCore=()=>memoryCoreDb??=openMemoryCore(join(dataRoot(),"abud-core.db"));
 const projects=()=>workspaceSvc??=new ProjectWorkspace(memoryCore);
+/** When each chat's latest owner turn started (and ended), for "kenapa tadi pakai cloud?". */
+const turnWindows=new Map<string,{from:string;to?:string}>();
 let blackBoxLog:BlackBox|undefined;
 const blackBox=()=>blackBoxLog??=new BlackBox(join(dataRoot(),"blackbox.jsonl"));
 const parseToolArgsSafe=(raw:string)=>{try{return parseToolArgs(raw);}catch{return {invalid:true};}};
@@ -1470,6 +1473,8 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     const projectCmd=(()=>{const cmd=projectCommand(text);if(!cmd)return undefined;if(["decision","next","note","checkpoint","done-next"].includes(cmd.kind)){try{if(!memoryCore().current())return undefined;}catch{return undefined;}}return cmd;})();
     if(projectCmd){store.chat(chatId);let reply:string;try{reply=projects().handle(projectCmd,chatId);store.log("Proyek","success",projectCmd.kind);}catch(e){reply=errorText(e);store.log("Proyek","failed",projectCmd.kind);}return localResult(reply);}
     try{projects().recordTurn(chatId,text);}catch{/* the project log is optional; chat goes on */}
+    if(explainCommand(text)){const prev=turnWindows.get(chatId);store.chat(chatId);return localResult(prev?explainTrail(decisionTrail(store.data.activity,prev.from,prev.to??new Date().toISOString())):explainTrail([]));}
+    {const at=new Date().toISOString();const w=turnWindows.get(chatId);if(w&&!w.to)w.to=at;turnWindows.set(chatId,{from:at});}
     if(!remote&&blackBoxCommand(text)){store.chat(chatId);return localResult(blackBoxReport(blackBox()));}
     // Shadow Run: the AI plans with real read-only tools; everything else is simulated, nothing changes.
     const shadowReq=remote?undefined:shadowCommand(text);
