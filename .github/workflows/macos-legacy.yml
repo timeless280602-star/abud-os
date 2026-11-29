@@ -25,7 +25,9 @@ jobs:
       - run: npm test
       - run: npm run test:workspace-context
       - run: npm run build
-      - run: npx electron-builder --mac dmg --x64 --publish never -c.mac.minimumSystemVersion=12.0 -c.electronVersion=${{ env.LEGACY_ELECTRON }}
+      - name: Set macOS 12 minimum in this runner's copy of the build config (as a string, not a number)
+        run: node -e "const f='package.json',p=require('./'+f);p.build.mac.minimumSystemVersion='12.0';p.build.electronVersion=process.env.LEGACY_ELECTRON;require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+      - run: npx electron-builder --mac dmg --x64 --publish never
       - name: Ad-hoc sign (no Apple Developer ID)
         run: |
           APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
@@ -35,7 +37,7 @@ jobs:
         run: |
           APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
           MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")
-          echo "LSMinimumSystemVersion=$MIN"; test "$MIN" = "12.0"
+          echo "LSMinimumSystemVersion=$MIN"; case "$MIN" in 12|12.0|12.0.0) ;; *) exit 1;; esac
           FW=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist")
           echo "Electron framework $FW"; case "$FW" in 43.*) ;; *) exit 1;; esac
       - name: Native launch smoke test
