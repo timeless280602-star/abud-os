@@ -122,6 +122,17 @@ try {
   const siteStatus = String(await ask("status situs"));
   assert.match(siteStatus, /Status situs \(2\)/, siteStatus); assert.match(siteStatus, /\/health: ✓ HTTP 200/); assert.match(siteStatus, /\/hilang: ✗ HTTP 404/);
   assert.equal((await pc.evaluate(() => window.abud.call("monitorList"))).rules.filter((r) => r.kind === "site").length, 2);
+  // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
+  await pc.locator("button[aria-label='Mission Control']").click();
+  await pc.locator(".pulse polyline").first().waitFor({ timeout: 15000 });
+  const pulseView = await pc.evaluate(() => window.abud.call("pulse"));
+  assert.ok(pulseView.cpu.points.length >= 2 && pulseView.app.now > 50, JSON.stringify(pulseView.cpu) + JSON.stringify(pulseView.app));
+  assert.ok(pulseView.ai.calls >= 1 && pulseView.ai.p50Ms > 0, JSON.stringify(pulseView.ai));
+  const pulseText = await pc.locator(".pulse").innerText();
+  assert.match(pulseText, /CPU PC/); assert.match(pulseText, /Memori ABUD/); assert.match(pulseText, /\d+ (?:ms|dtk) median/); assert.match(pulseText, /\/health\s*aktif · \d+ ms/); assert.match(pulseText, /\/hilang\s*tidak bisa diakses · HTTP 404/);
+  if (process.env.PULSE_SHOT) await pc.locator(".pulse").screenshot({ path: process.env.PULSE_SHOT });
+  await pc.locator("button[aria-label='Command center']").click();
+  console.log("PASS: PULSE in Electron: Mission Control draws live CPU/RAM/ABUD-memory lines, AI median time from " + pulseView.ai.calls + " measured calls, and both SENTINEL sites with their state.");
   console.log("PASS: SENTINEL in Electron: 'pantau server <url> tiap 2 menit' added a site watch that was checked at once (HTTP 200 with time), a duplicate was refused, a 404 site added from the Inbox form was reported as failing, and 'status situs' lists both.");
   // P4 Approval Center UI: the same request waits in the main window; clicking there approves and closes the dialog.
   await app.evaluate(({ dialog }) => {

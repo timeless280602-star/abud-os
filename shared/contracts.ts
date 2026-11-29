@@ -243,7 +243,7 @@ export const ipcSchemas = {
   miniAsk:z.object({text:z.string().trim().min(1).max(4000)}).strict(),
   guardianLog:z.object({filter:z.enum(["semua","disetujui","ditolak","simulasi","gagal"]).optional(),level:z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3),z.literal(4)]).optional(),limit:z.number().int().min(1).max(200).optional()}).strict().optional(),
   usageReport:z.undefined(),
-  missionStatus:z.undefined(),
+  missionStatus:z.undefined(), pulse:z.undefined(),
   handoffToPc:z.object({chatId:z.string().uuid()}).strict(),
   handoffPull:z.undefined(),
   handoffToPhone:z.object({chatId:z.string().uuid(),deviceId:z.string().min(1).max(64)}).strict(),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { API } from '../shared/contracts';
 import type { MissionTab, MissionView } from '../shared/mission';
+import { PulsePanel } from './PulsePanel';
 
 const LEVEL: Record<string, string> = { critical: 'Kritis', warning: 'Perlu dicek', info: 'Info' };
 const TAB_LABEL: Record<MissionTab, string> = { inbox: 'Buka Kotak masuk', agents: 'Buka Agent Center', house: 'Buka ABUD Home', settings: 'Buka Pengaturan', activity: 'Buka Aktivitas' };
@@ -34,6 +35,7 @@ export function MissionPanel({ api, onOpen }: { api: API; onOpen: (tab: MissionT
               ))}
             </ul>
           </div>
+          <PulsePanel api={api} />
           <div className="mission-grid">
             <article>
               <h3>Tugas</h3>
