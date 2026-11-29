@@ -14,6 +14,16 @@ const apps:Readonly<Record<string,{label:string;hint:string}>>=Object.freeze({
  excel:{label:'Microsoft Excel',hint:'Gunakan analisis dataset pada CSV/XLSX di folder yang sudah diizinkan.'},
  powerpnt:{label:'Microsoft PowerPoint',hint:'Salin materi yang ingin diringkas atau ditulis ulang.'},
  code:{label:'Visual Studio Code',hint:'Salin pesan error atau kode dan gunakan /clipboard error atau code.'},
+ // macOS apps (keys come from bundle ids in macos.js).
+ safari:{label:'Safari',hint:'Gunakan /clipboard url untuk memeriksa struktur URL yang lu salin.'},
+ finder:{label:'Finder',hint:'Gunakan skill file pada folder yang sudah diberi izin.'},
+ textedit:{label:'TextEdit',hint:'Salin teks yang ingin diringkas, lalu gunakan /clipboard summarize.'},
+ terminal:{label:'Terminal',hint:'Salin pesan error dan gunakan /clipboard error.'},
+ notes:{label:'Notes',hint:'Salin catatan yang ingin diringkas atau ditulis ulang.'},
+ pages:{label:'Pages',hint:'Salin bagian dokumen dan gunakan /clipboard correct atau summarize.'},
+ numbers:{label:'Numbers',hint:'Ekspor ke CSV/XLSX di folder yang diizinkan untuk analisis dataset.'},
+ keynote:{label:'Keynote',hint:'Salin materi yang ingin diringkas atau ditulis ulang.'},
+ xcode:{label:'Xcode',hint:'Salin pesan error atau kode dan gunakan /clipboard error atau code.'},
 });
 export function contextCommand(raw:string):ContextKind|undefined {
  const t=raw.trim().toLowerCase().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();

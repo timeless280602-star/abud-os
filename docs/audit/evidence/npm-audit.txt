@@ -1,0 +1,9 @@
+prod {'info': 0, 'low': 0, 'moderate': 0, 'high': 0, 'critical': 0, 'total': 0}
+all {'info': 0, 'low': 1, 'moderate': 6, 'high': 0, 'critical': 0, 'total': 7}
+  @electron/universal moderate
+  app-builder-lib moderate
+  dmg-builder moderate
+  electron-builder moderate
+  electron-builder-squirrel-windows moderate
+  esbuild low
+  minimatch moderate

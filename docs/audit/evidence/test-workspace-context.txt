@@ -1,0 +1,12 @@
+PASS reported voice command and unseen variants
+PASS no interception of unrelated or mutation requests
+PASS read exact visible data with no inference
+PASS different chat and hidden panel do not disclose
+PASS follow-up receives actual observation through adapted agent tool
+PASS no tool observation means no ungrounded answer
+PASS unknown tool and malformed argument never receive data
+PASS original evidence retained across follow-up, then expiry
+PASS abort prevents both read and inference
+PASS actual chat IPC preserves evidence and handles voice without cloud model
+PASS renderer uses current ref and local-only speech for explicit private result
+PASS desktop build config retains Windows and adds both mac targets

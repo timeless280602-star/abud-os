@@ -1,0 +1,7 @@
+PASS: usage report: council calls counted (estimated tokens), Rp0, chat command answers locally.
+PASS: file intelligence: approved folder indexed on request (secret-like .env skipped), plain-text search with snippet.
+PASS: skill gallery: built-in guides pass Skill Guardian, one-click install lands in the skill library, gallery shown in Settings.
+PASS: template library: /template pakai fills a built-in template with visible placeholders for missing fields.
+PASS: expert council in Electron: three independent experts and a moderator on a fixture local model, vote counted in code.
+PASS: adaptive thinking: a deep-thinking cue raises Groq reasoning effort and budget (mocked provider).
+PASS: self-correction in Electron: wrong arithmetic and an unbacked action claim from a (mocked) Groq answer get a visible correction note; the setting turns it off. Mocked provider, not a live model.

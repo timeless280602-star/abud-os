@@ -64,6 +64,8 @@ describe('fact extraction from the user message', () => {
   it('reads durable facts inside ordinary sentences', () => {
     expect(extractUserFacts('btw nama saya bara, tolong bantu bikin jadwal')).toContainEqual({ field: 'Nama', value: 'Bara' });
     expect(extractUserFacts('Aku tinggal di Bandung sekarang')).toContainEqual({ field: 'Lokasi', value: 'Bandung sekarang' });
+    expect(extractUserFacts('nama saya bukan Dewi')).toEqual([]);
+    expect(extractUserFacts('aku tinggal di bukan Jakarta lagi')).toEqual([]);
     expect(extractUserFacts('kalau saya pakai bahasa arab, balas pakai bahasa arab ya')).toContainEqual({ field: 'Bahasa', value: 'arab' });
   });
   it('ignores questions, negations and secrets', () => {

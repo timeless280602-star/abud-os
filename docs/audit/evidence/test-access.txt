@@ -1,0 +1,1 @@
+PASS: full device access in Electron: off by default, granted through one native confirmation, home folder indexed with words inside a real .docx and .pdf, .ssh and password files excluded, "buka file" opened the document (not the .exe) through the OS shell (stubbed), revoke hides results at once. Temporary home; app launching covered by unit tests only.
