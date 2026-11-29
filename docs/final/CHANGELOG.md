@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-11-29, ABUD Server)
+- ABUD Server opsional (`server/`, Python): API FastAPI kompatibel OpenAI dengan token, memori vektor PostgreSQL + pgvector, cache Redis, inferensi vLLM → transformers → 9Router dengan perpindahan otomatis, RAG lewat LangChain core, dan model hub (katalog sesuai RTX 3060 Ti 8 GB, unduh safetensors saja). Docker Compose dengan profil `gpu` untuk vLLM. Panduan: `server/README.md`, arsitektur: `docs/final/ABUD_SERVER.md`.
+- Settings → AI: "ABUD Server" (default mati). Kalau aktif, ingatan lintas percakapan memakai embedding dari server; server mati → kembali ke pencarian kata kunci. Server juga bisa dipakai sebagai otak chat lewat kolom 9Router (`<server>/v1`, model `abud-local`).
+
 ## Unreleased (2026-11-28, Principal Directive)
 - Mission Control (F16): satu layar berisi yang perlu perhatian (kritis, peringatan, info), tugas, rumah, HP, dan pemakaian. Hanya baca; tetap tampil saat Emergency Stop aktif.
 - Laporan pemakaian (F25): token per provider/model, waktu respons, sisa kuota Groq bila diketahui, dan tips dari data nyata; biaya selalu Rp0. Di Pengaturan → AI & Model atau "berapa pemakaian token hari ini".

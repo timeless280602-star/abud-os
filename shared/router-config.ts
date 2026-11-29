@@ -6,7 +6,7 @@
 export const ROUTER_DEFAULT_URL = 'http://127.0.0.1:20128/v1';
 export const ROUTER_DEFAULT_MODEL = 'Abud-Combo';
 
-const privateHost = (h: string) => {
+export const privateHost = (h: string) => {
   const host = h.replace(/^\[|\]$/g, '').toLowerCase();
   if (host === 'localhost' || host === '::1' || host.endsWith('.local') || host.endsWith('.lan') || host.endsWith('.home.arpa')) return true;
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);

@@ -1,0 +1,72 @@
+# ABUD Server stack. Everything listens on 127.0.0.1 of the host by default;
+# PostgreSQL and Redis are not published at all (internal network only).
+#
+#   cp .env.example .env            # then edit
+#   docker compose up -d            # server + pgvector + redis (CPU only)
+#   docker compose --profile gpu up -d   # + vLLM on the NVIDIA GPU (Linux or Windows WSL2)
+#
+# Token for the ABUD desktop app:  docker compose exec abud-server abud-server --print-token
+name: abud
+
+services:
+  abud-server:
+    build: { context: ., args: { EXTRAS: "${ABUD_EXTRAS:-}" } }
+    image: abud-server:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ABUD_DATABASE_URL: postgresql://abud:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@postgres:5432/abud
+      ABUD_REDIS_URL: redis://redis:6379/0
+      ABUD_VLLM_URL: ${ABUD_VLLM_URL-http://vllm:8000/v1}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["${ABUD_PUBLISH:-127.0.0.1}:8765:8765"]
+    volumes: ["abud-data:/data", "hf-cache:/models"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: abud
+      POSTGRES_DB: abud
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U abud -d abud"], interval: 5s, timeout: 3s, retries: 20 }
+
+  redis:
+    # Redis 8 is RSALv2/SSPLv1/AGPLv3; used unmodified as a separate service, not shipped inside ABUD.
+    # Prefer BSD-licensed Valkey? set REDIS_IMAGE=valkey/valkey:8-alpine in .env (same protocol).
+    image: ${REDIS_IMAGE:-redis:8-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+
+  vllm:
+    profiles: ["gpu"]
+    image: vllm/vllm-openai:v0.34.0
+    restart: unless-stopped
+    ipc: host
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    volumes: ["hf-cache:/root/.cache/huggingface"]
+    command:
+      - --model=${ABUD_VLLM_MODEL:-Qwen/Qwen3-4B-AWQ}
+      - --served-model-name=${ABUD_VLLM_MODEL:-Qwen/Qwen3-4B-AWQ}
+      - --api-key=${ABUD_VLLM_KEY:?isi ABUD_VLLM_KEY di .env}
+      - --max-model-len=${VLLM_MAX_LEN:-8192}
+      - --gpu-memory-utilization=${VLLM_GPU_UTIL:-0.85}
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+volumes:
+  abud-data: {}
+  pg-data: {}
+  hf-cache: {}
