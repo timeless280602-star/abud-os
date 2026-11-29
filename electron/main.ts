@@ -14,7 +14,8 @@ import { loadTrusted, saveTrusted } from "./connect/store";
 import { OwnerPin } from "./owner-pin";
 import { SyncLog, type SyncKind } from "./connect/sync";
 import { reviewAnswer } from "../shared/intel/self-check";
-import { MonitorEngine, parseMonitorRequest, type MonitorRule, type MonitorSnapshot } from "../shared/monitor";
+import { MonitorEngine, parseMonitorRequest, siteRequest, type MonitorRule, type MonitorSnapshot, type SiteProbe } from "../shared/monitor";
+import { probeSite, dueSites, describeProbe } from "./sentinel";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
@@ -500,6 +501,8 @@ setUsageSink(u=>{const list=usageLedger();list.push({at:Date.now(),...u});if(lis
 const usageReport=()=>summarizeUsage(usageLedger(),Date.now(),hybrid?.quota(),usageLedger().some(e=>e.provider==="ollama"));
 const toInbox=(source:InboxSource,title:string,detail="",ref?:string)=>{try{if(inbox().add(source,title,detail,ref))emit({type:"changed"});}catch(e){console.error("Inbox",errorText(e));}};
 const monitorEngine=new MonitorEngine();
+// SENTINEL: latest check per watched site, and when each was last checked (checks follow each rule's interval).
+const siteProbes=new Map<string,SiteProbe>(),siteLast=new Map<string,number>();
 const monitorFile=()=>join(dataRoot(),"monitor-rules.json");
 let monitorRules:MonitorRule[]|undefined;
 function rules():MonitorRule[]{
@@ -725,12 +728,24 @@ function approvedFolder(hint:string){
 }
 async function monitorSnapshot():Promise<MonitorSnapshot>{
   const r=rules().filter(x=>x.enabled),snap:MonitorSnapshot={};
+  const due=dueSites(r,siteLast,Date.now());
+  if(due.length){snap.sites={};const got=await Promise.all(due.map(async url=>{siteLast.set(url,Date.now());return [url,await probeSite(url,{timeoutMs:10000})] as const;}));for(const [url,p] of got){snap.sites[url]=p;siteProbes.set(url,p);}}
   const folders=[...new Set(r.flatMap(x=>x.kind==="folder"?[x.folder]:[]))];
   if(folders.length){snap.files={};for(const f of folders){if(!store.data.preferences.skillFolders.includes(f))continue;try{snap.files[f]=readdirSync(f,{withFileTypes:true}).filter(d=>d.isFile()).slice(0,5000).map(d=>({name:d.name,size:0}));}catch{/* folder unavailable this tick */}}}
   if(r.some(x=>x.kind==="device"||x.kind==="power")&&homeSingleton?.enabled){const st=await homeSingleton.status();if(st.connected)snap.devices=st.devices.map(d=>({id:d.id,name:d.name,available:d.available,state:d.state}));}
   if(r.some(x=>x.kind==="ram"))snap.freeRamGiB=freemem()/2**30;
   if(r.some(x=>x.kind==="task_failed")&&taskQueue&&!taskQueueError)snap.tasks=taskQueue.view().tasks.map(t=>({id:t.id,title:t.title,status:t.status,error:t.error}));
   return snap;
+}
+async function firstSiteCheck(rule:Extract<MonitorRule,{kind:"site"}>):Promise<SiteProbe>{
+  const p=await probeSite(rule.url,{timeoutMs:10000});siteLast.set(rule.url,Date.now());siteProbes.set(rule.url,p);
+  monitorEngine.evaluate([rule],{sites:{[rule.url]:p}});
+  return p;
+}
+function siteStatusText():string{
+  const sites=rules().filter((r):r is Extract<MonitorRule,{kind:"site"}>=>r.kind==="site");
+  if(!sites.length)return "Belum ada situs atau server yang dipantau. Contoh: \"pantau situs tokoku.com\" atau \"awasi server https://api.contoh.id/health tiap 10 menit\".";
+  return `Status situs (${sites.length}):\n${sites.map(r=>describeProbe(r.label,siteProbes.get(r.url))+(r.enabled?"":" · dijeda")+` · tiap ${r.everyMin} menit`).join("\n")}\nABUD mengabari lewat Inbox dan notifikasi kalau situs tidak bisa diakses 2× berturut-turut, saat pulih, dan kalau sertifikat SSL tinggal ${14} hari.`;
 }
 async function monitorTick(){
   const events=monitorEngine.evaluate(rules(),await monitorSnapshot());
@@ -744,6 +759,7 @@ async function monitorRuleFrom(req:NonNullable<ReturnType<typeof parseMonitorReq
   if(req.kind==="ram"){if(!(req.belowGiB>0&&req.belowGiB<1024))throw Error("Batas RAM tidak valid.");return {id,kind:"ram",belowGiB:req.belowGiB,label:`RAM bebas di bawah ${req.belowGiB} GiB`,enabled:true};}
   if(req.kind==="power"){if(!(req.aboveW>0&&req.aboveW<100000))throw Error("Batas daya tidak valid.");return {id,kind:"power",aboveW:req.aboveW,label:`Daya rumah di atas ${req.aboveW} W`,enabled:true};}
   if(req.kind==="task_failed")return {id,kind:"task_failed",label:"Tugas ABUD gagal",enabled:true};
+  if(req.kind==="site"){if(rules().some(r=>r.kind==="site"&&r.url===req.url))throw Error("Situs ini sudah dipantau.");const u=new URL(req.url);return {id,kind:"site",url:req.url,everyMin:req.everyMin,label:u.host+(u.pathname!=="/"?u.pathname:""),enabled:true};}
   const st=homeSingleton?.enabled?await homeSingleton.status():undefined;
   if(!st?.connected)throw Error("ABUD Home belum terhubung, jadi perangkat tidak bisa dipantau.");
   const words=req.deviceHint.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1640,6 +1656,16 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         try{reply=rc.kind==="run"?await runReplay(rc.name,rc.values,chatId,!!shadowReq,signal):replayHandle(rc,chatId)??"";}
         catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}
         return localResult(reply);}}
+    // SENTINEL: "pantau situs x.com" adds a site watch, "status situs" reports the latest checks. Desktop only.
+    if(!remote&&!shadowReq){
+      if(/^(?:(?:abud|bud)[,\s]+)?(?:status|cek status|kondisi)\s+(?:situs|website|server|pemantauan situs)[?.!]*$/i.test(text.trim())){store.chat(chatId);return localResult(siteStatusText());}
+      const site=siteRequest(text);
+      if(site){store.chat(chatId);let reply:string;
+        try{if(rules().length>=20)throw Error("Maksimal 20 pemantauan.");const rule=await monitorRuleFrom(site);if(rule.kind!=="site")throw Error("bukan situs");saveRules([...rules(),rule]);monitorEngine.forget(rule.id);store.log("Pemantau","success","ditambah: "+rule.label);emit({type:"changed"});
+          const p=await firstSiteCheck(rule);reply=`Oke, ${rule.label} dipantau tiap ${rule.everyMin} menit. Cek pertama:\n${describeProbe(rule.label,p)}\nKabar masuk ke Inbox dan notifikasi kalau situs tidak bisa diakses, pulih, atau sertifikat SSL hampir habis. Hentikan di Inbox → Pemantauan.`;}
+        catch(e){reply=errorText(e);}
+        return localResult(reply);}
+    }
     const calc=proCalc(text);
     if(calc){store.chat(chatId);store.log("Kalkulator profesional",calc.kind==="result"?"success":"failed",calc.kind==="result"?calc.value.id+" · lokal":calc.kind);return localResult(formatCalc(calc));}
     const pack=/^\/template (impor|ekspor)$/i.exec(text.trim());
@@ -3002,7 +3028,9 @@ async function dispatch(method: Method, input: any, remote = false) {
       const req=parseMonitorRequest(input);if(!req)throw Error('Belum paham. Contoh: "pantau folder Downloads, kabari kalau ada file PDF baru", "kabari kalau RAM di bawah 2 GB", "kabari kalau pintu depan tidak terkunci".');
       if(rules().length>=20)throw Error("Maksimal 20 pemantauan.");
       const rule=await monitorRuleFrom(req);saveRules([...rules(),rule]);monitorEngine.forget(rule.id);store.log("Pemantau","success","ditambah: "+rule.label);
-      return {rules:rules(),added:rule};
+      // A new site is checked right away, so the owner sees its state now instead of in five minutes.
+      const probe=rule.kind==="site"?await firstSiteCheck(rule):undefined;
+      return {rules:rules(),added:rule,...(probe?{probe:describeProbe(rule.label,probe)}:{})};
     }
     case "monitorToggle":{if(remote)throw Error("Hanya di PC.");saveRules(rules().map(r=>r.id===input.id?{...r,enabled:input.enabled}:r));monitorEngine.forget(input.id);return {rules:rules()};}
     case "monitorRemove":{if(remote)throw Error("Hanya di PC.");saveRules(rules().filter(r=>r.id!==input));monitorEngine.forget(input);return {rules:rules()};}

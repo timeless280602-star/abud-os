@@ -14,6 +14,7 @@ const seen = [];
 const sse = (delta, finish = "stop") => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`;
 const call = (name, args) => sse({ tool_calls: [{ index: 0, id: "call_" + name, type: "function", function: { name, arguments: JSON.stringify(args) } }] }, "tool_calls");
 const server = createServer((req, res) => {
+  if (req.method === "GET") { res.writeHead(req.url === "/health" ? 200 : 404); return res.end("ok"); } // SENTINEL target
   let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => {
     const b = JSON.parse(body || "{}"); seen.push(b);
     const tools = (b.tools ?? []).map((t) => t.function.name);
@@ -112,6 +113,16 @@ try {
   const rb = await pc.evaluate(() => window.abud.call("guardianLog", { limit: 1 }));
   assert.equal(rb.entries[0].approved, false); assert.match(rb.entries[0].via, /replay belanja/);
   assert.match(String(await ask("hapus perintah belanja")), /dihapus/);
+  // SENTINEL: a site watch from chat is checked right away and reported; a broken one is reported honestly.
+  const watch = String(await ask(`pantau server http://127.0.0.1:${port}/health tiap 2 menit`));
+  assert.match(watch, /dipantau tiap 2 menit/, watch); assert.match(watch, /✓ HTTP 200 · \d+ ms/, watch);
+  assert.match(String(await ask(`pantau situs http://127.0.0.1:${port}/health`)), /sudah dipantau/);
+  const missing = await pc.evaluate((u) => window.abud.call("monitorFromText", "awasi website " + u), `http://127.0.0.1:${port}/hilang`);
+  assert.equal(missing.added.kind, "site"); assert.match(missing.probe, /✗ HTTP 404/);
+  const siteStatus = String(await ask("status situs"));
+  assert.match(siteStatus, /Status situs \(2\)/, siteStatus); assert.match(siteStatus, /\/health: ✓ HTTP 200/); assert.match(siteStatus, /\/hilang: ✗ HTTP 404/);
+  assert.equal((await pc.evaluate(() => window.abud.call("monitorList"))).rules.filter((r) => r.kind === "site").length, 2);
+  console.log("PASS: SENTINEL in Electron: 'pantau server <url> tiap 2 menit' added a site watch that was checked at once (HTTP 200 with time), a duplicate was refused, a 404 site added from the Inbox form was reported as failing, and 'status situs' lists both.");
   // P4 Approval Center UI: the same request waits in the main window; clicking there approves and closes the dialog.
   await app.evaluate(({ dialog }) => {
     globalThis.__dlg = { shown: 0, closed: 0 };

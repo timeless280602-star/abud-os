@@ -1,6 +1,6 @@
 {
   "name": "abud-os",
-  "version": "1.0.0-rc.14",
+  "version": "1.0.0-rc.15",
   "description": "ABUD personal desktop assistant",
   "author": "ABUD",
   "private": true,
@@ -38,6 +38,7 @@
     "patch": "npm run build && node scripts/make-patch.mjs",
     "test:abud-server": "node scripts/abud-server-smoke.mjs",
     "test:cloud-agent": "node scripts/cloud-agent-smoke.mjs",
+    "test:sentinel": "node scripts/sentinel-smoke.mjs",
     "test:project": "node scripts/project-smoke.mjs",
     "test:skill-health": "node scripts/skill-health-smoke.mjs",
     "test:mini": "node scripts/mini-smoke.mjs",

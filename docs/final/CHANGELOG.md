@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.15 (2026-11-29, SENTINEL: pantau situs dan server)
+- SENTINEL (roadmap P3): ABUD bisa memantau situs web, API, atau server/VPS milikmu lewat HTTP(S). Ketik "pantau situs tokoku.com" atau "awasi server https://api.contoh.id/health tiap 10 menit" (1–60 menit, standar 5), atau tulis di Inbox → Tambah pemantauan. Situs langsung dicek sekali dan hasilnya ditampilkan.
+- Yang dicek: kode status HTTP, waktu respons, dan masa berlaku sertifikat SSL. ABUD mengabari lewat Inbox dan notifikasi kalau situs tidak bisa diakses 2× berturut-turut (supaya satu gangguan kecil tidak jadi alarm), saat situs pulih, dan sekali saat sertifikat tinggal 14 hari atau kurang. "status situs" menampilkan hasil cek terakhir semua situs.
+- Hanya membaca: tidak login, tidak mengirim data, tidak mengikuti redirect, dan halaman tidak diunduh. Hanya http/https, link berisi user:password ditolak. Maksimal 20 pemantauan, dari ABUD desktop saja. Pengecekan berhenti saat Emergency Stop.
+
 ## 1.0.0-rc.14 (2026-11-29, Command Replay)
 - Command Replay (roadmap P3, modul TASK FORCE): rangkaian tool yang baru saja berhasil bisa disimpan dengan nama lalu dijalankan lagi. Ketik "simpan sebagai perintah belanja" setelah ABUD berhasil, lalu "jalankan perintah belanja dengan beli roti". Kata dari permintaan asli yang muncul di argumen tool otomatis menjadi isian (maksimal 4, pisahkan dengan |). Perintah lain: "daftar perintah", "hapus perintah <nama>", "/replay <nama> <isian>".
 - Replay tidak menambah wewenang: setiap langkah tetap lewat validasi tool, saklar tool di Pengaturan, level Guardian (termasuk dialog izin dan Approval Center), Shadow Run ("simulasikan: jalankan perintah …"), Emergency Stop, dan tercatat di Black Box dengan sumber "replay <nama>". Penolakan menghentikan langkah berikutnya. Replay tidak memanggil model AI, jadi cepat dan gratis.
