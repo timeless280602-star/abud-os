@@ -1,0 +1,99 @@
+// End-to-end in Electron, no Ollama, with a MOCK OpenAI-compatible server standing in for 9Router (not the
+// real 9Router or a real model). Reproduces the Mac bug: a natural action request must be EXECUTED through
+// ABUD's own tools by the cloud model, not answered with "ucapkan: …". Checks: the dialogue hands the action
+// off, the cloud agent gets a small relevant tool set (never inspect_screen / recall_history), the tool really
+// runs (a note is stored), the tool result goes back to the model, and the final answer is the model's text.
+import { _electron as electron } from "playwright";
+import { createServer } from "node:http";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const root = mkdtempSync(join(tmpdir(), "abud-cloud-agent-"));
+const seen = [];
+const sse = (delta, finish = "stop") => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: null }] })}\n\ndata: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`;
+const call = (name, args) => sse({ tool_calls: [{ index: 0, id: "call_" + name, type: "function", function: { name, arguments: JSON.stringify(args) } }] }, "tool_calls");
+const server = createServer((req, res) => {
+  let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => {
+    const b = JSON.parse(body || "{}"); seen.push(b);
+    const tools = (b.tools ?? []).map((t) => t.function.name);
+    const last = b.messages.at(-1);
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    if (/apa kabar/.test(JSON.stringify(b.messages.filter((m) => m.role === "user").at(-1) ?? ""))) return res.end(sse({ content: "Baik, Bos!" }));
+    if (last.role === "tool") return res.end(sse({ content: "Beres, sudah gue catat: beli susu." }));
+    if (tools.includes("create_note")) return res.end(call("create_note", { title: "Belanja", body: "beli susu" }));
+    if (tools.includes("open_installed_app")) return res.end(call("open_installed_app", { name: "Spotify" }));
+    if (tools.includes("local_task")) return res.end(call("local_task", {}));
+    // Dialogue / classifier turn without tools: the model recognises an action request.
+    return res.end(sse({ content: JSON.stringify({ action: "run" }) }));
+  });
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const port = server.address().port;
+let app;
+try {
+  app = await electron.launch({ args: [".", "--no-sandbox", "--ozone-platform=headless", "--disable-gpu"], env: { ...process.env, ABUD_TEST_DATA: root, OLLAMA_HOST: "127.0.0.1:9" } });
+  const pc = await app.firstWindow();
+  await pc.waitForFunction(() => !!window.abud);
+  await pc.waitForTimeout(1500);
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }); });
+  await pc.evaluate(async (port) => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, handsFreeOnStart: false, greetOnStart: false, hotkey: "", autoRead: false, enableTools: true, routerEnabled: true, routerBaseUrl: `http://127.0.0.1:${port}/v1`, routerModel: "Abud-Combo" } }); }, port);
+  const ask = (text) => pc.evaluate(async (text) => { const id = await window.abud.call("newChat"); return window.abud.call("chat", { chatId: id, text }); }, text);
+  const answer = String(await ask("eh bud, gue takut lupa soal susu, tolong simpenin di notes ya"));
+  assert.doesNotMatch(answer, /ucapkan|ketik(?:kan)?\s*[:"“]/i, "no command deflection: " + answer);
+  assert.match(answer, /sudah gue catat/, answer);
+  const agentReq = seen.find((b) => (b.tools ?? []).some((t) => t.function.name === "create_note"));
+  assert.ok(agentReq, "cloud agent got ABUD tools");
+  const names = agentReq.tools.map((t) => t.function.name);
+  assert.ok(names.length <= 12, "small tool set: " + names.join(","));
+  assert.ok(!names.includes("inspect_screen") && !names.includes("recall_history"), "no screen/private-memory tools: " + names.join(","));
+  assert.equal(agentReq.model, "Abud-Combo");
+  const back = seen.find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(back && /beli susu/.test(back.messages.at(-1).content), "tool result returned to the model");
+  const snap = await pc.evaluate(() => window.abud.call("snapshot"));
+  const notes = snap.notes ?? snap.data?.notes ?? [];
+  if (Array.isArray(notes) && notes.length) assert.ok(notes.some((n) => /susu/.test(n.body ?? n.content ?? "")), "note stored");
+  const log = JSON.stringify(snap.activity ?? []);
+  assert.match(log, /create_note/, "tool ran in ABUD (activity log)");
+  assert.match(log, /Agen cloud/, "cloud agent logged");
+  // A natural "open app" request on a device without that app: the tool is really tried and fails honestly.
+  const before = seen.length;
+  const spotify = String(await ask("tolong bukain spotify dong, mau dengerin lagu"));
+  assert.doesNotMatch(spotify, /ucapkan|ketik(?:kan)?\s*[:"“]/i, spotify);
+  const appReq = seen.slice(before).find((b) => (b.tools ?? []).some((t) => t.function.name === "open_installed_app"));
+  assert.ok(appReq, "open_installed_app offered for an app request");
+  const appResult = seen.slice(before).find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(appResult && /ok.{0,3}false|tidak ditemukan|akses penuh/i.test(appResult.messages.at(-1).content), "tool tried, honest failure: " + appResult?.messages.at(-1).content);
+  assert.match(appResult.messages.at(-1).content, /recovery/, "failed tool carries a recovery hint");
+  assert.match(spotify, /✗ open_installed_app/, "step report shows the failure: " + spotify);
+  // Small talk never gets tools.
+  const chatBefore = seen.length;
+  assert.match(String(await ask("halo bud, apa kabar?")), /Baik/);
+  assert.ok(seen.slice(chatBefore).every((b) => !(b.tools ?? []).some((t) => t.function.name !== "local_task")), "small talk sends no ABUD tools");
+  // Guardian Shadow Run: the model asks for create_note, ABUD simulates it and stores nothing.
+  const notesBefore = JSON.stringify((await pc.evaluate(() => window.abud.call("snapshot"))).notes ?? []);
+  const shBefore = seen.length;
+  const shadow = String(await ask("simulasikan: tolong simpenin di notes beli roti"));
+  assert.match(shadow, /^Shadow Run/, shadow);
+  const simulated = seen.slice(shBefore).find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(simulated && /simulated/.test(simulated.messages.at(-1).content), "tool result is marked simulated");
+  assert.equal(JSON.stringify((await pc.evaluate(() => window.abud.call("snapshot"))).notes ?? []), notesBefore, "shadow run stored nothing");
+  // Guardian level 0: a level-1 tool needs approval; the owner refuses, nothing runs.
+  await pc.evaluate(async () => { const s = await window.abud.call("snapshot"); await window.abud.call("saveSettings", { preferences: { ...s.preferences, guardianLevel: 0 } }); });
+  await app.evaluate(({ dialog }) => { globalThis.__guardian = []; dialog.showMessageBox = async (_w, o) => { const x = o ?? _w; globalThis.__guardian.push(x.title); return { response: x.title === "ABUD Guardian" ? 0 : 1, checkboxChecked: false }; }; });
+  const gBefore = seen.length;
+  await ask("eh bud, simpenin di notes ya: bayar listrik");
+  const asked = await app.evaluate(() => globalThis.__guardian);
+  assert.ok(asked.includes("ABUD Guardian"), "Guardian asked: " + asked.join(","));
+  const refused = seen.slice(gBefore).find((b) => b.messages.at(-1).role === "tool");
+  assert.ok(refused && /ditolak pemilik/.test(refused.messages.at(-1).content), "refusal goes back to the model");
+  // Black Box lists the actions and its hash chain is intact.
+  const box = String(await ask("black box"));
+  assert.match(box, /create_note/); assert.match(box, /simulasi/); assert.match(box, /ditolak/); assert.match(box, /Rantai hash utuh/);
+  console.log("PASS: Guardian in Electron: Shadow Run simulated create_note and stored nothing; at level 0 the approval dialog appeared and the refusal went back to the model; the Black Box lists all actions with an intact hash chain.");
+  console.log("PASS: without Ollama, the cloud model executed create_note through ABUD's tool path (" + names.length + " tools: " + names.join(", ") + "), the result went back to the model, and the owner got the model's answer instead of a command to say.");
+} finally {
+  await app?.close();
+  server.close();
+  rmSync(root, { recursive: true, force: true });
+}

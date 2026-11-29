@@ -113,6 +113,8 @@ export const actionSchemas = {
   system_info: z.object({}).strict(),
   current_time: z.object({}).strict(),
   open_app: z.object({ app: z.enum(["notepad", "calculator"]) }).strict(),
+  open_installed_app: z.object({ name: z.string().trim().min(1).max(80).refine((s) => !/[\x00-\x1F\x7F\/\\]/.test(s), "Nama aplikasi saja, tanpa path") }).strict(),
+  open_file: z.object({ query: z.string().trim().min(1).max(160).refine((s) => !/[\x00-\x1F\x7F]/.test(s), "Satu baris") }).strict(),
   open_url: z.object({ url: safeUrl }).strict(),
   open_folder: z.object({ id: z.string().uuid() }).strict(),
   create_note: z
@@ -256,8 +258,14 @@ export const toolDefinitions = [
   ),
   definition("system_info", "CPU, RAM, dan sistem saat ini"),
   definition("current_time", "Waktu lokal dan zona waktu komputer"),
-  definition("open_app", "Buka aplikasi yang diizinkan", {
+  definition("open_app", "Buka editor teks (notepad: Notepad di Windows, TextEdit di macOS) atau kalkulator bawaan", {
     app: { type: "string", enum: ["notepad", "calculator"] },
+  }),
+  definition("open_installed_app", "Buka aplikasi yang terinstal di perangkat ini (Start Menu Windows / folder Applications macOS) berdasarkan namanya, misalnya Spotify, Discord, Word, Safari. Gunakan saat pengguna meminta membuka/menjalankan aplikasi; jangan menyuruh pengguna membukanya sendiri.", {
+    name: { type: "string" },
+  }),
+  definition("open_file", "Cari file milik pengguna dari kata kunci nama atau isinya lalu buka dengan aplikasi bawaannya. Hanya folder yang diizinkan atau akses penuh. Tidak menjalankan program.", {
+    query: { type: "string" },
   }),
   definition(
     "open_url",

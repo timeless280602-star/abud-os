@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-rc.4 (2026-11-29, Agen cloud)
+- Perbaikan Mac tanpa AI lokal: permintaan tindakan ("bukain Spotify", "simpenin di notes", "ingetin jam 7") sekarang langsung DIJALANKAN oleh model cloud (9Router, lalu Groq) lewat tool ABUD asli, bukan dijawab "ucapkan perintah ini". Izin Settings, validasi argumen, dan konfirmasi desktop sama persis dengan jalur Ollama.
+- Hanya tool yang relevan dikirim (maks 12); `inspect_screen` dan memori lintas sesi tidak pernah dikirim; hasil tool dipotong 3.500 karakter dan disaring dari kredensial.
+- Tool baru: `open_installed_app` (aplikasi terinstal; aplikasi umum seperti Spotify/Chrome/Word tanpa akses penuh, lainnya perlu akses penuh) dan `open_file`. `open_app` dan `open_chrome` kini jalan di macOS (TextEdit/Calculator, Chrome atau browser bawaan).
+- Pengaturan → AI: "Agen cloud" (default aktif).
+- Workspace proyek + Memory Core (roadmap P1.3/P1.4): "mulai proyek <nama>", "keputusan: …", "langkah berikutnya: …", "checkpoint", "selesai: …", "daftar proyek", "cari di proyek …", "tutup proyek", dan "lanjutkan proyek yang kemarin" (ringkasan: checkpoint, keputusan, langkah terbuka, permintaan terakhir). Disimpan lokal di SQLite FTS5 (`abud-core.db`, bawaan Electron), cadangan JSON bila SQLite tidak tersedia. Proyek aktif diberikan sebagai konteks singkat ke AI.
+- GUARDIAN (roadmap P2.0): setiap tool AI punya level akses 0–4 (baca saja, buat lokal, buka & web, aksi di aplikasi lain, kirim/hapus/bayar). Pengaturan → AI → Guardian menentukan sampai level berapa ABUD boleh bertindak tanpa bertanya (default 3 = perilaku lama); level 4 selalu bertanya. Black Box: log tindakan berantai SHA-256 (`blackbox.jsonl`), ketik "black box" untuk melihat dan memeriksa keutuhannya. Shadow Run: "simulasikan: <permintaan>" menjalankan hanya tool baca-saja dan mensimulasikan sisanya.
+- Task Engine (roadmap P1.5): permintaan bertahap ("bukain Spotify lalu catat playlist") mendapat panduan rencana → jalankan → periksa → pulihkan → laporan; tool yang gagal membawa petunjuk alternatif (misalnya Spotify tidak terinstal → versi web), dan jawaban diakhiri ringkasan langkah ✓/✗ bila ada beberapa langkah atau kegagalan.
+- CORTEX (langkah pertama P1.1): "kenapa tadi pakai cloud?" / "jejak keputusan" menjelaskan jalur giliran sebelumnya dari log nyata ABUD (pemahaman maksud, agen cloud, model, kedalaman, Guardian), bukan tebakan model.
+
 ## Unreleased (2026-11-29, ABUD Server)
 - ABUD Server opsional (`server/`, Python): API FastAPI kompatibel OpenAI dengan token, memori vektor PostgreSQL + pgvector, cache Redis, inferensi vLLM → transformers → 9Router dengan perpindahan otomatis, RAG lewat LangChain core, dan model hub (katalog sesuai RTX 3060 Ti 8 GB, unduh safetensors saja). Docker Compose dengan profil `gpu` untuk vLLM. Panduan: `server/README.md`, arsitektur: `docs/final/ABUD_SERVER.md`.
 - Settings → AI: "ABUD Server" (default mati). Kalau aktif, ingatan lintas percakapan memakai embedding dari server; server mati → kembali ke pencarian kata kunci. Server juga bisa dipakai sebagai otak chat lewat kolom 9Router (`<server>/v1`, model `abud-local`).
