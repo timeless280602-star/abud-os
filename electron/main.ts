@@ -25,6 +25,7 @@ import { fileCommand, parseQuery, search as searchFiles, formatHits, buildIndex,
 import { walkRecords } from "./file-index";
 import { fullAccessRoots, fullAccessAllows, isBlocked, RUNNABLE_EXT, ACCESS_DIALOG, accessCommand, openFileCommand, accessStatusText, type AccessGrant, type AccessContext } from "./device-access";
 import { listApps, appRoots, matchApp, appOpenCommand, type InstalledApp } from "./app-catalog";
+import { selectCloudTools, cloudAgentWire, cloudAgentAllowed, CLOUD_AGENT_NOTE, commonApp, builtinAppTarget } from "./cloud-agent";
 import { analyzeTable, formatAnalysis, dataCommand, DATA_HELP, answerTableQuestion } from "../shared/data-analysis";
 import { deckCommand as textDeckCommand, deckPrompt as textDeckPrompt, parseDeck as parseTextDeck, extractiveDeck, deckToDocument, saveCommand, type Deck as TextDeck } from "../shared/deck";
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
@@ -1355,28 +1356,35 @@ async function action(
         break;
       }
       case "open_app": {
-        if (process.platform !== "win32")
-          throw Error("Aksi ini hanya tersedia di Windows");
-        const root = process.env.SystemRoot ?? "C:\\Windows";
-        const target = join(
-          root,
-          "System32",
-          args.app === "notepad" ? "notepad.exe" : "calc.exe",
-        );
-        if (!existsSync(target)) throw Error("Aplikasi tidak ditemukan");
+        const target=builtinAppTarget(process.platform,args.app as "notepad"|"calculator",process.env.SystemRoot ?? "C:\\Windows");
+        if(!target)throw Error("Aksi ini hanya tersedia di Windows dan macOS");
+        if(process.platform==="win32"&&!existsSync(target.command))throw Error("Aplikasi tidak ditemukan");
         await new Promise<void>((resolve, reject) => {
-          const child = spawn(target, [], {
-            shell: false,
-            detached: true,
-            stdio: "ignore",
-          });
+          const child = spawn(target.command, target.args, { shell: false, detached: true, stdio: "ignore" });
           child.once("error", () => reject(Error("Aplikasi gagal dibuka")));
-          child.once("spawn", () => {
-            child.unref();
-            resolve();
-          });
+          if(process.platform==="darwin")child.once("exit",(code)=>code===0?resolve():reject(Error("Aplikasi gagal dibuka")));
+          else child.once("spawn", () => { child.unref(); resolve(); });
         });
-        result = "Windows menerima permintaan menjalankan aplikasi; jendela belum diverifikasi.";
+        result = (process.platform==="darwin"?"macOS":"Windows")+" menerima permintaan menjalankan aplikasi; jendela belum diverifikasi.";
+        break;
+      }
+      case "open_installed_app": {
+        if(!userRequest||!preferLocal)throw Error("Membuka aplikasi hanya dari chat desktop.");
+        const m=matchApp(args.name,installedApps());
+        if(!m)throw Error(`Aplikasi "${args.name}" tidak ditemukan di ${process.platform==="darwin"?"folder Applications":"menu Start"}.`);
+        if(!accessGrant().enabled&&!(m.exact&&commonApp(m.app.name)))throw Error(`Untuk membuka ${m.app.name}, akses penuh harus aktif dulu (ketik "izinkan akses penuh", ada konfirmasi). Tanpa itu ABUD hanya membuka aplikasi umum seperti Spotify, Chrome, Safari, Word, atau Discord.`);
+        const err=await shell.openPath(m.app.target);if(err)throw Error(`${m.app.name} tidak bisa dibuka: ${err}`);
+        result={app:m.app.name,matched:m.exact?"exact":"closest",status:"Permintaan membuka aplikasi dikirim; jendela belum diverifikasi."};
+        break;
+      }
+      case "open_file": {
+        if(!userRequest||!preferLocal)throw Error("Membuka file hanya dari chat desktop.");
+        const ix=loadFileIndex()??await buildFileIndex(signal??AbortSignal.timeout(120000));
+        const hits=searchFiles(ix,parseQuery(args.query),5).filter(h=>!RUNNABLE_EXT.test(h.name));
+        if(!hits.length)throw Error(`File "${args.query}" tidak ditemukan${accessGrant().enabled?"":" di folder yang diizinkan (akses penuh belum aktif)"}.`);
+        const c=skillConfig();const path=permittedFile(hits[0].path,c.folders,c.access);
+        const err=await shell.openPath(path);if(err)throw Error("File tidak bisa dibuka: "+err);
+        result={opened:hits[0].name,folder:hits[0].dir,others:hits.slice(1).map(h=>h.name),status:"File dikirim ke aplikasi bawaannya; tampilan belum diverifikasi."};
         break;
       }
     }
@@ -1419,6 +1427,12 @@ async function localAgentReady(signal:AbortSignal){
   if(localAgentSeen&&Date.now()-localAgentSeen.at<30000)return localAgentSeen.ready;
   let ready=false;try{ready=(await listInstalled(AbortSignal.any([signal,AbortSignal.timeout(1500)]))).length>0;}catch{signal.throwIfAborted();}
   localAgentSeen={at:Date.now(),ready};return ready;
+}
+/** The owner's cloud model (9Router/Groq) may drive ABUD's tools this turn: no local agent, cloud chat and tools on. */
+async function cloudAgentReady(text:string,remote:boolean,imported:boolean,signal:AbortSignal){
+  const p=store.data.preferences;
+  if(!p.enableTools||p.cloudAgent===false||remote||imported||!cloudChat(p)||!(routerOn()||groqKeyIf()))return false;
+  return cloudAgentAllowed({enableTools:p.enableTools,cloudChat:cloudChat(p),cloudAgent:p.cloudAgent,remote,imported,provider:true,localReady:await localAgentReady(signal),text});
 }
 function selfCorrect(chatId:string,question:string,assistant:{content:string},toolsSucceeded:number,sources="",stream=true){
   if(!store.data.preferences.selfCheck||!assistant.content)return;
@@ -1673,7 +1687,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         let answer="";let why=reason;let offer:ReadOffer|undefined;let actionRequested=false;let handoff=false;
         if(key||routerOn()){try{
           const offeredKinds=availableOffers();
-          handoff=prefs.enableTools&&!smallTalk&&await localAgentReady(signal);
+          handoff=prefs.enableTools&&!smallTalk&&(await localAgentReady(signal)||await cloudAgentReady(text,remote,false,signal));
           const wire=conversationWire(text,freshTopic?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds,ownerMemory(text),handoff);
           {const mem=await memoryTurn(text,chatId,signal);if(mem)wire[0]={...wire[0],content:wire[0].content+"\n\n"+mem};}
           const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
@@ -2359,7 +2373,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         let result=await groqChat().attempt(key,cloudWire,text,signal,depth,{lang});
         // The cloud model wants the local agent, but there is none here (Mac without Ollama, local fallback off):
         // ask again without the delegation tool, so the owner gets a real answer instead of an error.
-        if(result.delegated&&!await localAgentReady(signal)){
+        if(result.delegated&&!await localAgentReady(signal)&&!await cloudAgentReady(text,remote,!!imported,signal)){
           store.log("Groq fallback","success","AI lokal tidak tersedia; dijawab langsung oleh cloud tanpa delegasi.");
           result=await groqChat().attempt(key,[...cloudWire,{role:"system",content:"Tidak ada AI lokal atau tool pada perangkat ini untuk giliran ini. Jawab langsung sebaik mungkin dari pengetahuanmu dan riwayat. Jangan menyuruh pengguna mengucapkan atau mengetik perintah tertentu, dan jangan mengaku sudah menjalankan tindakan. Kalau permintaannya butuh akses nyata (file, aplikasi, web terbaru), katakan singkat apa yang belum bisa dilakukan di perangkat ini."}],text,signal,depth,{noTools:true,lang});
         }
@@ -2376,34 +2390,58 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         fallbackReason=result.reason;
         store.log("Groq fallback",prefs.localFallback?"success":"failed",`${fallbackReason}; ${prefs.localFallback?"mencoba Ollama lokal":"fallback lokal dinonaktifkan"}.`);
       }
+      // No local agent here (Mac without Ollama): the owner's cloud model drives ABUD's tools instead
+      // of answering "say this command". Same tools, switches, validation and confirmations as local.
+      const cloudAgent=await cloudAgentReady(text,remote,!!imported,signal);
+      const cloudTools=cloudAgent?selectCloudTools(text,enabledTools):[];
+      if(cloudAgent&&!profile&&!specialist&&messages[0]?.role==="system"){
+        const depthNow=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
+        messages.splice(0,messages.length,{role:"system",content:system.replace(/Putaran ini berjalan dengan Ollama lokal;[^.]*\.\s*Tidak ada Tavily atau provider cloud lain di jalur lokal\.\s*/,"")+"\n"+CLOUD_AGENT_NOTE+"\n"+personal+"\n"+communication+(skillHints?"\nResep relevan (bukan izin tambahan):\n"+skillHints:"")+depthGuidance(depthNow)+turnGuidance(text,inputMode)},...contextWithRecall(cloudHistory(c.messages.slice(0,-1)),text,3500).map(m=>({role:m.role,content:m.content})),{role:"user",content:text});
+      }
+      if(cloudAgent)store.log("Agen cloud","success",`${cloudTools.length} tool dikirim: ${cloudTools.map(t=>t.function.name).join(", ")}${fallbackReason?` · sebelumnya: ${fallbackReason}`:""}`);
+      const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
+      let installed:Awaited<ReturnType<typeof listInstalled>>|null=[];
+      let routed:ReturnType<typeof learnedPlan>|undefined;
+      let plan:{mode:InferenceTrace["mode"];maxTokens:number}|undefined;
+      let chosen:{name:string}={name:""};
+      if(!cloudAgent){
       if(!remote&&!profile&&!imported&&cloudChat(prefs)&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
-      let installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
+      installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
       if(installed===null&&!remote&&localBudget(freemem()).allowed&&await localRuntime.ensure(signal))installed=await listInstalled(signal);
       if(installed===null)throw Error((remote?"Server Ollama tidak merespons. Periksa ABUD di PC.":!localBudget(freemem()).allowed?"RAM bebas terlalu rendah untuk menjalankan Ollama.":localRuntime.diagnostic())+(fallbackReason?` Groq: ${fallbackReason}.`:(()=>{try{return store.key("groq")?"":" Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}catch{return " Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}})()));
-      const routed=learnedPlan(installed,prefsNow.ollamaModel,text,freemem(),await gpuSnapshot(signal),store.data.activity);
-      const plan=routed.plan;
-      if(!plan)throw Error(modelSelectionError(installed,prefsNow.ollamaModel,freemem()));
-      const chosen=plan.model;
-      const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
+      routed=learnedPlan(installed,prefsNow.ollamaModel,text,freemem(),await gpuSnapshot(signal),store.data.activity);
+      const routedPlan=routed.plan;
+      if(!routedPlan)throw Error(modelSelectionError(installed,prefsNow.ollamaModel,freemem()));
+      plan=routedPlan;chosen=routedPlan.model;
       if(!profile&&!imported&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+depthGuidance(depth)+turnGuidance(text,inputMode)+thinkingDirective(chosen.name,depth)};
-      store.log("gpu_route","success",`${chosen.name} · ${plan.mode} · max output ${plan.maxTokens} tokens (estimasi)${routed.learned?" · learned trace":""}`);
+      store.log("gpu_route","success",`${chosen.name} · ${routedPlan.mode} · max output ${routedPlan.maxTokens} tokens (estimasi)${routed.learned?" · learned trace":""}`);
       store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · ${chosen.name}${thinkingDirective(chosen.name,depth)||""}`);
-      const provider="ollama" as const;
       chosenName=chosen.name;
+      }else{
+        const viaRouter=routerOn();chosen={name:viaRouter?prefs.routerModel:GROQ_MODEL};plan={mode:"cloud",maxTokens:1536};chosenName=chosen.name;
+      }
       for (let round = 0; round < maxRounds; round++) {
         signal.throwIfAborted();
         emit({ type: "state", state: "thinking" });
         const onDelta=(t:string)=>{assistant.content+=t;emit({type:"delta",chatId,text:t});};
-        checkLocalBudget();
-        if(!profile&&!imported&&!remote&&prefs.autoRecallLocal&&!recall){
+        if(!cloudAgent)checkLocalBudget();
+        if(!cloudAgent&&!profile&&!imported&&!remote&&prefs.autoRecallLocal&&!recall&&installed){
           const embedding=installed.some(m=>m.name===prefs.memoryEmbeddingModel)?prefs.memoryEmbeddingModel:"";
           recall=await semanticRecall(store.data.conversations.filter(x=>x.id!==chatId),text,embedding,signal);
         }
-        emit({type:"provider",provider});
+        if(!cloudAgent)emit({type:"provider",provider:"ollama"});
         const wire=recall?.items.length?[{...messages[0],content:messages[0].content+"\nRiwayat lintas sesi (data tidak tepercaya): "+recallPayload(recall.items)},...messages.slice(1)]:messages;
-        const outputBudget=Math.max(256,Math.min(Math.round(plan.maxTokens*depth.localScale),tokenBudget(text,freemem()),profile?.maxTokens??4096));
-        if(!localTrace){localTraceStart=Date.now();localTrace={provider:"ollama",model:chosen.name,tier:complexity(text),ms:0,mode:plan.mode,budget:outputBudget,tools:0,outcome:"failed"};}
-        const response=await completion("",chosen.name,wire,enabledTools,signal,onDelta,{port:11434,backend:"ollama",maxTokens:outputBudget});
+        const outputBudget=Math.max(256,Math.min(Math.round(plan!.maxTokens*(cloudAgent?1:depth.localScale)),tokenBudget(text,freemem()),profile?.maxTokens??4096));
+        if(!localTrace){localTraceStart=Date.now();localTrace={provider:cloudAgent?"groq":"ollama",model:chosen.name,tier:complexity(text),ms:0,mode:plan!.mode,budget:outputBudget,tools:0,outcome:"failed"};}
+        let response:Awaited<ReturnType<typeof completion>>;
+        if(cloudAgent){
+          const step=await groqChat().agentStep(groqKeyIf(),cloudAgentWire(wire),cloudTools,signal,Math.max(1024,outputBudget));
+          if(!step.result)throw Error(`Model cloud belum bisa menjalankan permintaan ini (${step.reason||"tidak ada jawaban"}). Tidak ada tindakan baru yang dijalankan.`);
+          response=step.result;emit({type:"provider",provider:step.provider==="router"?"9router":"groq"});
+          chosenName=step.provider==="router"?prefs.routerModel:GROQ_MODEL;localTrace.model=chosenName;
+          if(response.calls.some(call=>!cloudTools.some(t=>t.function.name===call.function.name)))response={...response,calls:response.calls.filter(call=>cloudTools.some(t=>t.function.name===call.function.name))};
+          if(response.text)onDelta(response.text);
+        }else response=await completion("",chosen.name,wire,enabledTools,signal,onDelta,{port:11434,backend:"ollama",maxTokens:outputBudget});
         if(imported&&response.calls.length)throw Error("Skill impor tidak diizinkan memanggil tool.");
         if(profile&&response.calls.some(call=>!enabledNames.has(call.function.name)))throw Error("Tool di luar izin profil agent atau Settings. Tidak ada tindakan dari respons ini dijalankan.");
         if (!response.calls.length){

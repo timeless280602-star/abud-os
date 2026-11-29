@@ -786,7 +786,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC3</span>
+          <span className="version">PERSONAL AI / V1.0 RC4</span>
         </div>
         <div className="top-status">
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}
@@ -1600,6 +1600,8 @@ function SettingsPanel({
         <label className="checkbox"><input type="checkbox" checked={p.groqFreeChat} onChange={e=>field("groqFreeChat",e.target.checked)}/> Groq Chat cepat (Free tier)</label>
         <p className="help">GPT-OSS 20B · kuota dipantau dari respons · gunakan Groq API key lama di Voice / Original & Free. Konfirmasi akun Free tier tanpa pembayaran. Auto-recall lintas sesi hanya untuk chat lokal; semantic routing tetap tersedia dengan izin terpisah.</p>
         <label className="checkbox"><input type="checkbox" checked={p.localFallback} onChange={e=>field("localFallback",e.target.checked)}/> Izinkan fallback chat ke Ollama lokal</label>
+        <label className="checkbox"><input type="checkbox" checked={p.cloudAgent!==false} onChange={e=>field("cloudAgent",e.target.checked)}/> Agen cloud: 9Router/Groq menjalankan tool ABUD saat tidak ada AI lokal</label>
+        <p className="help">Untuk Mac tanpa Ollama. Permintaan seperti "bukain Spotify" atau "ingetin jam 7" langsung dijalankan oleh model cloud lewat tool ABUD (izin dan konfirmasi tetap sama), bukan dijawab "ucapkan perintah ini". Hanya tool yang relevan dikirim; hasil tool dipotong dan disaring dari kredensial. Layar langsung dan memori lintas sesi tidak pernah dikirim.</p>
         <p className="help">Matikan jika ingin memakai Groq dan tool langsung tanpa mencoba Ollama saat chat gagal. Tindakan privat yang khusus lokal tetap membutuhkan runtime lokal.</p>
         <label className="checkbox"><input type="checkbox" checked={p.selfCheck} onChange={e=>field("selfCheck",e.target.checked)}/> Koreksi diri: periksa jawaban sebelum disimpan</label>
         <p className="help">Cek lokal tanpa biaya: hitungan "a x b = c", klaim sudah melakukan tindakan padahal tidak ada tindakan, tautan yang tidak berasal dari sumber, dan bahasa jawaban. Temuan ditambahkan sebagai catatan, jawaban asli tidak diubah diam-diam.</p>

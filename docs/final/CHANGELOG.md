@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.4 (2026-11-29, Agen cloud)
+- Perbaikan Mac tanpa AI lokal: permintaan tindakan ("bukain Spotify", "simpenin di notes", "ingetin jam 7") sekarang langsung DIJALANKAN oleh model cloud (9Router, lalu Groq) lewat tool ABUD asli, bukan dijawab "ucapkan perintah ini". Izin Settings, validasi argumen, dan konfirmasi desktop sama persis dengan jalur Ollama.
+- Hanya tool yang relevan dikirim (maks 12); `inspect_screen` dan memori lintas sesi tidak pernah dikirim; hasil tool dipotong 3.500 karakter dan disaring dari kredensial.
+- Tool baru: `open_installed_app` (aplikasi terinstal; aplikasi umum seperti Spotify/Chrome/Word tanpa akses penuh, lainnya perlu akses penuh) dan `open_file`. `open_app` dan `open_chrome` kini jalan di macOS (TextEdit/Calculator, Chrome atau browser bawaan).
+- Pengaturan → AI: "Agen cloud" (default aktif).
+
 ## Unreleased (2026-11-29, ABUD Server)
 - ABUD Server opsional (`server/`, Python): API FastAPI kompatibel OpenAI dengan token, memori vektor PostgreSQL + pgvector, cache Redis, inferensi vLLM → transformers → 9Router dengan perpindahan otomatis, RAG lewat LangChain core, dan model hub (katalog sesuai RTX 3060 Ti 8 GB, unduh safetensors saja). Docker Compose dengan profil `gpu` untuk vLLM. Panduan: `server/README.md`, arsitektur: `docs/final/ABUD_SERVER.md`.
 - Settings → AI: "ABUD Server" (default mati). Kalau aktif, ingatan lintas percakapan memakai embedding dari server; server mati → kembali ke pencarian kata kunci. Server juga bisa dipakai sebagai otak chat lewat kolom 9Router (`<server>/v1`, model `abud-local`).

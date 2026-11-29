@@ -158,5 +158,29 @@ export class GroqHybrid {
    const why=this.failure(e,signal);return usePartial(via?via+'; '+why:why);
   }
  }
+ /**
+  * One buffered step of the cloud agent loop with ABUD's real tools: 9Router first, then Groq.
+  * Returns the completion (text and/or tool calls) and which provider answered; never throws
+  * unless the user cancelled.
+  */
+ async agentStep(key:string,messages:WireMessage[],tools:unknown[],signal:AbortSignal,maxTokens=1536):Promise<{result?:Awaited<ReturnType<typeof completion>>;reason:string;provider?:CloudProvider}>{
+  signal.throwIfAborted();
+  if(messages.some(m=>m.role!=='tool'&&sensitiveClipboard(m.content??'')||m.tool_calls?.some(c=>sensitiveClipboard(c.function.arguments))))return {reason:'Konteks diduga mengandung kredensial; hanya pemrosesan lokal'};
+  const usable=(r?:Awaited<ReturnType<typeof completion>>)=>!!r&&(r.calls.length>0||!!r.text.trim()&&!r.text.trimStart().startsWith('ABUD_LOCAL_RESULT_V1'));
+  const routed=await this.viaRouter(messages,tools,maxTokens,signal,45000);
+  if(usable(routed.result)){this.lastProvider='router';return {result:routed.result,reason:'',provider:'router'};}
+  const via=routed.reason||(routed.result?'9Router mengirim jawaban kosong':'');
+  if(!key)return {reason:(via?via+'; ':'')+'API key Groq belum tersedia'};
+  const estimate=Math.ceil(JSON.stringify([messages,tools]).length/3)+256;
+  const blocked=this.reason(estimate+maxTokens);if(blocked)return {reason:(via?via+'; ':'')+blocked};
+  try{
+   const run=(budget:number)=>completion(key,GROQ_MODEL,messages,tools,signal,()=>{},undefined,{maxTokens:budget,effort:'low',onHeaders:h=>this.observe(h),onUsage:()=>{}});
+   let result=await run(maxTokens);signal.throwIfAborted();
+   // gpt-oss can spend a small budget on reasoning alone: one larger retry when quota permits.
+   if(!usable(result)&&!this.reason(estimate+4096)){result=await run(4096);signal.throwIfAborted();}
+   if(!usable(result))return {reason:(via?via+'; ':'')+'Groq tidak mengirim jawaban atau tool call'};
+   this.lastProvider='groq';return {result,reason:'',provider:'groq'};
+  }catch(e){const why=this.failure(e,signal);return {reason:via?via+'; '+why:why};}
+ }
  lastProvider?:CloudProvider;
 }

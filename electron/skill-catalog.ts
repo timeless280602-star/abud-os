@@ -3,7 +3,7 @@ import { freeTools } from './free-policy';
 
 // Bundled recipes are guidance, never executable code or authorization grants.
 type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'>;
-const desktopOnly = new Set(['create_routine','analyze_dataset','calendar_create','calendar_upcoming','recall_history','window_list','window_find','window_inspect','window_focus','window_click','capture_screenshot']);
+const desktopOnly = new Set(['create_routine','analyze_dataset','calendar_create','calendar_upcoming','recall_history','window_list','window_find','window_inspect','window_focus','window_click','capture_screenshot','open_installed_app','open_file']);
 export function allowedSkillGroups(p:Policy) {
  return (['browser','files','memory'] as const).filter(k=>p[k==='browser'?'skillBrowser':k==='files'?'skillFiles':'skillMemory']);
 }
