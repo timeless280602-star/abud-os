@@ -65,3 +65,8 @@ Laporan mentah: `soak-report-rc13.json`. Batas yang membuat tes gagal: pertumbuh
 - `tests/ghost.test.ts`: 6 tests (local vs internet hosts incl. look-alikes such as localhost.evil.com and 172.32.x, schemes, the fetch guard turns on and off live, chat commands, web tools and the browser skill group hidden).
 - `npm run test:cloud-agent`: "mode hantu" turned it on with a note that no local AI is available, no cloud chat call reached the mock, `fetch("https://example.com")` and `shell.openExternal` were refused in the main process while a local address was not, the header switch turned it off, and cloud chat answered again.
 - Not checked: other programs (Ollama, winget) are not covered by design; real Windows/macOS.
+
+## RC19 CONTEXT SWITCH (2026-11-29, Linux, mock model)
+- `tests/context-mode.test.ts`: 6 tests (commands incl. no clash with "mode mini"/"mode hantu", apply and restore, a hand-changed setting is kept, switching modes starts from the original values, stored state validation refuses unrelated keys such as guardianLevel).
+- `npm run test:cloud-agent`: "mode rapat" then "gue mau main game dulu" changed the settings with a header chip, "mode normal" restored everything except `muted`, which was changed by hand, and the chip went away.
+- Not checked end to end: OS notifications being held (the check is one function, `osNotifyAllowed`, used by the monitor and task notifications).

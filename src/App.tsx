@@ -10,6 +10,7 @@ import { MeetingPanel } from "./MeetingPanel";
 import { HomePanel } from "./HomePanel";
 import { InboxPanel } from "./InboxPanel";
 import { MissionPanel } from "./MissionPanel";
+import { ModeChip } from "./ModeChip";
 import { StudioPanel } from "./StudioPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
 import { ReauthPrompt } from "./ReauthPrompt";
@@ -797,9 +798,10 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC18</span>
+          <span className="version">PERSONAL AI / V1.0 RC19</span>
         </div>
         <div className="top-status">
+          {api&&<ModeChip api={api}/>}
           {api&&<button className={"diagnostics-control ghost-control"+(p.ghostMode?" on":"")} aria-pressed={!!p.ghostMode} title={p.ghostMode?"Mode Hantu aktif: ABUD tidak memakai internet. Klik untuk mematikan.":"Mode Hantu: putus dari internet, hanya AI lokal dan jaringan rumah"} onClick={()=>void run(async()=>{await api.call("ghostSet",{on:!p.ghostMode});})}>{p.ghostMode?"HANTU AKTIF":"HANTU"}</button>}
           {api&&<button className="diagnostics-control" title="Mode mini: jendela kecil selalu di atas" onClick={()=>void api.call("miniToggle").catch(()=>{})}>MINI</button>}
           {api&&<button className="emergency-control" disabled={!safetyStatus} onClick={()=>void run(async()=>{const v=await api.call<{locked:boolean;reason:string}>(safetyLocked.current?"emergencyResume":"emergencyStop");applySafety(v);})}>{safetyStatus?.locked?"RESUME":"EMERGENCY STOP"}</button>}

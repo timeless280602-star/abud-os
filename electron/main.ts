@@ -19,6 +19,7 @@ import { probeSite, dueSites, describeProbe } from "./sentinel";
 import { PulseRecorder, buildPulse, type PulseSite } from "../shared/pulse";
 import { forgeCommand, FORGE_PROMPT, extractSkillMd } from "./forge";
 import { installGhostFetch, ghostAllows, ghostCommand, GHOST_ERROR } from "./ghost";
+import { contextCommand as modeCommand, enterMode, exitMode, validModeState, PROFILES, type ContextMode, type ModeState } from "../shared/context-mode";
 import { Inbox, type InboxSource } from "./inbox";
 import { PcControl, PC_ACTION_LABEL, type PcAction } from "./connect/pc-control";
 import { buildMission } from "../shared/mission";
@@ -772,7 +773,7 @@ function siteStatusText():string{
 async function monitorTick(){
   const events=monitorEngine.evaluate(rules(),await monitorSnapshot());
   for(const e of events){toInbox("monitor",e.title,e.detail,e.ruleId+":"+e.at);store.log("Pemantau","success",e.title.slice(0,120));
-    try{if(Notification.isSupported()){const n=new Notification({title:"ABUD · "+e.title,body:e.detail.slice(0,240),silent:true});n.on("click",()=>{if(win&&!win.isDestroyed())win.show();});n.show();}}catch{/* best effort */}}
+    try{if(osNotifyAllowed()&&Notification.isSupported()){const n=new Notification({title:"ABUD · "+e.title,body:e.detail.slice(0,240),silent:true});n.on("click",()=>{if(win&&!win.isDestroyed())win.show();});n.show();}}catch{/* best effort */}}
 }
 /** Turns a parsed request into a validated rule, resolving folders and devices against what the owner already has. */
 async function monitorRuleFrom(req:NonNullable<ReturnType<typeof parseMonitorRequest>>):Promise<MonitorRule>{
@@ -944,6 +945,22 @@ function macPorts():MacPermissionPorts{
 /** 9Router (owner-run OpenAI-compatible combo) is used first when enabled; Groq stays the fallback. */
 /** GHOST MODE: one switch for "nothing leaves this computer or the home network". */
 const ghostOn=()=>{try{return !!store?.data?.preferences?.ghostMode;}catch{return false;}};
+/** CONTEXT SWITCH: the active situation mode (rapat/fokus/game) and the settings it will put back. */
+const modeFile=()=>join(dataRoot(),"context-mode.json");
+function modeState():ModeState|undefined{try{return existsSync(modeFile())?validModeState(JSON.parse(readFileSync(modeFile(),"utf8"))):undefined;}catch{return undefined;}}
+/** OS notifications are held while a mode asks for quiet; everything still lands in the Inbox. */
+const osNotifyAllowed=()=>{const m=modeState();return !m||PROFILES[m.mode].osNotifications;};
+function setContextMode(mode:ContextMode|undefined):{state?:ModeState;kept:string[]}{
+  const old=store.data.preferences,cur=modeState();let next=old,state:ModeState|undefined,kept:string[]=[];
+  if(mode){const r=enterMode(old,cur,mode);next=r.prefs;state=r.state;}
+  else if(cur){const r=exitMode(old,cur);next=r.prefs;kept=r.kept;}
+  else return {kept};
+  store.data.preferences=next;try{store.save();}catch(e){store.data.preferences=old;throw e;}
+  if(state){const tmp=modeFile()+".tmp";writeFileSync(tmp,JSON.stringify(state),{mode:0o600});renameSync(tmp,modeFile());}else{try{rmSync(modeFile(),{force:true});}catch{/* gone */}}
+  store.log("Mode situasi","success",state?PROFILES[state.mode].label:"normal");emit({type:"changed"});
+  return {state,kept};
+}
+function modeStatusText(){const m=modeState();return m?`Sekarang mode ${PROFILES[m.mode].label} (sejak ${new Date(m.since).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}): ${PROFILES[m.mode].summary}. Ketik "mode normal" untuk kembali.`:"Sekarang mode normal. Pilihan: \"mode rapat\", \"mode fokus\", \"mode game\".";}
 function setGhost(on:boolean){const old=store.data.preferences;if(!!old.ghostMode===on)return;store.data.preferences={...old,ghostMode:on};try{store.save();}catch(e){store.data.preferences=old;throw e;}store.log("Mode Hantu","success",on?"aktif":"mati");emit({type:"changed"});}
 function routerTarget():RouterTarget|undefined{
   const p=store.data.preferences;if(!p.routerEnabled||!p.routerModel||p.ghostMode)return undefined;
@@ -1681,6 +1698,12 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         try{reply=rc.kind==="run"?await runReplay(rc.name,rc.values,chatId,!!shadowReq,signal):replayHandle(rc,chatId)??"";}
         catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}
         return localResult(reply);}}
+    // CONTEXT SWITCH from chat: "mode rapat/fokus/game", "mode normal", "mode apa sekarang". Desktop only.
+    {const cm=remote||shadowReq?undefined:modeCommand(text);
+      if(cm){store.chat(chatId);
+        if(cm.kind==="status")return localResult(modeStatusText());
+        if(cm.kind==="exit"){const had=modeState();const r=setContextMode(undefined);return localResult(had?`Kembali ke mode normal. Pengaturan sebelum mode ${PROFILES[had.mode].label} dipulihkan${r.kept.length?`, kecuali yang kamu ubah sendiri selama mode itu (${r.kept.join(", ")})`:""}.`:"Sudah mode normal.");}
+        const r=setContextMode(cm.mode);return localResult(`Mode ${PROFILES[cm.mode].label} aktif: ${PROFILES[cm.mode].summary}. Ketik "mode normal" untuk kembali; pengaturanmu yang lama dipulihkan.`+(r.state?"":""));}}
     // GHOST MODE from chat: "mode hantu" / "matikan mode hantu" / "status mode hantu". Desktop only.
     {const g=remote||shadowReq?undefined:ghostCommand(text);
       if(g){store.chat(chatId);
@@ -2897,6 +2920,7 @@ function notifyScheduled(task:ScheduledTask){
   toInbox("task",(success?"Tugas selesai: ":"Tugas perlu perhatian: ")+task.title,success?"":(task.error||task.status),task.id+":"+task.status+":"+(task.runs??0));
   const policy=routineNotification(task.kind,success,store.data.preferences);
   if(policy.alarm)alarmPlayer.play();
+  if(policy.toast&&!osNotifyAllowed())return;
   if(policy.toast&&Notification.isSupported()){
     const notification=new Notification({title:success?"ABUD · Tugas selesai":"ABUD · Tugas perlu perhatian",body:task.title+(success?"":": "+(task.error||task.status)),silent:true});
     notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();
@@ -3617,6 +3641,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       return store.snapshot(hotkeyError);
     case "metrics":
       return metrics();
+    case "contextMode":{if(remote)throw Error("Hanya di PC.");if(input&&"mode" in input){const m=input.mode;if(m!==null&&!(m in PROFILES))throw Error("Mode tidak dikenal.");setContextMode(m??undefined);}const st=modeState();return st?{mode:st.mode,label:PROFILES[st.mode].label,summary:PROFILES[st.mode].summary,since:st.since}:{mode:null};}
     case "ghostSet":{if(remote)throw Error("Hanya di PC.");setGhost(!!input?.on);return {on:ghostOn()};}
     case "pulse":{
       if(remote)throw Error("Hanya di PC.");
