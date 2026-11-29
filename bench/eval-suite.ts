@@ -24,6 +24,7 @@ import { dataCommand, parseNumber, answerTableQuestion } from '../shared/data-an
 import { accessCommand, openFileCommand } from '../electron/device-access';
 import { appOpenCommand } from '../electron/app-catalog';
 import { emailDigestCommand } from '../shared/email-digest';
+import { capabilitiesQuestion } from '../shared/capabilities';
 import { deckCommand, saveCommand } from '../shared/deck';
 import { articleCommand } from '../electron/article-reader';
 import { writingKind, checkGuidance } from '../shared/intel/writing';
@@ -127,6 +128,8 @@ route('cabut akses penuh', accessCommand('tolong cabut akses penuh')?.kind === '
 route('"akses penuh itu apa" bukan perintah', !accessCommand('akses penuh itu apa'));
 route('cek 5 email terbaru, mana yang penting', emailDigestCommand('kamu bisa cek gak email terbaru saya 5 email terbaru dan cek yang paling penting itu apa aja yang butuh untuk saya cek')?.count === 5);
 route('"kirim email ke budi" bukan baca email', !emailDigestCommand('kirim email ke budi soal rapat'));
+route('"apa saja yang bisa kamu lakukan" dijawab daftar kemampuan', capabilitiesQuestion('Apa saja yang bisa kamu lakukan, Abud?'));
+route('"bisa bantu bikin ppt?" bukan pertanyaan kemampuan', !capabilitiesQuestion('kamu bisa bantu bikin ppt?'));
 route('bukain aplikasi zoom', appOpenCommand('bukain aplikasi zoom')?.kind === 'open');
 route('"buka file laporan" bukan buka aplikasi', !appOpenCommand('buka file laporan') && openFileCommand('buka file laporan') === 'laporan');
 

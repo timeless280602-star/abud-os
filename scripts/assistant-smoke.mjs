@@ -42,6 +42,8 @@ try {
   const xlsx = await ask("tolong analisa file biaya.xlsx");
   assert.match(xlsx, /biaya\.xlsx · sheet Biaya/, xlsx);
   assert.match(xlsx, /total Rp21\.000\.000/, xlsx);
+  const can = await ask("Apa saja yang bisa kamu lakukan, Abud?");
+  assert.match(can, /Ini yang bisa gue bantu[\s\S]*cek 5 email terbaru/, can);
   const mail = await ask("kamu bisa cek gak email terbaru saya 5 email terbaru dan cek yang paling penting itu apa aja yang butuh untuk saya cek");
   assert.match(mail, /Gmail belum tersambung ke ABUD[\s\S]*Pengaturan → Integrations/, mail);
   assert.doesNotMatch(mail, /search_web/, mail);

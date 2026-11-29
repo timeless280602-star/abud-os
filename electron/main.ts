@@ -95,6 +95,7 @@ import { actionOutcome, AgentLoopError, TaskGuard, DesktopSession, type WindowTa
 import { semanticRecall, recallPayload } from "./semantic-memory";
 import {planWorkspace,workspaceConfirmation,type WorkspaceInput} from "./google-workspace";
 import {googleRoute,googleExport} from "./google-routing";
+import { capabilitiesQuestion, capabilitiesAnswer } from "../shared/capabilities";
 import { emailDigestCommand, rankEmails, formatDigest, GMAIL_CONNECT_HELP, type DigestMessage } from "../shared/email-digest";
 import { GoogleCalendar, makeEvent, type CalendarInput } from "./calendar";
 import { AlarmPlayer } from "./alarm-player";
@@ -1342,6 +1343,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(home!==undefined){store.chat(chatId);store.log("ABUD Home",/✗|tidak dapat dihubungi/.test(home)?"failed":"success",(remote?"HP":"desktop")+" · "+inputMode);return localResult(home);}
     }
     let direct=directIntent(text);let followUrl:string|undefined;
+    if(capabilitiesQuestion(text)){store.chat(chatId);return localResult(capabilitiesAnswer(inputMode==="voice"));}
     const digest=emailDigestCommand(text);
     if(digest){
       // "cek 5 email terbaru, mana yang penting": read-only list + deterministic importance, never search_web.
@@ -1409,7 +1411,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote&&!phone?.enabled?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -1424,19 +1426,22 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(!intent||intent==="clarify"||intent==="chat"||intent==="chat_new"){
         // A rejected/ambiguous classification is not an execution authorization. The conversation
         // engine can still answer or ask a specific question, with no delegation or tools.
-        const dialogueAllowed=cloudDialogueAllowed;
-        if(!dialogueAllowed())return "Konteks privat lokal sedang aktif. Gue bisa bantu lewat model lokal, tetapi tidak akan mengirim riwayat itu ke Groq.";
+        // Auto-recall of private memory keeps history and memory on this PC, but a question on its own can
+        // still be answered by Groq: only the current utterance is sent, with no history or public context.
+        const dialogueAllowed=()=>{const p=store.data.preferences;return !remote&&!phone?.enabled&&p.groqFreeChat;};
+        const statelessOnly=!!store.data.preferences.autoRecallLocal;
+        if(!dialogueAllowed())return "Chat Groq sedang mati, jadi ucapan ini belum bisa dijawab. Nyalakan Groq di Pengaturan → AI, atau siapkan AI lokal lewat tombol Siapkan AI lokal.";
         const prefs=store.data.preferences;
         // Classifier may suggest a new topic, but this only narrows read-only context.
         const freshTopic=switched||intent==="chat_new";
         if(freshTopic)publicSession.markDialogue(chatId);
-        const publicContext=!freshTopic&&!smallTalk&&allowPublic()&&contextAvailable?publicSession.dialogueContext(chatId):undefined;
+        const publicContext=!statelessOnly&&!freshTopic&&!smallTalk&&allowPublic()&&contextAvailable?publicSession.dialogueContext(chatId):undefined;
         const assertDialogue=()=>{safe();if(!dialogueAllowed()||publicContext&&!allowPublic())throw Error("Izin percakapan berubah.");};
         const c=store.chat(chatId);assertDialogue();
         let answer="";let why=reason;let offer:ReadOffer|undefined;
         if(key){try{
           const offeredKinds=availableOffers();
-          const wire=conversationWire(text,freshTopic?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds);
+          const wire=conversationWire(text,freshTopic||statelessOnly?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds);
           const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
           if(depthGuidance(depth))wire[0]={...wire[0],content:wire[0].content+depthGuidance(depth)};
           {const tone=turnGuidance(text,inputMode);if(tone)wire[0]={...wire[0],content:wire[0].content+tone};}
@@ -2119,7 +2124,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         fallbackReason=result.reason;
         store.log("Groq fallback",prefs.localFallback?"success":"failed",`${fallbackReason}; ${prefs.localFallback?"mencoba Ollama lokal":"fallback lokal dinonaktifkan"}.`);
       }
-      if(!remote&&!profile&&!imported&&prefs.groqFreeChat&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Percakapan dengan auto-recall privat memerlukan model lokal; fallback dimatikan. Semantic routing perintah rutin tetap aktif.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
+      if(!remote&&!profile&&!imported&&prefs.groqFreeChat&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
       let installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
       if(installed===null&&!remote&&localBudget(freemem()).allowed&&await localRuntime.ensure(signal))installed=await listInstalled(signal);
       if(installed===null)throw Error((remote?"Server Ollama tidak merespons. Periksa ABUD di PC.":!localBudget(freemem()).allowed?"RAM bebas terlalu rendah untuk menjalankan Ollama.":localRuntime.diagnostic())+(fallbackReason?` Groq: ${fallbackReason}.`:(()=>{try{return store.key("groq")?"":" Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}catch{return " Isi Groq API key di Pengaturan → AI & Model agar percakapan berjalan tanpa Ollama.";}})()));
