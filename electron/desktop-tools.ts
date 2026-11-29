@@ -17,11 +17,25 @@ export function chromeCandidates(env: NodeJS.ProcessEnv = process.env) {
     .filter((p): p is string => !!p)
     .map((p) => join(p, "Google", "Chrome", "Application", "chrome.exe"));
 }
+/** macOS: Chrome when installed (system or user Applications), otherwise the default browser. */
+export function macBrowserCommand(url: string, exists: (p: string) => boolean, home: string): { args: string[]; browser: "chrome" | "default" } {
+  const chrome = ["/Applications/Google Chrome.app", home ? join(home, "Applications", "Google Chrome.app") : ""].filter(Boolean).find(exists);
+  return chrome ? { args: ["-a", chrome, url], browser: "chrome" } : { args: [url], browser: "default" };
+}
 export async function openChrome(url: string, signal?: AbortSignal) {
   safeUrl.parse(url);
   signal?.throwIfAborted();
+  if (process.platform === "darwin") {
+    const { args, browser } = macBrowserCommand(url, existsSync, process.env.HOME ?? "");
+    await new Promise<void>((resolve, reject) => {
+      const p = spawn("/usr/bin/open", args, { shell: false, detached: true, stdio: "ignore" });
+      p.once("error", () => reject(Error("Browser gagal dibuka")));
+      p.once("exit", (code) => (code === 0 ? resolve() : reject(Error(browser === "chrome" ? "Chrome gagal dibuka" : "Browser bawaan gagal dibuka"))));
+    });
+    return { url, status: browser === "chrome" ? "URL dikirim ke Chrome. Pemuatan halaman belum diverifikasi." : "Chrome tidak ditemukan; URL dibuka di browser bawaan macOS. Pemuatan halaman belum diverifikasi." };
+  }
   if (process.platform !== "win32")
-    throw Error("Kontrol Chrome ini memerlukan Windows.");
+    throw Error("Kontrol Chrome ini memerlukan Windows atau macOS.");
   const exe = chromeCandidates().find(existsSync);
   if (!exe)
     throw Error(

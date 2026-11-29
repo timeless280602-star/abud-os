@@ -8,7 +8,7 @@ function canonical(v:unknown):string {
 }
 // Dispatch acknowledgement is not proof that the external effect occurred.
 export function actionOutcome(name:string,result:unknown):'success'|'unverified' {
- if(['open_app','open_url','open_folder','open_chrome','search_web','type_text','window_click','skill_run'].includes(name))return 'unverified';
+ if(['open_app','open_installed_app','open_file','open_url','open_folder','open_chrome','search_web','type_text','window_click','skill_run'].includes(name))return 'unverified';
  if(result&&typeof result==='object'&&'verified' in result&&result.verified===false)return 'unverified';
  return 'success';
 }
