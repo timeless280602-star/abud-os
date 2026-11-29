@@ -30,6 +30,8 @@ import { deckCommand as textDeckCommand, deckPrompt as textDeckPrompt, parseDeck
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
+import { parseToolArgs, toolResultSummary, partialAnswer, plainReply, commandDeflection, failureLine } from "../shared/intel/response-guard";
+import { conversationLanguage } from "../shared/intel/language";
 import { ContextHub } from "../shared/intel/context-hub";
 import { handleFollowUp, type EngineResult } from "./core/context-intel";
 import { formatGoogle } from "./core/google-format";
@@ -1397,6 +1399,16 @@ async function gpuSnapshot(signal:AbortSignal):Promise<GpuSnapshot>{
 function importedTemplates():Template[]{try{const f=join(dataRoot(),"templates.json");return existsSync(f)?validatePack(JSON.parse(readFileSync(f,"utf8"))):[];}catch{return [];}}
 const allTemplates=()=>[...BUILTIN,...importedTemplates()];
 /** F02 self-correction: deterministic review of a finished model answer; findings are appended visibly. */
+/** The owner's latest earlier messages in this chat, so a short "ok"/"2 jam" keeps the chat's language. */
+function earlierUserTurns(messages:readonly {role:string;content:unknown}[]):string[]{return messages.filter(m=>m.role==="user"&&typeof m.content==="string").slice(-4).map(m=>String(m.content).slice(0,500));}
+/** A local tool-capable agent exists right now (Ollama answering with at least one model, local fallback on). */
+let localAgentSeen:{at:number;ready:boolean}|undefined;
+async function localAgentReady(signal:AbortSignal){
+  if(store.data.preferences.localFallback===false)return false;
+  if(localAgentSeen&&Date.now()-localAgentSeen.at<30000)return localAgentSeen.ready;
+  let ready=false;try{ready=(await listInstalled(AbortSignal.any([signal,AbortSignal.timeout(1500)]))).length>0;}catch{signal.throwIfAborted();}
+  localAgentSeen={at:Date.now(),ready};return ready;
+}
 function selfCorrect(chatId:string,question:string,assistant:{content:string},toolsSucceeded:number,sources="",stream=true){
   if(!store.data.preferences.selfCheck||!assistant.content)return;
   const r=reviewAnswer({question,answer:assistant.content,toolsSucceeded,sources});
@@ -1631,7 +1643,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }catch{guard();reason="Classifier Groq gagal atau melewati batas waktu.";}}
       if(intent){store.log("Semantic routing","success",typeof intent==="string"?intent:intent.kind==="route"?intent.command.split(" ").slice(0,2).join(" "):intent.kind);}
       else store.log("Semantic routing","failed",reason);
-      if(!intent||intent==="clarify"||intent==="chat"||intent==="chat_new"){
+      dialogue: if(!intent||intent==="clarify"||intent==="chat"||intent==="chat_new"){
         // A rejected/ambiguous classification is not an execution authorization. The conversation
         // engine can still answer or ask a specific question, with no delegation or tools.
         // Auto-recall of private memory keeps history and memory on this PC, but a question on its own can
@@ -1647,24 +1659,28 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const publicContext=!freshTopic&&!smallTalk&&allowPublic()&&contextAvailable?publicSession.dialogueContext(chatId):undefined;void statelessOnly;
         const assertDialogue=()=>{safe();if(!dialogueAllowed()||publicContext&&!allowPublic())throw Error("Izin percakapan berubah.");};
         const c=store.chat(chatId);assertDialogue();
-        let answer="";let why=reason;let offer:ReadOffer|undefined;
+        let answer="";let why=reason;let offer:ReadOffer|undefined;let actionRequested=false;let handoff=false;
         if(key||routerOn()){try{
           const offeredKinds=availableOffers();
-          const wire=conversationWire(text,freshTopic?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds,ownerMemory(text));
+          handoff=prefs.enableTools&&!smallTalk&&await localAgentReady(signal);
+          const wire=conversationWire(text,freshTopic?[]:c.messages,publicContext,prefs.conversationStyle,prefs.responseLength,inputMode,offeredKinds,ownerMemory(text),handoff);
           {const mem=await memoryTurn(text,chatId,signal);if(mem)wire[0]={...wire[0],content:wire[0].content+"\n\n"+mem};}
           const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
           if(depthGuidance(depth))wire[0]={...wire[0],content:wire[0].content+depthGuidance(depth)};
-          {const tone=turnGuidance(text,inputMode);if(tone)wire[0]={...wire[0],content:wire[0].content+tone};}
+          {const tone=turnGuidance(text,inputMode,earlierUserTurns(c.messages));if(tone)wire[0]={...wire[0],content:wire[0].content+tone};}
           store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}`);
           emit({type:"state",state:"thinking"});
-          const result=await groqChat().research(key,wire,AbortSignal.any([signal,AbortSignal.timeout(depth.depth==="deep"?45000:30000)]),depth);assertDialogue();
+          const result=await groqChat().research(key,wire,AbortSignal.any([signal,AbortSignal.timeout(depth.depth==="deep"?75000:50000)]),depth,{partial:true,lang:conversationLanguage(text,earlierUserTurns(c.messages))});assertDialogue();
           if(result.result)result.result={...result.result,text:memoryLayer().absorbReply(result.result.text)};
-          const proposal=dialogueProposal(result.result,availableOffers().filter(k=>offeredKinds.includes(k)));answer=proposal?.answer??"";offer=proposal?.offer;
+          const proposal=dialogueProposal(result.result,availableOffers().filter(k=>offeredKinds.includes(k)));answer=proposal?.answer??"";offer=proposal?.offer;if(proposal?.action)actionRequested=true;
           why=result.reason||(!answer?"Respons percakapan tidak valid.":"");
         }catch{assertDialogue();why="Percakapan Groq tidak tersedia.";}}
         if(inputMode==="voice"&&answer)answer=conciseVoiceAnswer(answer,text);
         if(answer){const checked={content:answer};selfCorrect(chatId,text,checked,0,publicContext?JSON.stringify(publicContext):"",false);answer=checked.content;}
-        if(!answer){store.log("Conversation V3","failed",why);return "Gue belum bisa menanggapi ucapan itu sekarang. "+why+" Tidak ada tindakan yang dijalankan.";}
+        // "Ucapkan: buka Chrome" is not an answer: let the normal routes and tools handle the request instead.
+        if(handoff&&(actionRequested||answer&&commandDeflection(answer))&&store.data.preferences.enableTools){store.log("Conversation V3","success","Jawaban menyuruh mengucapkan perintah; diteruskan ke jalur tindakan.");intent=undefined;break dialogue;}
+        if(actionRequested&&!answer)why="Tools baru saja dimatikan, jadi tindakan ini belum bisa dijalankan";
+        if(!answer){store.log("Conversation V3","failed",why);return failureLine(text,why);}
         assertDialogue();emit({type:"provider",provider:cloudName()});
         const at=new Date().toISOString();
         const previousLength=c.messages.length,previousUpdated=c.updated,previousTitle=c.title;
@@ -2325,10 +2341,17 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const depth=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
         // Appended after the history (not to the system prompt) so Groq's cached prefix stays stable.
         if(depthGuidance(depth))cloudWire.push({role:"system",content:depthGuidance(depth).trim()});
-        {const tone=turnGuidance(text,inputMode);if(tone)cloudWire.push({role:"system",content:tone.trim()});}
+        {const tone=turnGuidance(text,inputMode,earlierUserTurns(c.messages.slice(0,-1)));if(tone)cloudWire.push({role:"system",content:tone.trim()});}
         {const mem=await memoryTurn(text,chatId,signal);if(mem)cloudWire.push({role:"system",content:mem});}
         store.log("Kedalaman berpikir","success",`${depthLabel(depth.depth)} · ${depth.reason} · Groq effort ${depth.groqEffort}, maks ${depth.cloudTokens} token`);
-        const result=await groqChat().attempt(key,cloudWire,text,signal,depth);
+        const lang=conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1)));
+        let result=await groqChat().attempt(key,cloudWire,text,signal,depth,{lang});
+        // The cloud model wants the local agent, but there is none here (Mac without Ollama, local fallback off):
+        // ask again without the delegation tool, so the owner gets a real answer instead of an error.
+        if(result.delegated&&!await localAgentReady(signal)){
+          store.log("Groq fallback","success","AI lokal tidak tersedia; dijawab langsung oleh cloud tanpa delegasi.");
+          result=await groqChat().attempt(key,[...cloudWire,{role:"system",content:"Tidak ada AI lokal atau tool pada perangkat ini untuk giliran ini. Jawab langsung sebaik mungkin dari pengetahuanmu dan riwayat. Jangan menyuruh pengguna mengucapkan atau mengetik perintah tertentu, dan jangan mengaku sudah menjalankan tindakan. Kalau permintaannya butuh akses nyata (file, aplikasi, web terbaru), katakan singkat apa yang belum bisa dilakukan di perangkat ini."}],text,signal,depth,{noTools:true,lang});
+        }
         if(result.text){
           const viaRouter=result.provider==="router",usedModel=viaRouter?prefs.routerModel:GROQ_MODEL;
           chosenName=usedModel;emit({type:"provider",provider:viaRouter?"9router":"groq"});
@@ -2372,7 +2395,12 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const response=await completion("",chosen.name,wire,enabledTools,signal,onDelta,{port:11434,backend:"ollama",maxTokens:outputBudget});
         if(imported&&response.calls.length)throw Error("Skill impor tidak diizinkan memanggil tool.");
         if(profile&&response.calls.some(call=>!enabledNames.has(call.function.name)))throw Error("Tool di luar izin profil agent atau Settings. Tidak ada tindakan dari respons ini dijalankan.");
-        if (!response.calls.length){localTrace.outcome=response.truncated||!response.text.trim()?"incomplete":"complete";break;}
+        if (!response.calls.length){
+          localTrace.outcome=response.truncated||!response.text.trim()?"incomplete":"complete";
+          // A cut-off local answer says so (and how to continue) instead of ending mid-sentence.
+          if(response.truncated&&assistant.content.trim()){const lang=conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1)));const whole=partialAnswer(assistant.content,lang);const hint=whole.slice(whole.lastIndexOf("\n\n"));assistant.content+=hint;emit({type:"delta",chatId,text:hint});}
+          break;
+        }
         messages.push({
           role: "assistant",
           content: response.text || null,
@@ -2385,7 +2413,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           if(guard.count>=guard.max)throw Error(`Batas ${guard.max} tindakan tercapai. Periksa hasil di Aktivitas sebelum melanjutkan.`);
           const label=call.function.name.slice(0,50);
           try {
-            const parsed=JSON.parse(call.function.arguments);
+            const parsed=parseToolArgs(call.function.arguments);
             guard.begin(call.function.name,parsed);
             emit({type:"taskStep",chatId,count:guard.count,max:guard.max,label,status:"running"});
             if(!enabledNames.has(call.function.name)||!toolEnabled(call.function.name,store.data.preferences,remote))throw Error("Tool tidak diizinkan untuk sesi ini.");
@@ -2419,7 +2447,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       if (!assistant.content)
         assistant.content =
-          guard.succeeded?`Tindakan selesai (${guard.succeeded}), tapi model tidak menulis ringkasan. Periksa Aktivitas untuk hasilnya.`:`Maaf, gue belum berhasil mengerjakan itu, dan belum ada tindakan yang dijalankan${guard.failed?` (${guard.failed} tindakan gagal atau ditolak)`:""}. Coba ulangi dengan kalimat lain, atau sebutkan langsung tindakannya.`;
+          guard.succeeded||guard.unverified?(toolResultSummary(messages,conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1))))||`Tindakan selesai (${guard.succeeded+guard.unverified}). Periksa Aktivitas untuk hasilnya.`):`Maaf, gue belum berhasil mengerjakan itu, dan belum ada tindakan yang dijalankan${guard.failed?` (${guard.failed} tindakan gagal atau ditolak)`:""}. Coba ulangi dengan kalimat lain, atau sebutkan langsung tindakannya.`;
       selfCorrect(chatId,text,assistant,guard.succeeded,messages.filter(m=>m.role==="tool").map(m=>m.content).join("\n").slice(0,200_000));
       store.log("Percakapan", "success", `${chosenName} · ${complexity(text)} · ${Date.now()-turnStart} ms · recall ${recall?.mode??"off"}/${recall?.items.length??0} · tool ${guard.succeeded} hasil / ${guard.unverified} belum terverifikasi / ${guard.failed} gagal`);
       return assistant.content;
@@ -3313,7 +3341,8 @@ async function dispatch(method: Method, input: any, remote = false) {
       return "Ekspor dibatalkan";
     }
     case "chat": {
-      if(remote){if(input.workspaceVisible)throw Error("Workspace privat hanya tersedia di desktop.");return chat(input.chatId,input.text,input.inputMode??"text",remote);}
+      // The phone (and other paired clients) show plain text: never the desktop renderer's envelopes.
+      if(remote){if(input.workspaceVisible)throw Error("Workspace privat hanya tersedia di desktop.");return plainReply(await chat(input.chatId,input.text,input.inputMode??"text",remote));}
       if(input.workspaceVisible!==true)contextHub.hide(input.chatId);
       // Unified Context Intelligence: follow-ups about what ABUD actually showed in this chat.
       const explicitGoogle=googleRoute(input.text);
@@ -3479,28 +3508,38 @@ else {
       }catch(e){console.error("Proactive notification failed",errorText(e));}
     },60000);
     calendar=new GoogleCalendar(join(dataRoot(),"calendar-vault.bin"),{available:()=>safeStorage.isEncryptionAvailable()&&(process.platform!=="linux"||safeStorage.getSelectedStorageBackend()!=="basic_text"),encrypt:s=>safeStorage.encryptString(s),decrypt:b=>safeStorage.decryptString(b)},url=>shell.openExternal(url));
-    let remoteChatId = "";
+    // One remote chat per paired device session (HP and Mac at the same time), newest last; capped.
+    const remoteChats: string[] = [];
+    const remoteAlias = new Map<string, string>();
     phone = new PhoneBridge(
       app.getPath("userData"),
       join(__dirname, "../dist"),
       async (method, input, device, viaOverlay) => phoneCaller.run({ device, viaOverlay: !!viaOverlay }, async () => {
         const m = method as Method;
         const parsed = ipcSchemas[m].parse(input);
-        if (
-          m === "chat" &&
-          (parsed as { chatId: string }).chatId !== remoteChatId
-        )
-          throw Error("Mulai percakapan baru di HP.");
+        if (m === "chat" && !remoteChats.includes((parsed as { chatId: string }).chatId)) {
+          // A chat id from before an ABUD restart: continue in a fresh remote chat (never the desktop chat
+          // that id may name) instead of refusing every message with "Mulai percakapan baru di HP".
+          const stale = (parsed as { chatId: string }).chatId;
+          let fresh = remoteAlias.get(stale);
+          if (!fresh || !remoteChats.includes(fresh)) {
+            fresh = await dispatch("newChat", undefined as never, true) as string;
+            remoteChats.push(fresh); if (remoteChats.length > 8) remoteChats.shift();
+            remoteAlias.set(stale, fresh); if (remoteAlias.size > 8) remoteAlias.delete(remoteAlias.keys().next().value!);
+          }
+          (parsed as { chatId: string }).chatId = fresh;
+        }
         if (m === "newChat") {
-          remoteChatId = await dispatch(m, parsed, true);
-          return remoteChatId;
+          const id = await dispatch(m, parsed, true);
+          remoteChats.push(id); if (remoteChats.length > 8) remoteChats.shift();
+          return id;
         }
         return dispatch(m, parsed, true);
       }),
       async () => {
         active?.abort();
         await activeDone;
-        remoteChatId = "";clearMobileDashboard();
+        remoteChats.length = 0;remoteAlias.clear();clearMobileDashboard();
       },
       { registry: trustedDevices(), approve: approveDevice, overlay: () => !!store.data.preferences.connectOverlay },
     );

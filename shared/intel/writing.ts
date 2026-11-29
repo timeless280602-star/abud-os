@@ -45,7 +45,7 @@ export function checkGuidance(raw: string): string {
 }
 
 /** All per-turn style hints (tone and writing) in one string; empty for ordinary turns. */
-export function turnGuidance(text: string, mode: 'text' | 'voice' = 'text'): string {
+export function turnGuidance(text: string, mode: 'text' | 'voice' = 'text', previous: readonly string[] = []): string {
   const e = readEmotion(text);
-  return emotionExtras(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text))) + languageGuidance(text);
+  return emotionExtras(e, mode) + (mode === 'voice' ? '' : writingGuidance(text) + (e.mood === 'krisis' ? '' : checkGuidance(text))) + languageGuidance(text, previous);
 }

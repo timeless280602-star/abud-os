@@ -28,6 +28,9 @@ import { capabilitiesQuestion } from '../shared/capabilities';
 import { deckCommand, saveCommand } from '../shared/deck';
 import { articleCommand } from '../electron/article-reader';
 import { writingKind, checkGuidance } from '../shared/intel/writing';
+import { replyLanguage, conversationLanguage } from '../shared/intel/language';
+import { parseToolArgs, stripReasoning, commandDeflection, continueRequest, plainReply, failureLine } from '../shared/intel/response-guard';
+import { localResult } from '../shared/local-result';
 
 type Case = { name: string; ok: () => boolean };
 const cats: Record<string, { title: string; cases: Case[] }> = {};
@@ -132,6 +135,28 @@ route('"apa saja yang bisa kamu lakukan" dijawab daftar kemampuan', capabilities
 route('"bisa bantu bikin ppt?" bukan pertanyaan kemampuan', !capabilitiesQuestion('kamu bisa bantu bikin ppt?'));
 route('bukain aplikasi zoom', appOpenCommand('bukain aplikasi zoom')?.kind === 'open');
 route('"buka file laporan" bukan buka aplikasi', !appOpenCommand('buka file laporan') && openFileCommand('buka file laporan') === 'laporan');
+
+// 6. Response robustness: language, context, tool JSON, reasoning leaks, deflection (paraphrases not in unit tests).
+const resp = (name: string, ok: () => boolean) => add('response', 'Ketahanan respons', name, ok);
+const lang = (t: string, want: string) => resp(`bahasa "${t}" → ${want}`, () => replyLanguage(t) === want);
+lang('Could you tell me a joke about cats?', 'en');
+lang('Please summarize this paragraph for me', 'en');
+lang('ana uridu an atakallam ma\'aka bil arabiyah', 'ar');
+lang('مرحبا، ما هو الطقس اليوم؟', 'ar');
+lang('Как тебя зовут?', 'other');
+lang('안녕하세요 반갑습니다', 'other');
+lang('gimana caranya bikin kopi susu yang enak', 'id');
+lang('artiin dong "good morning" ke bahasa indonesia', 'id');
+resp('"oke makasih" setelah obrolan Inggris tetap Inggris', () => conversationLanguage('oke', ['Can you help me write a cover letter for a design job?']) === 'en');
+resp('"2 jam" setelah pertanyaan durasi tetap mengikuti bahasa chat', () => conversationLanguage('2 jam', ['How long should the meeting be?']) === 'en');
+resp('argumen tool kosong dari model jadi objek kosong', () => JSON.stringify(parseToolArgs('')) === '{}');
+resp('argumen tool di dalam ```json``` terbaca', () => parseToolArgs('```json\n{"city":"Bandung"}\n```').city === 'Bandung');
+resp('blok <think> tidak pernah tampil', () => stripReasoning('<think>langkah 1, langkah 2</think>\nHasilnya 12.') === 'Hasilnya 12.');
+resp('"Ucapkan: buka Spotify" dikenali sebagai menyuruh user', () => commandDeflection('Ucapkan: "buka Spotify" ya.'));
+resp('jawaban biasa dengan kutipan bukan deflection', () => !commandDeflection('Pepatah bilang "air tenang menghanyutkan".'));
+resp('"terusin dong" berarti lanjutkan jawaban', () => continueRequest('terusin dong'));
+resp('HP tidak menerima amplop ABUD_LOCAL_RESULT_V1', () => plainReply(localResult('Hasil: 30')) === 'Hasil: 30');
+resp('pesan gagal untuk penanya Inggris dalam bahasa Inggris', () => failureLine('Why is the sky blue?', 'timeout').startsWith("I can't"));
 
 const t0 = performance.now();
 const results = Object.entries(cats).map(([id, c]) => {

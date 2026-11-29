@@ -10,7 +10,8 @@ Dibuat oleh `npm run eval`. Mengukur lapisan deterministik yang memutuskan apa y
 | Kejujuran klaim tindakan | 3 | 3 |
 | Paham emosi dan humor | 9 | 9 |
 | Rute asisten baru | 22 | 22 |
-| **Total** | **81** | **81** |
+| Ketahanan respons | 18 | 18 |
+| **Total** | **99** | **99** |
 
 ## Belum diukur
 

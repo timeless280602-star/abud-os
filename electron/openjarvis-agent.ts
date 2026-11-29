@@ -1,3 +1,4 @@
+import { parseToolArgs } from '../shared/intel/response-guard';
 /* Copyright 2025 The OpenJarvis Authors. Apache-2.0.
  * Modified for ABUD: TypeScript adaptation of the sequential function-calling
  * orchestrator and Python loop guard in OpenJarvis desktop-v1.0.5.
@@ -51,7 +52,7 @@ export async function runPrivateAgent(input:{text:string;session:string;engine:E
     for(const c of calls){if(!c||typeof c.id!=='string'||!c.id||c.id.length>128||seen.has(c.id)||typeof c.name!=='string'||c.name.length>64||typeof c.arguments!=='string'||c.arguments.length>4000)throw Error('Invalid or repeated tool call');seen.add(c.id);}
     messages.push({role:'assistant',content:'',tool_calls:structuredClone(calls)});
     for(const c of calls){signal.throwIfAborted();let data:unknown;let ok=false;
-      try{const args=JSON.parse(c.arguments);if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Invalid arguments');if(!tools.some(t=>t.name===c.name)||!adapter.authorize(c.name,args))throw Error('Denied');const reason=guard.check(c.name,args);if(reason)throw Error(reason);data=await adapter.execute(c.name,args,signal);signal.throwIfAborted();if(data===undefined)throw Error('Unverified tool response');data=JSON.parse(bounded(data));ok=true;}catch{signal.throwIfAborted();data={error:'Tool blocked or failed; no verified result.'};}
+      try{const args=parseToolArgs(c.arguments);if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Invalid arguments');if(!tools.some(t=>t.name===c.name)||!adapter.authorize(c.name,args))throw Error('Denied');const reason=guard.check(c.name,args);if(reason)throw Error(reason);data=await adapter.execute(c.name,args,signal);signal.throwIfAborted();if(data===undefined)throw Error('Unverified tool response');data=JSON.parse(bounded(data));ok=true;}catch{signal.throwIfAborted();data={error:'Tool blocked or failed; no verified result.'};}
       results.push({name:c.name,ok,data});messages.push({role:'tool',name:c.name,tool_call_id:c.id,content:bounded({ok,data})});
     }
   }
