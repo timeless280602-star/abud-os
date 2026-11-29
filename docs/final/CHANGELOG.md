@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2026-11-29, roadmap P2)
+## 1.0.0-rc.5 (2026-11-29, P0 + roadmap P2)
 - Riset mendalam (P2.2): laporan riset dan riset web kini menandai temuan dari sumber berbeda yang mungkin bertentangan (angka berbeda dengan satuan sama, atau satu sumber menyangkal yang lain). ABUD tidak memutuskan mana yang benar.
 - Dokumen profesional (P2.6): dokumen buatan ABUD diverifikasi sebelum dilaporkan selesai (ada, tidak kosong, tanda format DOCX/PPTX/XLSX/PDF benar); kalau tidak valid, ABUD melapor gagal.
 
