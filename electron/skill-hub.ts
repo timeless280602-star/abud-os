@@ -1,3 +1,4 @@
+import { killTree } from "./process-tree";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import {
   StdioClientTransport,
@@ -266,18 +267,18 @@ export async function runProgram(
       e ? reject(e) : resolve(output);
     };
     const abort = () => {
-      child.kill();
+      killTree(child);
       finish(Error("Dibatalkan. Periksa hasil parsial sebelum mengulang."));
     };
     const timer = setTimeout(() => {
-      child.kill();
+      killTree(child);
       finish(Error("Batas waktu skill tercapai."));
     }, timeout);
     signal.addEventListener("abort", abort, { once: true });
     child.stdout.on("data", (b) => {
       output += b;
       if (output.length > 2 * 1024 * 1024) {
-        child.kill();
+        killTree(child);
         finish(Error("Output skill terlalu besar."));
       }
     });

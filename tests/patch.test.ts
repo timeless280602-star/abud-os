@@ -14,7 +14,18 @@ describe('patch for an installed ABUD', () => {
   it('Windows keeps the old app.asar and puts it back when writing fails', () => {
     expect(nsi).toMatch(/Rename "app\.asar" "app\.asar\.sebelum-patch"/);
     expect(nsi).toMatch(/Rename "app\.asar\.sebelum-patch" "app\.asar"/);
-    expect(nsi).toMatch(/RequestExecutionLevel user/);
+    // Admin accounts get UAC so an all-users install in Program Files can be written (rc.20 report).
+    expect(nsi).toMatch(/RequestExecutionLevel highest/);
+  });
+  it('Windows closes every ABUD process, retries the lock and can finish at reboot', () => {
+    expect(nsi).toMatch(/taskkill \/IM "ABUD OS\.exe" \/T \/F/);
+    expect(nsi).toMatch(/ExecutablePath\.StartsWith/);
+    expect(nsi).toMatch(/\$tries >= 30/);
+    expect(nsi).toMatch(/Rename \/REBOOTOK "\$INSTDIR\\resources\\app\.asar\.baru" "\$INSTDIR\\resources\\app\.asar"/);
+    expect(nsi).toMatch(/SetRebootFlag true/);
+    expect(nsi).toMatch(/abud-patch-uji\.tmp/);
+    // The finish-page launch must not run ABUD elevated.
+    expect(nsi).toMatch(/explorer\.exe" "\$INSTDIR\\ABUD OS\.exe"/);
   });
   it('macOS only patches ABUD, backs up, re-signs with the original entitlements and restores on failure', () => {
     expect(sh).toMatch(/id\.abud\.desktop/);

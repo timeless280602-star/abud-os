@@ -1,3 +1,4 @@
+import { killTree } from "./process-tree";
 import {conciseVoiceAnswer} from "./conversation-style";
 import { turnGuidance } from "../shared/intel/writing";
 import {localRoutine} from "./local-routine";
@@ -1027,7 +1028,7 @@ function helperScripts() {
 function stopWake() {
   const child = wakeChild;
   wakeChild = undefined;
-  child?.kill();
+  killTree(child);
   if (child) emit({ type: "wake", status: "stopped" });
 }
 async function startWake() {
@@ -4153,7 +4154,11 @@ else {
     if(!headlessTest)setTimeout(()=>{void startupReadiness();},2500);
   });
   app.on("window-all-closed", () => app.quit());
+  let quitWatchdog:ReturnType<typeof setTimeout>|undefined;
   app.on("before-quit", () => {
+    // Never linger as a background process after quitting: a stuck shutdown step would keep
+    // resources\app.asar locked and block the Windows patch. Force the exit after 8 s.
+    if(!quitWatchdog){quitWatchdog=setTimeout(()=>app.exit(0),8000);quitWatchdog.unref?.();}
     if(taskQueueInterval)clearInterval(taskQueueInterval);
     if(proactiveInterval)clearInterval(proactiveInterval);
     proactiveAdvisor.disable();

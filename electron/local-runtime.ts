@@ -1,3 +1,4 @@
+import { killTree } from './process-tree';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, lstatSync, statSync } from 'node:fs';
 import { win32 } from 'node:path';
@@ -93,5 +94,5 @@ export function createLocalRuntime(){
    if(owned)throw Error('Ollama startup already active');
    const child=spawn(exe,['serve'],{shell:false,windowsHide:true,stdio:'ignore',env:{...process.env,OLLAMA_HOST:'127.0.0.1:11434',OLLAMA_NO_CLOUD:'1'}});
    owned=child;const clear=()=>{if(owned===child)owned=undefined;};child.once('exit',clear);child.once('error',clear);
-  },stop:()=>{const child=owned;owned=undefined;if(child)try{child.kill();}catch{/* already exited */}},wait:signal=>delay(1000,undefined,{signal}),now:Date.now});
+  },stop:()=>{const child=owned;owned=undefined;killTree(child);},wait:signal=>delay(1000,undefined,{signal}),now:Date.now});
 }
