@@ -53,15 +53,23 @@ jobs:
         with:
           name: patch-core
           path: patch
-      - name: Apply the patch silently to that ABUD and check the file
+      - name: Apply the patch silently while that ABUD is running, and check the file
         shell: pwsh
         run: |
           $dir = (Resolve-Path release\win-unpacked).Path
+          # The patch must close a running ABUD (and its helper processes) by itself.
+          $env:ABUD_TEST_DATA = "$env:RUNNER_TEMP\abud-data-lock"
+          $running = Start-Process -FilePath "$dir\ABUD OS.exe" -PassThru
+          Start-Sleep 15
+          if ($running.HasExited) { throw "ABUD exited before the patch with $($running.ExitCode)" }
+          Remove-Item Env:ABUD_TEST_DATA
           $p = Start-Process -FilePath patch\ABUD-OS-Patch-Windows-x64.exe -ArgumentList '/S', "/D=$dir" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "patch exit $($p.ExitCode)" }
           if ((Get-FileHash "$dir\resources\app.asar").Hash -ne (Get-FileHash patch\app.asar).Hash) { throw 'app.asar not replaced' }
           if (-not (Test-Path "$dir\resources\app.asar.sebelum-patch")) { throw 'no backup' }
           Get-Content "$dir\resources\abud-patch.txt"
+          if (Test-Path "$dir\resources\app.asar.baru") { throw 'temporary app.asar.baru left behind' }
+          if (Get-Process -Name 'ABUD OS' -ErrorAction SilentlyContinue) { throw 'ABUD still running after the patch' }
       - name: Launch the patched ABUD
         shell: pwsh
         run: |

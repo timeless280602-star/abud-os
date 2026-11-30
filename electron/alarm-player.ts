@@ -1,3 +1,4 @@
+import { killTree } from './process-tree';
 import {spawn,type ChildProcess} from 'node:child_process';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -17,7 +18,7 @@ export function alarmCommand(platform:NodeJS.Platform,wav:string,env:NodeJS.Proc
 export class AlarmPlayer {
  private child:ChildProcess|undefined;
  constructor(private fallback:()=>void,private report:(e:unknown)=>void=console.error,private platform:NodeJS.Platform=process.platform){}
- stop(){const c=this.child;this.child=undefined;if(c&&!c.killed)c.kill();}
+ stop(){const c=this.child;this.child=undefined;if(c&&!c.killed)killTree(c);}
  play(){
   this.stop();
   if(!alarmCommand(this.platform,'x')){this.fallback();return;}

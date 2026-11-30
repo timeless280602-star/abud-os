@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.21 (2026-11-30, Patch Windows tidak lagi gagal "File ABUD masih dipakai")
+- Penyebab utama: ABUD yang dipasang untuk semua pengguna (C:\Program Files\ABUD OS) butuh izin administrator untuk diubah, tetapi patch berjalan tanpa izin itu. Windows menolak, dan patch lama salah melaporkannya sebagai "File ABUD masih dipakai" walaupun ABUD sudah ditutup. Patch kini meminta izin administrator (Windows menampilkan pertanyaan Yes/No), dan kalau tetap tidak bisa menulis, pesannya jujur menyebut soal izin.
+- Patch menutup sendiri semua proses ABUD: per nama beserta seluruh proses anaknya, lalu semua program yang berjalan dari folder ABUD. File baru ditaruh dulu di sebelah file lama, lalu ditukar. Kalau file masih dikunci (misalnya dipindai antivirus), patch mencoba lagi sekitar 45 detik sambil menutup ABUD lagi bila terbuka sendiri.
+- Kalau tetap terkunci, patch menampilkan program yang masih memegang file dan menawarkan pemasangan otomatis saat Windows dinyalakan ulang. Versi lama tetap disimpan sebagai app.asar.sebelum-patch.
+- "Buka ABUD OS sekarang" di akhir patch membuka ABUD sebagai pengguna biasa, bukan administrator.
+- ABUD sendiri: saat keluar, Ollama yang dinyalakan ABUD, wake word, alarm dan skill Python kini dihentikan beserta proses anaknya (taskkill /T di Windows), dan ABUD memaksa keluar setelah 8 detik bila ada langkah penutupan yang macet, supaya tidak tertinggal proses yang mengunci file.
+
 ## 1.0.0-rc.20 (2026-11-29, Kalimat bebas untuk perintah lokal)
 - Roadmap P1.2 (langkah pertama): perintah lokal kini mengerti bahasa sehari-hari. Kata gaul (simpenin, jalanin, ulangin, hapusin, nyalain, matiin, bikinin, udah, gak, gue/aku, kalo, pake, barusan, meeting) dan kata sopan/penutup (tolong, dong, ya, nih, deh, aja, dulu) diseragamkan sebelum dicocokkan. Contoh yang sekarang jalan: "simpen yang barusan jadi perintah belanja", "jalanin perintah belanja pakai beli roti", "pantau tokoku.com", "kabarin kalo tokoku.com down", "putusin internet abud", "lagi rapat nih", "rapatnya udah selesai", "pasang skill tadi ya".
 - Isian yang kamu ketik (misalnya "pakai Beli Roti gak pakai gula") tetap persis seperti ditulis, tidak ikut diubah.
