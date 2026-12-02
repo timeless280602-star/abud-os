@@ -170,7 +170,12 @@ try {
   // P1.2 free phrasing reaches the same commands through the real chat path.
   assert.match(String(await ask("lagi rapat nih")), /Mode Rapat aktif/);
   assert.match(String(await ask("rapatnya udah selesai")), /Kembali ke mode normal/);
-  console.log("PASS: CONTEXT SWITCH in Electron: 'mode rapat' and 'gue mau main game dulu' changed several settings at once with a header chip, switching modes started from the original values, 'mode normal' restored everything except the setting changed by hand.");
+  // P1.2 step 2 (RC23): free sentences reach a local command with no AI call.
+  assert.match(String(await ask("jangan ganggu gue dulu ya, mau fokus kerja")), /Mode Fokus aktif/);
+  assert.match(String(await ask("abud sekarang lagi di mode apa")), /mode Fokus/);
+  assert.match(String(await ask("udah selesai fokusnya")), /Kembali ke mode normal/);
+  assert.match(String(await ask("tadi abud ngapain aja")), /Black Box|tindakan/i);
+  console.log("PASS: CONTEXT SWITCH in Electron: 'mode rapat' and 'gue mau main game dulu' changed several settings at once with a header chip, switching modes started from the original values, 'mode normal' restored everything except the setting changed by hand; free sentences (RC23: 'jangan ganggu gue dulu ya, mau fokus kerja', 'udah selesai fokusnya', 'tadi abud ngapain aja') reached the same local commands without an AI call.");
   // PULSE: Mission Control shows live CPU/RAM/ABUD memory lines, AI speed from measured calls, and the watched sites.
   await pc.locator("button[aria-label='Mission Control']").click();
   await pc.locator(".pulse polyline").first().waitFor({ timeout: 15000 });

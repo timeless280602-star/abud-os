@@ -68,6 +68,7 @@ import { applicationCommand, appHelp, discoverApps, discoverMacApps, application
 import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledge, knowledgeReport } from "./knowledge-graph";
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { macNetworkProbe } from "./mac-network";
+import { freeIntent } from "../shared/free-intent";
 import { teamCommand, teamHelp, runTeam } from "./agent-team";
 import { councilCommand, councilHelp, runCouncil } from "./expert-council";
 import { BUILTIN, exportPack, fieldLabel, fillTemplate, templateCommand, validatePack, type Template } from "../shared/templates";
@@ -1688,6 +1689,10 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     const projectCmd=(()=>{const cmd=projectCommand(text);if(!cmd)return undefined;if(["decision","next","note","checkpoint","done-next"].includes(cmd.kind)){try{if(!memoryCore().current())return undefined;}catch{return undefined;}}return cmd;})();
     if(projectCmd){store.chat(chatId);let reply:string;try{reply=projects().handle(projectCmd,chatId);store.log("Proyek","success",projectCmd.kind);}catch(e){reply=errorText(e);store.log("Proyek","failed",projectCmd.kind);}return localResult(reply);}
     try{projects().recordTurn(chatId,text);}catch{/* the project log is optional; chat goes on */}
+    // P1.2 step 2: free phrasing ("internet gue lemot banget") → one local command, offline and without a model.
+    // Only when no local parser already takes the sentence as written (an active project's "selesai …" ran above);
+    // unsure sentences stay chat.
+    if(!remote){const fi=freeIntent(text);if(fi&&!modeCommand(text)&&!ghostCommand(text)&&!networkCommand(text)&&!applicationCommand(text)&&!windowCommand(text)&&!replayCommand(text)&&!blackBoxCommand(text)&&!siteRequest(text)&&!visualCommand(text)){store.log("Kalimat bebas","success",`${fi.id} → ${fi.command} (${fi.score})`);text=fi.command;}}
     if(explainCommand(text)){const prev=turnWindows.get(chatId);store.chat(chatId);return localResult(prev?explainTrail(decisionTrail(store.data.activity,prev.from,prev.to??new Date().toISOString())):explainTrail([]));}
     {const at=new Date().toISOString();const w=turnWindows.get(chatId);if(w&&!w.to)w.to=at;turnWindows.set(chatId,{from:at});}
     if(!remote&&blackBoxCommand(text)){store.chat(chatId);return localResult(blackBoxReport(blackBox()));}
