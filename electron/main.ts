@@ -836,6 +836,18 @@ let voiceRecovery: MediaRecovery | undefined;
 const voiceStatus=new VoiceStatus();
 const voiceMedia=()=>voiceRecovery??=new MediaRecovery(service=>join(dataRoot(),service+"-cooldown.json"));
 let hybrid:GroqHybrid|undefined;
+let streamSpeechCtl:AbortController|undefined;
+/** Text → speech bytes with the owner's voice engine (Fish profile or the local system voice). */
+function speechFor(input:string,s:AbortSignal){
+  const p=store.data.preferences;
+  const local=()=>desktopSpeech(join(__dirname,"local-tts.ps1"),input,s);
+  const engine=activeVoiceEngine(p),started=Date.now();
+  const spoken=async<T>(run:()=>Promise<T>)=>{try{const r=await run();voiceStatus.ok(engine,Date.now()-started);return r;}catch(e){if(s.aborted)throw e;const reason=engine.kind==="fish"?fishFailureReason(e,engine):errorText(e);voiceStatus.fail(engine,Date.now()-started,reason);throw Error(reason);}};
+  if(!p.fishFreeVoice)return spoken(local);
+  const key=store.key("fish");
+  if(!key||!p.voiceId)throw Error("Isi Fish API key dan Voice ID lama di Settings.");
+  return spoken(()=>voiceMedia().run("fish-tts",s,()=>fishProfileSpeech(p.fishVoiceProfile,key,p.voiceId,input,s),undefined));
+}
 const agendaDrafts=new Map<string,{draft:AgendaDraft;at:number}>();
 const agendaDraftFor=(chatId:string)=>{const d=agendaDrafts.get(chatId);if(d&&Date.now()-d.at>30*60000){agendaDrafts.delete(chatId);return undefined;}return d?.draft;};
 // Mastra-style memory layer (electron/memory, electron/workflows): model-maintained working memory,
@@ -3746,7 +3758,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       return buildPulse({now,samples:pulse.list(now),totalRamGiB:totalmem()/2**30,usage:usageLedger(),sites});
     }
     case "stop":
-      pendingReadOffer.clear();stopWake();
+      pendingReadOffer.clear();stopWake();streamSpeechCtl?.abort();
       active?.abort();
       await activeDone;
       return;
@@ -3970,17 +3982,14 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(remote)throw Error("Suara privat lokal hanya tersedia di desktop.");
       return exclusive(s=>desktopSpeech(join(__dirname,"local-tts.ps1"),input,s));
     }
-    case "tts": {
-      const p=store.data.preferences;
-      return exclusive(s=>{
-        const local=()=>desktopSpeech(join(__dirname,"local-tts.ps1"),input,s);
-        const engine=activeVoiceEngine(p),started=Date.now();
-        const spoken=async<T>(run:()=>Promise<T>)=>{try{const r=await run();voiceStatus.ok(engine,Date.now()-started);return r;}catch(e){if(s.aborted)throw e;const reason=engine.kind==="fish"?fishFailureReason(e,engine):errorText(e);voiceStatus.fail(engine,Date.now()-started,reason);throw Error(reason);}};
-        if(!p.fishFreeVoice)return spoken(local);
-        const key=store.key("fish");
-        if(!key||!p.voiceId)throw Error("Isi Fish API key dan Voice ID lama di Settings.");
-        return spoken(()=>voiceMedia().run("fish-tts",s,()=>fishProfileSpeech(p.fishVoiceProfile,key,p.voiceId,input,s),undefined));
-      });
+    case "tts": return exclusive(s=>speechFor(input,s));
+    case "ttsStream": {
+      // RC25 streaming speech: the first sentences are spoken while the answer is still being written, so this
+      // call runs beside the chat's exclusive slot. Only while a chat runs; Stop aborts it with the chat.
+      if(remote)throw Error("Suara hanya di desktop.");
+      const running=active;if(!running)throw Error("Tidak ada jawaban yang sedang dibuat.");
+      streamSpeechCtl?.abort();const c=new AbortController();streamSpeechCtl=c;
+      try{return await speechFor(input,AbortSignal.any([c.signal,running.signal]));}finally{if(streamSpeechCtl===c)streamSpeechCtl=undefined;}
     }
     case "testGroq":throw Error("Untuk menguji Groq Free tier, aktifkan Groq Chat di Settings dan kirim pesan biasa.");
     case "addFolder": {

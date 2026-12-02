@@ -60,7 +60,7 @@ const allowed = new Set([
   "stop",
   "transcribe",
   "dictate",
-  "tts",
+  "tts", "ttsStream",
   "ttsLocal",
   "testGroq",
   "addFolder",

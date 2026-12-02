@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.25 (2026-12-02, Suara mulai sambil jawaban ditulis)
+- Streaming TTS (roadmap P1.6 / VOI-17): kalau "Bacakan otomatis" nyala, ABUD mulai membacakan kalimat pertama begitu kalimat itu selesai ditulis model, tidak lagi menunggu seluruh jawaban. Kalimat berikutnya menyusul, dan sisanya dibacakan setelah jawaban lengkap. Sebelumnya suara baru mulai setelah jawaban selesai, dan pengambilan suara bahkan menunggu antrean jawaban.
+- Paling terasa di PC dengan Ollama (jawaban lokal mengalir kata per kata). Jawaban 9Router/Groq datang sekaligus, jadi di Mac tanpa Ollama bedanya kecil.
+- Yang tidak pernah dibacakan saat mengalir: bagian berpikir model (&lt;think&gt;), blok kode, tautan, dan tag memori. Hasil perintah lokal dan jawaban berisi data privat tetap memakai jalur lama (suara lokal di perangkat). Kalau jawaban akhir berubah (misalnya ada catatan koreksi di depan), ABUD melanjutkan setelah kata terakhir yang sudah diucapkan, atau diam bila tidak cocok, supaya tidak mengulang atau mengucapkan hal yang salah.
+- Stop dan interupsi suara (barge-in) menghentikan pembacaan yang sedang mengalir juga.
+- Belum diukur di perangkat nyata: waktu sampai suara pertama perlu dicek bara di PC dengan Ollama.
+
 ## 1.0.0-rc.24 (2026-12-02, Memori portabel dan rapikan memori)
 - Ekspor/impor memori (MEM-08): Pengaturan → Data Lokal → Memori portabel. Fakta yang kamu minta diingat, profil, dan catatan proyek disimpan ke satu file .abudmem yang dikunci frasa sandi pilihanmu (scrypt + AES-256-GCM). Memori di komputer ini dikunci keychain OS sehingga tidak bisa dipindah begitu saja; file ekspor inilah cara memindahkannya ke laptop lain. Riwayat chat tidak ikut.
 - Impor hanya menambah: fakta dengan topik yang sama, nama, lokasi dan isian tunggal lain di komputer ini tidak ditimpa; isian daftar (minat, tujuan, fakta, proyek) digabung. Sebelum impor ada pratinjau jumlahnya, konfirmasi, dan cadangan data otomatis. Frasa sandi salah atau file yang diubah sedikit pun ditolak.

@@ -142,3 +142,78 @@ export class SpeechMemory {
   repeat(): { chunks: string[]; privateLocal: boolean } | undefined { return this.last ? { chunks: [this.last], privateLocal: this.privateLocal } : undefined; }
   get hasRemaining() { return this.remaining.length > 0; }
 }
+
+/** Index in `text` right after `prefix`, ignoring differences in whitespace; -1 when `text` does not start with it. */
+export function alignPrefix(text: string, prefix: string): number {
+  let i = 0, j = 0;
+  while (j < prefix.length) {
+    if (/\s/.test(prefix[j])) { j++; continue; }
+    while (i < text.length && /\s/.test(text[i])) i++;
+    if (i >= text.length || text[i] !== prefix[j]) return -1;
+    i++; j++;
+  }
+  return i;
+}
+
+/**
+ * RC25 streaming speech: turns the answer's text deltas into sentences that can be spoken while the rest is
+ * still being written. The first sentence goes out as soon as it ends; later ones once about 40+ chars of whole sentences are ready.
+ * Anything that looks like markup (<tag>, code fences) freezes it: the rest waits for the final answer.
+ * finish() compares the final answer with what was already spoken and returns only the unspoken remainder;
+ * if the final text no longer starts with what was spoken (the answer was rewritten), it returns nothing.
+ */
+export class SpeechStream {
+  private raw = '';
+  private used = 0;
+  private frozen = false;
+  private sent = 0;
+  constructor(private clean: (s: string) => string[], private firstMin = 12, private restMin = 40) {}
+  get started() { return this.sent > 0; }
+  private inThink = false;
+  push(delta: string): string[] {
+    if (this.frozen || typeof delta !== 'string' || !delta) return [];
+    // Reasoning models (qwen3) write <think>…</think> first: it is never spoken.
+    let d = delta;
+    while (d) {
+      if (this.inThink) { const k = d.indexOf('</think>'); if (k < 0) return []; d = d.slice(k + 8); this.inThink = false; continue; }
+      const k = d.indexOf('<think'); if (k < 0) { this.raw += d; break; }
+      this.raw += d.slice(0, k); const e = d.indexOf('>', k); this.inThink = true; d = e < 0 ? '' : d.slice(e + 1);
+    }
+    let rest = this.raw.slice(this.used);
+    // Markup (<tag>, code fence, link): speak whole sentences before it, then wait for the final answer.
+    const mark = rest.search(/<|```|\[[^\]]*\]\(/);
+    if (mark >= 0) { this.frozen = true; rest = rest.slice(0, mark); }
+    const min = this.sent ? this.restMin : this.firstMin;
+    // First chunk: the shortest run of whole sentences that reaches firstMin, so audio starts as early as possible.
+    // Later chunks: every whole sentence available, once there is at least restMin of it.
+    let cut = -1;
+    for (const m of rest.matchAll(/[.!?…](?=\s)|\n/g)) {
+      const end = m.index! + m[0].length;
+      if (rest.slice(0, end).trim().length < min) continue;
+      cut = end;
+      if (!this.sent && !this.frozen) break;
+    }
+    if (cut < 0) return [];
+    const take = rest.slice(0, cut);
+    this.used += cut;
+    const out = this.clean(take).filter((s) => s.trim());
+    if (out.length) this.sent += out.length;
+    return out;
+  }
+  /** What is still unsaid of the final answer, or undefined when nothing was streamed (use the normal path). */
+  finish(final: string): string[] | undefined {
+    if (!this.started) return undefined;
+    const text = String(final ?? '').replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)/gi, ' ').trimStart();
+    const spoken = this.raw.slice(0, this.used);
+    let at = alignPrefix(text, spoken);
+    if (at < 0) {
+      // The final answer was edited (for example a correction note in front): continue after the last spoken words if they are still there.
+      const tail = spoken.trim().slice(-40);
+      const k = tail.length >= 12 ? text.lastIndexOf(tail) : -1;
+      if (k < 0) return [];
+      at = k + tail.length;
+    }
+    const rest = text.slice(at);
+    return rest.trim() ? this.clean(rest).filter((s) => s.trim()) : [];
+  }
+}

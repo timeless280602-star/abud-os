@@ -62,7 +62,7 @@ import { defaults } from "../shared/contracts";
 import { AudioEngine, speechChunks } from "./audio";
 import { appendDictation } from "./dictation";
 import { HandsFreeCapture, isPauseCommand, PlaybackEchoGuard } from "./voice";
-import { VoiceSession, type VoiceState, SpeechMemory, VOICE_STATE_LABEL, voiceStateFor, bargeInThreshold, classifyInterruption, speechPlan } from "./voice-session";
+import { VoiceSession, type VoiceState, SpeechMemory, VOICE_STATE_LABEL, voiceStateFor, bargeInThreshold, classifyInterruption, speechPlan, SpeechStream } from "./voice-session";
 declare global {
   interface Window {
     abud?: API;
@@ -201,6 +201,8 @@ export default function App() {
   if (!voiceRef.current) voiceRef.current = new VoiceSession(undefined, (v) => setVoiceState(v));
   const voice = voiceRef as { current: VoiceSession };
   const speechMemory = useRef(new SpeechMemory());
+  // RC25 streaming speech for the answer being written right now (only when Auto-read is on).
+  const live = useRef<{ op: number; chatId: string; stream: SpeechStream; provider: boolean; chain: Promise<void>; prefs: Preferences } | null>(null);
   const [bargeMs, setBargeMs] = useState<ReturnType<VoiceSession["latencyStats"]>>({ count: 0 });
   useEffect(() => { voice.current.to(voiceStateFor(state), "app"); }, [state]);
   const interruptionOnset = useRef(-Infinity);
@@ -266,6 +268,12 @@ export default function App() {
         setState(e.state);
       if (e.type === "delta" && e.chatId === selectedId.current)
         setStream((s) => s + e.text);
+      // Streaming speech starts only once a model is answering (a provider event), never for local command output.
+      if (e.type === "provider" && live.current) live.current.provider = true;
+      if (e.type === "delta" && live.current?.provider && e.chatId === live.current.chatId) {
+        const lv = live.current, chunks = lv.stream.push(e.text);
+        if (chunks.length) lv.chain = lv.chain.then(() => (interruption.current || lv.op !== generation.current ? undefined : speakChunks(chunks, lv.op, lv.prefs, false, true))).catch(() => {});
+      }
       if (e.type === "wake" && e.status === "detected")
         window.dispatchEvent(new Event("abud-wake"));
       if (e.type === "hotkey") window.dispatchEvent(new Event("abud-mic"));
@@ -341,9 +349,9 @@ export default function App() {
   const speak = (content: string, token: number, p: Preferences, privateLocal=false) =>
     speakChunks(speechPlan(speechChunks(content)), token, p, privateLocal);
   /** Plays chunks with TTS prefetch and one echo-aware barge-in listener for the whole turn. */
-  const speakChunks = async (chunks: string[], token: number, p: Preferences, privateLocal=false) => {
+  const speakChunks = async (chunks: string[], token: number, p: Preferences, privateLocal=false, streaming=false) => {
     if (p.muted || !chunks.length) return;
-    const tts = (chunk: string) => api!.call<Uint8Array>(privateLocal?"ttsLocal":"tts", chunk);
+    const tts = (chunk: string) => api!.call<Uint8Array>(privateLocal?"ttsLocal":streaming?"ttsStream":"tts", chunk);
     let interrupted = false;
     let captured: Promise<{ bytes: Uint8Array; mime: "audio/wav" } | null> | null = null;
     let index = 0;
@@ -461,12 +469,19 @@ export default function App() {
       }
       const workspaceVisible=visibleReport.current===id;
       const privateIntent=workspaceIntent(value,workspaceVisible);
-      const answer = await api.call<string>("chat", {
-        chatId: id,
-        text: value.trim(),
-        inputMode: token === undefined ? "text" : "voice",
-        workspaceVisible,
-      });
+      const prefsNow = snapshot?.preferences;
+      live.current = prefsNow?.autoRead && !prefsNow.muted ? { op, chatId: id, stream: new SpeechStream(speechChunks), provider: false, chain: Promise.resolve(), prefs: prefsNow } : null;
+      let answer: string;
+      try {
+        answer = await api.call<string>("chat", {
+          chatId: id,
+          text: value.trim(),
+          inputMode: token === undefined ? "text" : "voice",
+          workspaceVisible,
+        });
+      } finally { if (live.current?.op === op && !live.current.stream.started) live.current = null; }
+      const streamed = live.current?.op === op ? live.current : null;
+      live.current = null;
       const updated = await refresh();
       setStream("");
       // Direct local actions return status without storing private dialog contents in chat.
@@ -476,7 +491,14 @@ export default function App() {
       if(op===generation.current&&local!==undefined){visibleReport.current=id;setLocalReport(local);setLocalReportChatId(id);setContextReply(null);setNotice("");}
       else if(op===generation.current&&ctx){setContextReply({chatId:id,text:ctx.text});setNotice("");}
       else if(op===generation.current){visibleReport.current="";setLocalReport("");setContextReply(null);if(answer&&(last?.role!=="assistant"||last.content!==answer))setNotice(answer);}
-      if (op === generation.current && ctx && snapshot?.preferences.autoRead) {
+      if (op === generation.current && streamed) {
+        // Part of the answer was already spoken while it was written: say only the rest, after what is playing.
+        await streamed.chain;
+        const rest = local === undefined && !ctx ? streamed.stream.finish(answer) : [];
+        if (rest?.length && op === generation.current && !interruption.current) {
+          try { await speakChunks(speechPlan(rest), op, streamed.prefs); } catch { if (op === generation.current) setNotice("Jawaban tersedia; pemutaran suara gagal."); }
+        }
+      } else if (op === generation.current && ctx && snapshot?.preferences.autoRead) {
         // Context answers can contain private data: always on-device TTS.
         try{await speak(ctx.spoken,op,snapshot.preferences,true);}catch{if(op===generation.current)setNotice("Jawaban tersedia; pemutaran suara gagal.");}
       } else if (op === generation.current && snapshot?.preferences.autoRead) {
@@ -799,7 +821,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC24</span>
+          <span className="version">PERSONAL AI / V1.0 RC25</span>
         </div>
         <div className="top-status">
           {api&&<ModeChip api={api}/>}

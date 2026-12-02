@@ -380,6 +380,7 @@ export const ipcSchemas = {
   transcribe: voiceInputSchema,
   dictate: voiceInputSchema,
   tts: z.string().trim().min(1).max(1800),
+  ttsStream: z.string().trim().min(1).max(1800),
   ttsLocal: z.string().trim().min(1).max(1800),
   testGroq: z.undefined(),
   addFolder: z.undefined(),
