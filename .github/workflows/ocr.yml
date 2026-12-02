@@ -45,6 +45,29 @@ jobs:
             # Without the grant: the Accessibility hint. With it (some runners): a list, or the pid-1 target refused.
             echo "$R" | grep -Eq 'Accessibility|"ok":true|berubah'
           done
+      - name: Window control on a real TextEdit and Calculator window (RC22)
+        run: |
+          set -e
+          osascript -e 'tell application "TextEdit" to make new document with properties {name:"ABUD CI"}' -e 'tell application "TextEdit" to activate' || true
+          open -a Calculator; sleep 4
+          L=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"agent-list"}'); echo "list: $L"
+          if echo "$L" | grep -q '"ok":true' && echo "$L" | grep -q '"app":"calculator"'; then
+            node -e "
+              const {execFileSync}=require('child_process');
+              const run=r=>JSON.parse(execFileSync('/usr/bin/osascript',['-l','JavaScript','electron/macos.js',JSON.stringify(r)],{encoding:'utf8'}));
+              const list=run({mode:'agent-list'}).value;const calc=list.find(w=>w.app==='calculator');
+              const ins=run({mode:'agent-inspect',target:calc});console.log('inspect ok',ins.ok,'controls',ins.value&&ins.value.controls.length);
+              if(!ins.ok)process.exit(1);
+              const f=run({mode:'agent-focus',target:calc});console.log('focus',JSON.stringify(f));if(!f.ok||!f.value.focused)process.exit(1);
+              const btn=ins.value.controls.find(c=>c.invokable&&/^(7|seven|tujuh)$/i.test(c.name))||ins.value.controls.find(c=>c.invokable&&/clear|^ac$|^c$/i.test(c.name));
+              console.log('button',JSON.stringify(btn));
+              if(btn){const c=run({mode:'agent-click',target:calc,control:btn});console.log('click',JSON.stringify(c));if(!c.ok)process.exit(1);}
+              const bad=run({mode:'agent-click',target:calc,control:{runtimeId:'0.999',name:'X',kind:'AXButton'}});console.log('bad click',JSON.stringify(bad));if(bad.ok)process.exit(1);
+              const te=list.find(w=>w.app==='textedit');if(te){const t=run({mode:'agent-inspect',target:te});console.log('textedit',JSON.stringify(t.value&&t.value.controls.filter(c=>c.name==='[kolom teks]').length));if(JSON.stringify(t).includes('ABUD rahasia'))process.exit(1);}
+            "
+          else
+            echo "No Accessibility on this runner or Calculator not listed; window control path was only checked fail-closed above."
+          fi
       - name: Network probes on real macOS (RC22)
         run: |
           npx --yes esbuild@0.27.7 electron/mac-network.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/net.cjs" --log-level=warning
