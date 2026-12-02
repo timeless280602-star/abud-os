@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.26 (2026-12-02, Wake-on-LAN, checklist audit diperbarui, tes dokumen)
+- Wake-on-LAN (XDV-07): simpan komputer di jaringan rumah/kantor dengan "/wol tambah PC kantor AA:BB:CC:DD:EE:FF", lalu nyalakan dengan "nyalakan PC kantor" atau "/wol PC kantor". ABUD bertanya dulu di dialog, lalu mengirim paket Wake-on-LAN standar ke jaringan lokal (broadcast UDP port 9 dan 7). Tanpa program luar dan tanpa shell. "/wol" menampilkan daftar (alamat MAC disamarkan sebagian), "/wol hapus <nama>" menghapus.
+- Daftar perangkat disimpan terenkripsi keychain OS (maks 20). Hanya dari ABUD desktop, tidak dari HP. "nyalakan lampu kamar" dan kalimat sejenis tetap ke rumah pintar, karena kalimat bebas hanya dipakai untuk nama yang sudah disimpan.
+- Batas: komputer tujuan harus satu jaringan lokal dan Wake-on-LAN-nya aktif di BIOS/UEFI serta kartu jaringan. ABUD tidak bisa memastikan komputer itu benar-benar menyala. Paket terkirim sungguhan diuji di Linux (diterima 102 byte di port 9); belum diuji menyalakan komputer nyata.
+- Checklist audit (docs/audit) diperbarui untuk RC4–RC26: 20 fitur berubah status (tabel "Pembaruan"), ringkasan dihitung ulang (Selesai 74,2% → 84,2%). Status ✅ tidak dinaikkan tanpa uji di perangkat bara.
+- Tes dokumen: tes "buat dokumen lalu baca isinya" kini memakai aturan siap yang sama dengan aplikasi (MarkItDown butuh ekstra [docx]). Di lingkungan tanpa ekstra itu tes dilewati, bukan gagal; dengan ekstra terpasang, tes jalan dan lulus. Seluruh tes kini lulus.
+
 ## 1.0.0-rc.25 (2026-12-02, Suara mulai sambil jawaban ditulis)
 - Streaming TTS (roadmap P1.6 / VOI-17): kalau "Bacakan otomatis" nyala, ABUD mulai membacakan kalimat pertama begitu kalimat itu selesai ditulis model, tidak lagi menunggu seluruh jawaban. Kalimat berikutnya menyusul, dan sisanya dibacakan setelah jawaban lengkap. Sebelumnya suara baru mulai setelah jawaban selesai, dan pengambilan suara bahkan menunggu antrean jawaban.
 - Paling terasa di PC dengan Ollama (jawaban lokal mengalir kata per kata). Jawaban 9Router/Groq datang sekaligus, jadi di Mac tanpa Ollama bedanya kecil.

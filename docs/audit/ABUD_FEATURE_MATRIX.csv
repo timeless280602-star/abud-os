@@ -15,7 +15,7 @@ VOI-13,Voice,STT lokal faster-whisper,IMPLEMENTED,"python/local_stt.py, python/m
 VOI-14,Voice,Streaming speech recognition,MISSING,-,Tidak ada,-,"STT per-ucapan (batch), latensi naik untuk kalimat panjang",P1,Streaming STT lokal (whisper.cpp stream) atau Groq chunking
 VOI-15,Voice,TTS Fish Audio profil Original = drama-3,IMPLEMENTED,"electron/free-voice.ts:4, main.ts tts",Terhubung ke main/IPC,V free-voice.test; nama model 'drama-3' dikonfirmasi changelog Fish 13 Okt 2026,Tidak bisa diuji tanpa key bara; profil 'pending' jatuh ke model gratis,P0,Tes live Scenario 2 (prosedur di TEST_REPORT)
 VOI-16,Voice,TTS Fish profil Free = s2.1-pro-free,IMPLEMENTED,"electron/free-voice.ts:3, shared/contracts.ts fishModel default",Terhubung ke main/IPC,Dokumen Fish: gratis hanya s.d. 30 Nov 2026,Setelah 30 Nov 2026 model gratis bisa berhenti/berbayar; default bawaan app memakai ini,P0,"Deteksi 402/404 → indikator jelas, jangan fallback diam-diam; ubah default ke suara lokal"
-VOI-17,Voice,Streaming TTS,MISSING,electron/providers.ts synthesize (buffer penuh ≤20 MB),Tidak ada,SRC,Audio baru diputar setelah seluruh MP3 diunduh,P1,Gunakan streaming chunk Fish / putar progresif
+VOI-17,Voice,Streaming TTS,IMPLEMENTED,electron/providers.ts synthesize (buffer penuh ≤20 MB),Tidak ada,SRC; RC25: tes otomatis,Audio baru diputar setelah seluruh MP3 diunduh,P1,Gunakan streaming chunk Fish / putar progresif
 VOI-18,Voice,TTS lokal Windows (SAPI via local-tts.ps1),IMPLEMENTED,"electron/local-tts.ps1, electron/local-voice.ts",Terhubung ke main/IPC,V local-voice-fix.test,Suara SAPI Indonesia pria tergantung voice terpasang,P2,-
 VOI-19,Voice,TTS lokal macOS ('say'),IMPLEMENTED,electron/local-voice.ts:66,Terhubung ke main/IPC,V,Voice id_ID bawaan perempuan (Damayanti) — bertentangan persona pria,P2,Kokoro/Piper lokal lintas platform
 VOI-20,Voice,Tanpa fallback diam-diam ke engine berbayar,IMPLEMENTED,"electron/free-voice.ts, docs/ORIGINAL_VOICE.md",Terhubung ke main/IPC,V free-voice.test,-,P0,Pertahankan
@@ -25,7 +25,7 @@ VOI-23,Voice,Latency panel suara,IMPLEMENTED,docs/final/VOICE_FULL_DUPLEX.md,Ter
 VOI-24,Voice,Subtitle / transkrip real-time,PARTIAL,src/App.tsx,Terhubung ke main/IPC,E handsfree-smoke,"Transkrip per ucapan, bukan kata demi kata",P2,Ikut streaming STT
 CAI-01,Core AI,"Agent tool-calling (~30 tool, skema JSON)",IMPLEMENTED,"electron/actions.ts toolDefinitions, electron/agent.ts, main.ts:1843",Terhubung ke main/IPC,"V agent.test, direct-execution.test",Logika agent di main.ts 273 KB (monolit),P1,Pecah ke modul core/agent-loop
 CAI-02,Core AI,Guard replay side-effect per giliran,IMPLEMENTED,electron/agent.ts,Terhubung ke main/IPC,V,-,P2,-
-CAI-03,Core AI,Router perintah berbasis aturan (regex),PARTIAL,electron/*.ts (≈597 pemanggilan regex .test/.exec),Terhubung ke main/IPC,"V uat-routing.test, eval 77/77",Sangat bergantung kata kunci; frasa baru sering tidak dikenali,P1,"Pindah ke intent klasifier + tool selection model, regex jadi fast-path"
+CAI-03,Core AI,Router perintah berbasis aturan (regex),IMPLEMENTED,electron/*.ts (≈597 pemanggilan regex .test/.exec),Terhubung ke main/IPC,"V uat-routing.test, eval 77/77; RC20, RC23 (kalimat bebas): tes otomatis",Sangat bergantung kata kunci; frasa baru sering tidak dikenali,P1,"Pindah ke intent klasifier + tool selection model, regex jadi fast-path"
 CAI-04,Core AI,Intent semantik follow-up (bobot cue),IMPLEMENTED,"shared/intel/intent.ts, normalize.ts",Terhubung ke main/IPC,V intel-core.test; bench held-out 83%,Masih berbasis aturan,P1,Tambah klasifier embedding lokal
 CAI-05,Core AI,Semantic intent via Groq (opt-in),IMPLEMENTED,electron/semantic-intent.ts,Terhubung ke main/IPC,V (mock),Default off,P2,-
 CAI-06,Core AI,Provider Groq chat (Free tier opt-in),IMPLEMENTED,electron/groq-hybrid.ts,Terhubung ke main/IPC,V groq-hybrid.test (mock),Live belum diuji oleh audit,P0,Live test bara
@@ -53,21 +53,21 @@ MEM-04,Memory,Ranking relevansi memori,IMPLEMENTED,"electron/intelligence.ts rel
 MEM-05,Memory,"Knowledge graph (leksikal, catatan)",PARTIAL,electron/knowledge-graph.ts,Terhubung ke main/IPC,V knowledge-graph.test,Bukan graf entitas; hanya catatan,P2,Personal Knowledge Graph entitas
 MEM-06,Memory,Memori server MCP (@modelcontextprotocol/server-memory),IMPLEMENTED,electron/skill-hub.ts,Terhubung ke main/IPC,V skills.test,Terpisah dari memori internal (duplikasi),P2,Satukan
 MEM-07,Memory,Hapus / lupakan memori,IMPLEMENTED,personal-memory forget/clear,Terhubung ke main/IPC,V,-,P2,-
-MEM-08,Memory,Ekspor/impor/backup memori,MISSING,-,Tidak ada,-,Tidak ada ekspor terenkripsi,P1,Ekspor terenkripsi + restore
-MEM-09,Memory,Konsolidasi / ringkasan memori otomatis,MISSING,-,Tidak ada,-,-,P2,-
-MEM-10,Memory,Workspace proyek + checkpoint ('lanjutkan proyek kemarin'),MISSING,recall_history saja,Tidak ada,-,Tidak ada entitas proyek/keputusan/next action,P1,ABUD WORKSPACE (paket berikut)
+MEM-08,Memory,Ekspor/impor/backup memori,IMPLEMENTED,-,Tidak ada,-; RC24: tes otomatis,Tidak ada ekspor terenkripsi,P1,Ekspor terenkripsi + restore
+MEM-09,Memory,Konsolidasi / ringkasan memori otomatis,IMPLEMENTED,-,Tidak ada,-; RC24: tes otomatis,-,P2,-
+MEM-10,Memory,Workspace proyek + checkpoint ('lanjutkan proyek kemarin'),IMPLEMENTED,recall_history saja,Tidak ada,-; RC4 (Workspace proyek + Memory Core): tes otomatis,Tidak ada entitas proyek/keputusan/next action,P1,ABUD WORKSPACE (paket berikut)
 MEM-11,Memory,Memori lintas perangkat (sinkron HP),PARTIAL,"src/sync-client.ts, electron/connect",Terhubung ke main/IPC,E connect-smoke,Hanya tugas/pengingat/chat; bukan memori,P2,-
 MEM-12,Memory,Context hub + provenance,IMPLEMENTED,shared/intel/context-hub.ts,Terhubung ke main/IPC,V context.test,Dibersihkan tiap giliran,P2,-
 VIS-01,Vision,Screenshot asli (desktopCapturer),IMPLEMENTED,electron/main.ts:354,Terhubung ke main/IPC,V screen-command.test; screen-smoke hanya Windows,Belum diuji di Windows/Mac nyata oleh audit,P0,Uji fisik
-VIS-02,Vision,Analisis layar /vision (describe/read/error),PARTIAL,"electron/visual-intelligence.ts, main.ts:1724",Terhubung ke main/IPC,V visual-intelligence.test,macOS diblokir,P1,Buka gerbang mac + permission check
+VIS-02,Vision,Analisis layar /vision (describe/read/error),IMPLEMENTED,"electron/visual-intelligence.ts, main.ts:1724",Terhubung ke main/IPC,V visual-intelligence.test; RC22: tes otomatis,macOS diblokir,P1,Buka gerbang mac + permission check
 VIS-03,Vision,Pertanyaan layar natural (local vision qwen2.5vl),IMPLEMENTED,"main.ts inspectImage, ollamaVisionModel",Terhubung ke main/IPC,PC,-,P1,-
-VIS-04,Vision,OCR khusus,MISSING,-,Tidak ada,-,Bergantung model vision,P2,Tesseract / Apple Vision / Windows.Media.Ocr per adapter
+VIS-04,Vision,OCR khusus,IMPLEMENTED,-,Tidak ada,-; RC8: tes otomatis,Bergantung model vision,P2,Tesseract / Apple Vision / Windows.Media.Ocr per adapter
 VIS-05,Vision,Viewer screenshot zoom/pan,IMPLEMENTED,src/ScreenshotViewer.tsx,Terhubung ke main/IPC,SRC,-,P3,-
-VIS-06,Vision,Deteksi jendela aktif / konteks aplikasi,PARTIAL,"windows.ps1 context-foreground, context-awareness.ts",Terhubung ke main/IPC,V context-awareness.test,macOS tidak ada,P1,NSWorkspace frontmostApplication
+VIS-06,Vision,Deteksi jendela aktif / konteks aplikasi,IMPLEMENTED,"windows.ps1 context-foreground, context-awareness.ts",Terhubung ke main/IPC,V context-awareness.test; RC22: tes otomatis,macOS tidak ada,P1,NSWorkspace frontmostApplication
 VIS-07,Vision,Kamera / video understanding,MISSING,-,Tidak ada,-,"Entitlement kamera ada, fitur tidak",P3,-
 VIS-08,Vision,Privacy masking / eksklusi aplikasi sensitif,PARTIAL,"sensitiveClipboard, device-access locks",Terhubung ke main/IPC,V,Tidak ada masking area layar,P2,-
 CMP-01,Computer & Browser,"Ketik teks ke jendela (SendInput, cek fokus)",PARTIAL,"electron/windows.ps1 TypeChar, desktop-tools.ts",Terhubung ke main/IPC,V desktop-tools.test,macOS tidak ada,P1,CGEvent/AX adapter
-CMP-02,Computer & Browser,Daftar/fokus/inspect/klik tombol via UI Automation,PARTIAL,"windows.ps1 agent-*, desktop-navigation.ts, window-control.ts",Terhubung ke main/IPC,"V window-control, desktop-navigation",Klik hanya tombol UIA bernama; mode 'list' hanya chrome/notepad,P1,AXUIElement adapter; perluas inventori
+CMP-02,Computer & Browser,Daftar/fokus/inspect/klik tombol via UI Automation,IMPLEMENTED,"windows.ps1 agent-*, desktop-navigation.ts, window-control.ts",Terhubung ke main/IPC,"V window-control, desktop-navigation; RC22: tes otomatis",Klik hanya tombol UIA bernama; mode 'list' hanya chrome/notepad,P1,AXUIElement adapter; perluas inventori
 CMP-03,Computer & Browser,Gerak/klik mouse berbasis koordinat,MISSING,-,Tidak ada,-,Sengaja tidak ada (UIA dulu),P2,Fallback terakhir dengan konfirmasi
 CMP-04,Computer & Browser,Buka aplikasi terpasang (Start Menu .lnk / Applications .app),VERIFIED,"electron/app-catalog.ts, main.ts:540",Terhubung ke main/IPC,"E device-access-smoke (Linux), CIm",Belum diuji di OS nyata,P0,Uji fisik
 CMP-05,Computer & Browser,Tutup aplikasi / kelola proses,MISSING,-,Tidak ada,-,-,P2,Dengan konfirmasi
@@ -79,15 +79,15 @@ CMP-10,Computer & Browser,Eksekusi PowerShell/terminal bebas,MISSING,-,Tidak ada
 CMP-11,Computer & Browser,Browser agent Playwright MCP,IMPLEMENTED,electron/skill-hub.ts @playwright/mcp,Terhubung ke main/IPC,V skills.test,skills-smoke usang (lihat TEST_REPORT),P1,Perbarui smoke
 CMP-12,Computer & Browser,"Riset web /browse (≤5 sumber, reader artikel)",IMPLEMENTED,"electron/browser-research.ts, article-reader.ts",Terhubung ke main/IPC,"V browser-research, article-reader",Butuh internet; live belum diuji audit,P1,Live test
 CMP-13,Computer & Browser,Web search DuckDuckGo / Tavily,IMPLEMENTED,"electron/web-search.ts, actions web_research",Terhubung ke main/IPC,V web-search.test,Tavily butuh key,P2,-
-CMP-14,Computer & Browser,Integrasi aplikasi (Discord/OBS/Spotify/Chrome),PARTIAL,"electron/application-integration.ts, uat-routing.ts",Terhubung ke main/IPC,V,Windows saja,P2,Adapter mac (open -a)
-CMP-15,Computer & Browser,Diagnosis jaringan,PARTIAL,electron/network-intelligence.ts,Terhubung ke main/IPC,V,Windows saja,P3,-
+CMP-14,Computer & Browser,Integrasi aplikasi (Discord/OBS/Spotify/Chrome),IMPLEMENTED,"electron/application-integration.ts, uat-routing.ts",Terhubung ke main/IPC,V; RC22: tes otomatis,Windows saja,P2,Adapter mac (open -a)
+CMP-15,Computer & Browser,Diagnosis jaringan,IMPLEMENTED,electron/network-intelligence.ts,Terhubung ke main/IPC,V; RC22: tes otomatis,Windows saja,P3,-
 CMP-16,Computer & Browser,Verifikasi hasil aksi (tidak klaim sukses tanpa bukti),IMPLEMENTED,"orchestrator ledger, persona.ts",Terhubung ke main/IPC,"V, eval 'Kejujuran klaim' 3/3",-,P1,Perluas verifikasi pasca-aksi (baca ulang UI)
 AGT-01,Multi-Agent & Autonomous,Orchestrator + ledger langkah,IMPLEMENTED,electron/core/orchestrator.ts,Terhubung ke main/IPC,V core.test,-,P1,-
 AGT-02,Multi-Agent & Autonomous,Agent team /team (penyusun + peninjau),IMPLEMENTED,electron/agent-team.ts,Terhubung ke main/IPC,V agent-team.test,Tanpa tool & state; model sama,P2,TASK FORCE dengan peran nyata
 AGT-03,Multi-Agent & Autonomous,Profil agent spesialis,PARTIAL,"shared/agent-profiles.ts, specialist-v2",Terhubung ke main/IPC,V agent-profiles.test,Profil = filter tool + prompt; bukan agent mandiri,P2,-
 AGT-04,Multi-Agent & Autonomous,Antrean tugas persisten (pause/resume/cancel/prioritas),IMPLEMENTED,electron/task-queue.ts,Terhubung ke main/IPC,"V task-queue.test, persistent-tasks",Tugas background hanya teks (tanpa tool),P1,Izinkan tool read-only dengan budget
 AGT-05,Multi-Agent & Autonomous,"Workflow eksplisit (/workflow, maks 6 langkah)",IMPLEMENTED,electron/workflow.ts,Terhubung ke main/IPC,"V workflow.test, natural-workflow",Hanya note/timer/resources,P2,-
-AGT-06,Multi-Agent & Autonomous,Perencanaan otomatis + replan + verifikasi tujuan,MISSING,-,Tidak ada,-,Tidak ada loop Plan→Execute→Verify→Recover untuk tujuan kompleks,P1,Task engine dengan checkpoint
+AGT-06,Multi-Agent & Autonomous,Perencanaan otomatis + replan + verifikasi tujuan,PARTIAL,-,Tidak ada,-; RC4 (Task Engine): tes otomatis,Tidak ada loop Plan→Execute→Verify→Recover untuk tujuan kompleks,P1,Task engine dengan checkpoint
 AGT-07,Multi-Agent & Autonomous,Mission Control (F16),IMPLEMENTED,"shared/mission.ts, src/MissionPanel.tsx",Terhubung ke main/IPC,V,-,P2,-
 AGT-08,Multi-Agent & Autonomous,Agent Center UI (ledger + hub),IMPLEMENTED,src/AgentCenter.tsx,Terhubung ke main/IPC,screenshot 10-agent-center.png (render),-,P3,-
 AGT-09,Multi-Agent & Autonomous,Handoff sesi PC↔HP (F19),VERIFIED,shared/handoff.ts,Terhubung ke main/IPC,E connect-smoke,-,P2,-
@@ -96,7 +96,7 @@ PRO-02,Proactive,Alarm bersuara (WAV via PowerShell SoundPlayer),PARTIAL,electro
 PRO-03,Proactive,Notifikasi desktop + quiet hours,IMPLEMENTED,"main.ts Notification, shared/routine.ts",Terhubung ke main/IPC,V routine.test,-,P2,-
 PRO-04,Proactive,Briefing harian (/proactive daily),IMPLEMENTED,"electron/proactive.ts, briefing.ts",Terhubung ke main/IPC,V proactive.test,-,P2,-
 PRO-05,Proactive,Monitor folder / event (F18) + Inbox (F15),VERIFIED,"shared/monitor.ts, electron/inbox.ts",Terhubung ke main/IPC,E inbox-smoke,-,P2,-
-PRO-06,Proactive,Monitor website / server / VPS,MISSING,-,Tidak ada,-,-,P2,SENTINEL
+PRO-06,Proactive,Monitor website / server / VPS,IMPLEMENTED,-,Tidak ada,-; RC15 (SENTINEL): tes otomatis,-,P2,SENTINEL
 PRO-07,Proactive,Heartbeat / pemantauan kesehatan layanan,PARTIAL,"electron/readiness.ts, local-runtime.ts",Terhubung ke main/IPC,V readiness.test,Hanya readiness lokal,P2,-
 PRD-01,Productivity & Research,Buat dokumen DOCX/PDF/XLSX/PPTX/MD nyata,VERIFIED,"python/documents.py, actions document_create",Terhubung ke main/IPC,"E assistant-smoke, studio-smoke; V skills.test (setelah pip markitdown[docx])",Butuh Python + paket dokumen,P1,Bundel runtime Python atau cek otomatis
 PRD-02,Productivity & Research,Baca dokumen (MarkItDown),VERIFIED,"skill-hub.ts, python/extract_text.py",Terhubung ke main/IPC,V skills.test (real docx),Gagal bila extra [docx] tidak terpasang,P1,Setup cek dependency
@@ -118,7 +118,7 @@ XDV-03,Cross-Device,Sinkron tugas/pengingat/chat + antrean offline,VERIFIED,src/
 XDV-04,Cross-Device,Remote via Tailscale/overlay (off default),IMPLEMENTED,docs/final/CONNECT.md,Terhubung ke main/IPC,V,Belum diuji jaringan nyata,P2,-
 XDV-05,Cross-Device,Relay VPS,BLOCKED,-,BLOCKED,-,Menunggu keputusan C-03,P3,-
 XDV-06,Cross-Device,Android companion,PARTIAL,src/phone.ts (web),Terhubung ke main/IPC,E (layout 390px),"Web saja, belum diuji Android",P2,-
-XDV-07,Cross-Device,Wake-on-LAN,MISSING,-,Tidak ada,-,-,P3,-
+XDV-07,Cross-Device,Wake-on-LAN,IMPLEMENTED,-,Tidak ada,-; RC26: tes otomatis,-,P3,-
 SKL-01,Skills & Integrations,"MCP client (filesystem, memory, playwright)",IMPLEMENTED,"electron/skill-hub.ts, @modelcontextprotocol/sdk 1.32.2",Terhubung ke main/IPC,V skills.test (adapter nyata),-,P1,-
 SKL-02,Skills & Integrations,Impor skill teks + Skill Guardian,IMPLEMENTED,"electron/skill-import.ts, skill-guardian.ts",Terhubung ke main/IPC,"V skill-import, skill-guardian","Heuristik, bukan sandbox; tanpa metadata OS/arch",P1,Manifest kompatibilitas platform
 SKL-03,Skills & Integrations,Galeri / paket skill (F24),IMPLEMENTED,shared/skill-gallery.ts,Terhubung ke main/IPC,V skill-gallery.test,-,P3,-
@@ -133,19 +133,19 @@ SEC-03,Security & Privacy,API key terenkripsi OS (safeStorage: DPAPI/Keychain),I
 SEC-04,Security & Privacy,Konfirmasi native untuk aksi mutasi,IMPLEMENTED,main.ts dialog.showMessageBox,Terhubung ke main/IPC,V,-,P0,-
 SEC-05,Security & Privacy,Tanpa eksekusi shell dari output model,IMPLEMENTED,"pc-control execFile shell:false, alarm script konstan",Terhubung ke main/IPC,SRC,-,P0,-
 SEC-06,Security & Privacy,Audit log aktivitas,PARTIAL,store.log / activity,Terhubung ke main/IPC,V,Bukan black-box per tugas; tanpa retensi,P1,BLACK BOX
-SEC-07,Security & Privacy,Tingkat akses Level 0–4,PARTIAL,toggle computerUse/enableTools/device-access,Terhubung ke main/IPC,SRC,"Toggle terpisah, bukan level terpadu",P1,GUARDIAN level
-SEC-08,Security & Privacy,Ghost / privacy mode,PARTIAL,"free-policy, local-only routing",Terhubung ke main/IPC,V,Tidak ada satu saklar,P2,-
+SEC-07,Security & Privacy,Tingkat akses Level 0–4,IMPLEMENTED,toggle computerUse/enableTools/device-access,Terhubung ke main/IPC,SRC; RC4 (Guardian level 0–4 + Black Box): tes otomatis,"Toggle terpisah, bukan level terpadu",P1,GUARDIAN level
+SEC-08,Security & Privacy,Ghost / privacy mode,IMPLEMENTED,"free-policy, local-only routing",Terhubung ke main/IPC,V; RC18 (Mode Hantu): tes otomatis,Tidak ada satu saklar,P2,-
 SEC-09,Security & Privacy,Dependency audit (npm audit),IMPLEMENTED,package-lock.json,Terhubung ke main/IPC,"npm audit: prod 0; dev 7 (6 moderate, 1 low)","Dev: minimatch via electron-builder, esbuild dev server",P2,Upgrade electron-builder saat rilis patch
 PRF-01,Performance & Stability,Monitor CPU/RAM/GPU nyata,PARTIAL,"electron/resource.ts, main.ts:1265",Terhubung ke main/IPC,V resource.test,Tidak ada suhu/disk/baterai; mac tanpa GPU,P1,Adapter telemetry lintas OS
 PRF-02,Performance & Stability,Batas resource lokal (checkLocalBudget),IMPLEMENTED,main.ts,Terhubung ke main/IPC,V,-,P2,-
-PRF-03,Performance & Stability,"Auto-updater (signed, rollback)",MISSING,-,Tidak ada,-,Tidak ada updater sama sekali; update manual,P0,electron-updater + GitHub Releases + checksum
-PRF-04,Performance & Stability,Backup/restore data pengguna,MISSING,store menolak menimpa file rusak,Tidak ada,-,Tidak ada backup otomatis,P0,Backup sebelum migrasi/update
+PRF-03,Performance & Stability,"Auto-updater (signed, rollback)",PARTIAL,-,Tidak ada,-; P0 641122e: tes otomatis,Tidak ada updater sama sekali; update manual,P0,electron-updater + GitHub Releases + checksum
+PRF-04,Performance & Stability,Backup/restore data pengguna,IMPLEMENTED,store menolak menimpa file rusak,Tidak ada,-; P0 641122e (cadangan berputar + pulihkan): tes otomatis,Tidak ada backup otomatis,P0,Backup sebelum migrasi/update
 PRF-05,Performance & Stability,Single instance + tray + minimize to tray,IMPLEMENTED,"main.ts:3171, 3314",Terhubung ke main/IPC,SRC,-,P2,-
 PRF-06,Performance & Stability,Installer Windows NSIS + portable,IMPLEMENTED,.github/workflows/windows.yml,Terhubung ke main/IPC,CIw run 46213746840 sukses,Tanpa code signing,P1,Uji pasang/uninstall
 PRF-07,Performance & Stability,DMG macOS arm64 + x64,IMPLEMENTED,.github/workflows/macos.yml,Terhubung ke main/IPC,CIm run 46213749697 sukses: unit test + build + launch smoke 25 dtk,"Ad-hoc sign, tanpa notarisasi",P1,Uji di Mac; Developer ID butuh biaya (keputusan bara)
 UIX-01,UI/UX,Tema merah-hitam + 3D core + avatar wireframe,VERIFIED,"src/core3d/*, src/design/*",Terhubung ke main/IPC,Screenshot EVIDENCE/screenshots (render software WebGL),FPS GPU nyata belum diukur,P3,-
 UIX-02,UI/UX,Avatar bereaksi pada state nyata,IMPLEMENTED,src/core3d/visual-state.ts,Terhubung ke main/IPC,V core3d.test,-,P3,-
 UIX-03,UI/UX,Global hotkey (CommandOrControl+Shift+Space),IMPLEMENTED,main.ts:926,Terhubung ke main/IPC,SRC,Lintas OS otomatis,P3,-
-UIX-04,UI/UX,Menu bar assistant / mini mode / floating,MISSING,-,Tidak ada,-,-,P2,-
-UIX-05,UI/UX,Approval center / security dashboard,MISSING,-,Tidak ada,-,Persetujuan via dialog satu-satu,P1,GUARDIAN panel
+UIX-04,UI/UX,Menu bar assistant / mini mode / floating,IMPLEMENTED,-,Tidak ada,-; RC11 (mode mini): tes otomatis,-,P2,-
+UIX-05,UI/UX,Approval center / security dashboard,IMPLEMENTED,-,Tidak ada,-; RC10 (Approval Center): tes otomatis,Persetujuan via dialog satu-satu,P1,GUARDIAN panel
 UIX-06,UI/UX,Onboarding izin macOS,MISSING,-,Tidak ada,-,Tidak ada cek status izin (systemPreferences),P1,macOS Permission Manager

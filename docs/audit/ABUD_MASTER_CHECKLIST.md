@@ -1,36 +1,65 @@
 # ABUD — Master Progress Checklist
 
-Tanggal 29 Nov 2026 · commit `ceb91a1`. Dibuat otomatis dari data yang sama dengan [ABUD_FEATURE_MATRIX.csv](ABUD_FEATURE_MATRIX.csv).
+Tanggal 29 Nov 2026 · commit `ceb91a1`, **diperbarui 2 Des 2026 untuk RC4–RC26** (lihat bagian Pembaruan). Dibuat otomatis dari data yang sama dengan [ABUD_FEATURE_MATRIX.csv](ABUD_FEATURE_MATRIX.csv).
 
 Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial · 🔵 Experimental · 🟠 Not Integrated · 🔴 Broken · ⚪ Missing · ⛔ Blocked · ⚫ Deprecated
 
 **Metode persentase:** *Selesai* = (✅ + 🟢 + ½·🟡) ÷ fitur dinilai. *Terverifikasi* = ✅ ÷ fitur dinilai. Fitur ⚫ tidak dihitung.
 
+## Pembaruan RC4–RC26 (2 Des 2026)
+
+Status di bawah ini diubah dari audit `ceb91a1`. 🟢 berarti kode dan tes otomatis ada, belum diuji di PC/Mac bara (✅ tidak dinaikkan tanpa uji perangkat).
+
+| ID | Fitur | Sebelum | Sekarang | Rilis |
+|---|---|---|---|---|
+| `VOI-17` | Streaming TTS | ⚪ | 🟢 | RC25 |
+| `CAI-03` | Router perintah berbasis aturan (regex) | 🟡 | 🟢 | RC20, RC23 (kalimat bebas) |
+| `MEM-08` | Ekspor/impor/backup memori | ⚪ | 🟢 | RC24 |
+| `MEM-09` | Konsolidasi / ringkasan memori otomatis | ⚪ | 🟢 | RC24 |
+| `MEM-10` | Workspace proyek + checkpoint ('lanjutkan proyek kemarin') | ⚪ | 🟢 | RC4 (Workspace proyek + Memory Core) |
+| `VIS-02` | Analisis layar /vision (describe/read/error) | 🟡 | 🟢 | RC22 |
+| `VIS-04` | OCR khusus | ⚪ | 🟢 | RC8 |
+| `VIS-06` | Deteksi jendela aktif / konteks aplikasi | 🟡 | 🟢 | RC22 |
+| `CMP-02` | Daftar/fokus/inspect/klik tombol via UI Automation | 🟡 | 🟢 | RC22 |
+| `CMP-14` | Integrasi aplikasi (Discord/OBS/Spotify/Chrome) | 🟡 | 🟢 | RC22 |
+| `CMP-15` | Diagnosis jaringan | 🟡 | 🟢 | RC22 |
+| `AGT-06` | Perencanaan otomatis + replan + verifikasi tujuan | ⚪ | 🟡 | RC4 (Task Engine) |
+| `PRO-06` | Monitor website / server / VPS | ⚪ | 🟢 | RC15 (SENTINEL) |
+| `SEC-07` | Tingkat akses Level 0–4 | 🟡 | 🟢 | RC4 (Guardian level 0–4 + Black Box) |
+| `SEC-08` | Ghost / privacy mode | 🟡 | 🟢 | RC18 (Mode Hantu) |
+| `PRF-03` | Auto-updater (signed, rollback) | ⚪ | 🟡 | P0 641122e |
+| `PRF-04` | Backup/restore data pengguna | ⚪ | 🟢 | P0 641122e (cadangan berputar + pulihkan) |
+| `UIX-04` | Menu bar assistant / mini mode / floating | ⚪ | 🟢 | RC11 (mode mini) |
+| `UIX-05` | Approval center / security dashboard | ⚪ | 🟢 | RC10 (Approval Center) |
+| `XDV-07` | Wake-on-LAN | ⚪ | 🟢 | RC26 |
+
+Masih belum ada / sebagian (kandidat berikutnya): streaming speech recognition (VOI-14), speaker recognition (VOI-22), diarization (PRD-11), kamera (VIS-07), mouse koordinat (CMP-03), kelola proses (CMP-05), bot Discord/Telegram/WhatsApp (SKL-07), ABUD sebagai MCP server (SKL-08), onboarding izin macOS (UIX-06), relay VPS (XDV-05, butuh biaya), aplikasi HP iPhone/Android (ditahan sebagai target berikutnya).
+
 ## Ringkasan per kategori
 
 | Kategori | Fitur | ✅ | 🟢 | 🟡 | ⛔ | ⚪ | Selesai | Terverifikasi |
 |---|---|---|---|---|---|---|---|---|
-| Core AI | 23 | 4 | 16 | 3 | 0 | 0 | 93% | 17% |
-| Voice | 24 | 3 | 15 | 2 | 1 | 3 | 79% | 12% |
-| Vision | 8 | 0 | 3 | 3 | 0 | 2 | 56% | 0% |
-| Computer & Browser | 16 | 2 | 6 | 5 | 0 | 3 | 66% | 12% |
-| Memory | 12 | 1 | 6 | 2 | 0 | 3 | 67% | 8% |
-| Multi-Agent & Autonomous | 9 | 1 | 6 | 1 | 0 | 1 | 83% | 11% |
-| Proactive | 7 | 1 | 3 | 2 | 0 | 1 | 71% | 14% |
+| Core AI | 23 | 4 | 17 | 2 | 0 | 0 | 96% | 17% |
+| Voice | 24 | 3 | 16 | 2 | 1 | 2 | 83% | 12% |
+| Vision | 8 | 0 | 6 | 1 | 0 | 1 | 81% | 0% |
+| Computer & Browser | 16 | 2 | 9 | 2 | 0 | 3 | 75% | 12% |
+| Memory | 12 | 1 | 9 | 2 | 0 | 0 | 92% | 8% |
+| Multi-Agent & Autonomous | 9 | 1 | 6 | 2 | 0 | 0 | 89% | 11% |
+| Proactive | 7 | 1 | 4 | 2 | 0 | 0 | 86% | 14% |
 | Productivity & Research | 14 | 6 | 5 | 1 | 1 | 1 | 82% | 43% |
-| Cross-Device | 7 | 3 | 1 | 1 | 1 | 1 | 64% | 43% |
+| Cross-Device | 7 | 3 | 2 | 1 | 1 | 0 | 79% | 43% |
 | Skills & Integrations | 7 | 0 | 3 | 1 | 1 | 2 | 50% | 0% |
-| Security & Privacy | 9 | 0 | 6 | 3 | 0 | 0 | 83% | 0% |
-| Performance & Stability | 7 | 0 | 4 | 1 | 0 | 2 | 64% | 0% |
-| UI/UX | 6 | 1 | 2 | 0 | 0 | 3 | 50% | 17% |
-| **Total** | **149** | **22** | **76** | **25** | **4** | **22** | **74.2%** | **14.8%** |
+| Security & Privacy | 9 | 0 | 8 | 1 | 0 | 0 | 94% | 0% |
+| Performance & Stability | 7 | 0 | 5 | 2 | 0 | 0 | 86% | 0% |
+| UI/UX | 6 | 1 | 4 | 0 | 0 | 1 | 83% | 17% |
+| **Total** | **149** | **22** | **94** | **19** | **4** | **10** | **84.2%** | **14.8%** |
 
 ## Sudah dikerjakan / belum / akan dikerjakan
 
-- **Sudah dikerjakan (✅ + 🟢):** 98 fitur.
-- **Belum selesai (🟡 + ⛔):** 29 fitur.
-- **Belum ada (⚪):** 22 fitur.
-- **Akan dikerjakan berikutnya (usulan, menunggu ACC):** paket *ABUD CORE P0* — lihat [ABUD_NEXT_DEVELOPMENT_PREVIEW.md](ABUD_NEXT_DEVELOPMENT_PREVIEW.md).
+- **Sudah dikerjakan (✅ + 🟢):** 116 fitur.
+- **Belum selesai (🟡 + ⛔):** 23 fitur.
+- **Belum ada (⚪):** 10 fitur.
+- **Berikutnya:** lihat daftar kandidat di bagian "Pembaruan RC4–RC26" di atas. Semua yang berubah di sini baru diuji otomatis (unit, harness, Electron/xvfb, CI macOS); uji di perangkat bara ada di DAFTAR_TES_AKHIR_BARA.md.
 
 
 ## Voice
@@ -51,7 +80,7 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - ⚪ `VOI-14` Streaming speech recognition — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
 - 🟢 `VOI-15` TTS Fish Audio profil Original = drama-3 — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
 - 🟢 `VOI-16` TTS Fish profil Free = s2.1-pro-free — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
-- ⚪ `VOI-17` Streaming TTS — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
+- 🟢 `VOI-17` Streaming TTS — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC25_
 - 🟢 `VOI-18` TTS lokal Windows (SAPI via local-tts.ps1) — Win: IMPLEMENTED · NOT TESTED · Mac: UNSUPPORTED (pakai 'say') (P2)
 - 🟢 `VOI-19` TTS lokal macOS ('say') — Win: UNSUPPORTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `VOI-20` Tanpa fallback diam-diam ke engine berbayar — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
@@ -64,7 +93,7 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 
 - 🟢 `CAI-01` Agent tool-calling (~30 tool, skema JSON) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 - 🟢 `CAI-02` Guard replay side-effect per giliran — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- 🟡 `CAI-03` Router perintah berbasis aturan (regex) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
+- 🟢 `CAI-03` Router perintah berbasis aturan (regex) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC20, RC23 (kalimat bebas)_
 - 🟢 `CAI-04` Intent semantik follow-up (bobot cue) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 - 🟢 `CAI-05` Semantic intent via Groq (opt-in) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `CAI-06` Provider Groq chat (Free tier opt-in) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
@@ -95,27 +124,27 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟡 `MEM-05` Knowledge graph (leksikal, catatan) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `MEM-06` Memori server MCP (@modelcontextprotocol/server-memory) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `MEM-07` Hapus / lupakan memori — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- ⚪ `MEM-08` Ekspor/impor/backup memori — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
-- ⚪ `MEM-09` Konsolidasi / ringkasan memori otomatis — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
-- ⚪ `MEM-10` Workspace proyek + checkpoint ('lanjutkan proyek kemarin') — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
+- 🟢 `MEM-08` Ekspor/impor/backup memori — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC24_
+- 🟢 `MEM-09` Konsolidasi / ringkasan memori otomatis — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2) · _RC24_
+- 🟢 `MEM-10` Workspace proyek + checkpoint ('lanjutkan proyek kemarin') — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC4 (Workspace proyek + Memory Core)_
 - 🟡 `MEM-11` Memori lintas perangkat (sinkron HP) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `MEM-12` Context hub + provenance — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 
 ## Vision
 
 - 🟢 `VIS-01` Screenshot asli (desktopCapturer) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · butuh izin Screen Recording (P0)
-- 🟡 `VIS-02` Analisis layar /vision (describe/read/error) — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (dijaga process.platform!=='win32') (P1)
+- 🟢 `VIS-02` Analisis layar /vision (describe/read/error) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (jalur OCR + teks tersamar ke cloud) (P1) · _RC22_
 - 🟢 `VIS-03` Pertanyaan layar natural (local vision qwen2.5vl) — Win: VERIFIED model terpasang (PC bara) · Mac: NOT IMPLEMENTED (P1)
-- ⚪ `VIS-04` OCR khusus — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
+- 🟢 `VIS-04` OCR khusus — Win: IMPLEMENTED · NOT TESTED (Windows.Media.Ocr, CI) · Mac: IMPLEMENTED · NOT TESTED (Vision, CI Intel+ARM) (P2) · _RC8_
 - 🟢 `VIS-05` Viewer screenshot zoom/pan — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P3)
-- 🟡 `VIS-06` Deteksi jendela aktif / konteks aplikasi — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (P1)
+- 🟢 `VIS-06` Deteksi jendela aktif / konteks aplikasi — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (Accessibility) (P1) · _RC22_
 - ⚪ `VIS-07` Kamera / video understanding — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P3)
 - 🟡 `VIS-08` Privacy masking / eksklusi aplikasi sensitif — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 
 ## Computer & Browser
 
 - 🟡 `CMP-01` Ketik teks ke jendela (SendInput, cek fokus) — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (P1)
-- 🟡 `CMP-02` Daftar/fokus/inspect/klik tombol via UI Automation — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (P1)
+- 🟢 `CMP-02` Daftar/fokus/inspect/klik tombol via UI Automation — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (Accessibility/AXPress, belum diuji di jendela nyata) (P1) · _RC22_
 - ⚪ `CMP-03` Gerak/klik mouse berbasis koordinat — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
 - ✅ `CMP-04` Buka aplikasi terpasang (Start Menu .lnk / Applications .app) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
 - ⚪ `CMP-05` Tutup aplikasi / kelola proses — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
@@ -127,8 +156,8 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟢 `CMP-11` Browser agent Playwright MCP — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 - 🟢 `CMP-12` Riset web /browse (≤5 sumber, reader artikel) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 - 🟢 `CMP-13` Web search DuckDuckGo / Tavily — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- 🟡 `CMP-14` Integrasi aplikasi (Discord/OBS/Spotify/Chrome) — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (P2)
-- 🟡 `CMP-15` Diagnosis jaringan — Win: IMPLEMENTED · NOT TESTED · Mac: NOT IMPLEMENTED (P3)
+- 🟢 `CMP-14` Integrasi aplikasi (Discord/OBS/Spotify/Chrome) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (/usr/bin/open -a, CI) (P2) · _RC22_
+- 🟢 `CMP-15` Diagnosis jaringan — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (/sbin/ping, CI) (P3) · _RC22_
 - 🟢 `CMP-16` Verifikasi hasil aksi (tidak klaim sukses tanpa bukti) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 
 ## Multi-Agent & Autonomous
@@ -138,7 +167,7 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟡 `AGT-03` Profil agent spesialis — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `AGT-04` Antrean tugas persisten (pause/resume/cancel/prioritas) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
 - 🟢 `AGT-05` Workflow eksplisit (/workflow, maks 6 langkah) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- ⚪ `AGT-06` Perencanaan otomatis + replan + verifikasi tujuan — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
+- 🟡 `AGT-06` Perencanaan otomatis + replan + verifikasi tujuan — Win: IMPLEMENTED · NOT TESTED (panduan rencana→periksa→pulihkan) · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC4 (Task Engine)_
 - 🟢 `AGT-07` Mission Control (F16) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `AGT-08` Agent Center UI (ledger + hub) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P3)
 - ✅ `AGT-09` Handoff sesi PC↔HP (F19) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
@@ -150,7 +179,7 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟢 `PRO-03` Notifikasi desktop + quiet hours — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - 🟢 `PRO-04` Briefing harian (/proactive daily) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - ✅ `PRO-05` Monitor folder / event (F18) + Inbox (F15) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- ⚪ `PRO-06` Monitor website / server / VPS — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
+- 🟢 `PRO-06` Monitor website / server / VPS — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2) · _RC15 (SENTINEL)_
 - 🟡 `PRO-07` Heartbeat / pemantauan kesehatan layanan — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 
 ## Productivity & Research
@@ -178,7 +207,7 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟢 `XDV-04` Remote via Tailscale/overlay (off default) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
 - ⛔ `XDV-05` Relay VPS — Win: BLOCKED · Mac: BLOCKED (P3)
 - 🟡 `XDV-06` Android companion — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- ⚪ `XDV-07` Wake-on-LAN — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P3)
+- 🟢 `XDV-07` Wake-on-LAN — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (UDP broadcast lokal, perlu WoL aktif di BIOS) (P3) · _RC26_
 
 ## Skills & Integrations
 
@@ -199,16 +228,16 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - 🟢 `SEC-04` Konfirmasi native untuk aksi mutasi — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
 - 🟢 `SEC-05` Tanpa eksekusi shell dari output model — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0)
 - 🟡 `SEC-06` Audit log aktivitas — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
-- 🟡 `SEC-07` Tingkat akses Level 0–4 — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1)
-- 🟡 `SEC-08` Ghost / privacy mode — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
+- 🟢 `SEC-07` Tingkat akses Level 0–4 — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC4 (Guardian level 0–4 + Black Box)_
+- 🟢 `SEC-08` Ghost / privacy mode — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2) · _RC18 (Mode Hantu)_
 - 🟢 `SEC-09` Dependency audit (npm audit) — Win: - · Mac: - (P2)
 
 ## Performance & Stability
 
 - 🟡 `PRF-01` Monitor CPU/RAM/GPU nyata — Win: IMPLEMENTED (nvidia-smi) · Mac: PARTIAL (CPU/RAM saja) (P1)
 - 🟢 `PRF-02` Batas resource lokal (checkLocalBudget) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2)
-- ⚪ `PRF-03` Auto-updater (signed, rollback) — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P0)
-- ⚪ `PRF-04` Backup/restore data pengguna — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P0)
+- 🟡 `PRF-03` Auto-updater (signed, rollback) — Win: IMPLEMENTED · NOT TESTED (GitHub Releases dicek, belum bertanda tangan) · Mac: IMPLEMENTED · NOT TESTED (belum notarized) (P0) · _P0 641122e_
+- 🟢 `PRF-04` Backup/restore data pengguna — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P0) · _P0 641122e (cadangan berputar + pulihkan)_
 - 🟢 `PRF-05` Single instance + tray + minimize to tray — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED (tray, bukan menu bar native) (P2)
 - 🟢 `PRF-06` Installer Windows NSIS + portable — Win: BLOCKED (belum dipasang di PC nyata) · Mac: - (P1)
 - 🟢 `PRF-07` DMG macOS arm64 + x64 — Win: - · Mac: BLOCKED (belum dibuka di Mac nyata) (P1)
@@ -218,6 +247,6 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 - ✅ `UIX-01` Tema merah-hitam + 3D core + avatar wireframe — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P3)
 - 🟢 `UIX-02` Avatar bereaksi pada state nyata — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P3)
 - 🟢 `UIX-03` Global hotkey (CommandOrControl+Shift+Space) — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P3)
-- ⚪ `UIX-04` Menu bar assistant / mini mode / floating — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P2)
-- ⚪ `UIX-05` Approval center / security dashboard — Win: NOT IMPLEMENTED · Mac: NOT IMPLEMENTED (P1)
+- 🟢 `UIX-04` Menu bar assistant / mini mode / floating — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P2) · _RC11 (mode mini)_
+- 🟢 `UIX-05` Approval center / security dashboard — Win: IMPLEMENTED · NOT TESTED · Mac: IMPLEMENTED · NOT TESTED (P1) · _RC10 (Approval Center)_
 - ⚪ `UIX-06` Onboarding izin macOS — Win: - · Mac: NOT IMPLEMENTED (P1)

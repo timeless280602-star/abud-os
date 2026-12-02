@@ -155,8 +155,10 @@ describe("real MCP adapters", () => {
     setTimeout(() => c.abort(), 100);
     await expect(result).rejects.toThrow("Dibatalkan");
   });
+  // Same readiness rule as the app (skill-bootstrap documentExtras): MarkItDown reads .docx only with
+  // its [docx] extra (mammoth). A bare markitdown install is "not ready", so the test skips instead of failing.
   it.skipIf(
-    spawnSync("python3", ["-c", "import markitdown,docx"]).status !== 0,
+    spawnSync("python3", ["-c", "import markitdown,docx,mammoth"]).status !== 0,
   )(
     "creates a real document and reads extracted text",
     async () => {
