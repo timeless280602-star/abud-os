@@ -1,10 +1,10 @@
-name: Screen OCR on real Windows and macOS
+name: Screen OCR and macOS adapters on real Windows and macOS
 # Runs the OS OCR helpers (Windows.Media.Ocr, macOS Vision) on a committed fixture image and checks the
 # masking. No secrets, nothing published.
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['electron/windows.ps1', 'electron/macos.js', 'shared/ocr-mask.ts', 'tests/fixtures/ocr-sample.png', '.github/workflows/ocr.yml']
+    paths: ['electron/windows.ps1', 'electron/macos.js', 'electron/mac-network.ts', 'electron/application-integration.ts', 'shared/ocr-mask.ts', 'tests/fixtures/ocr-sample.png', '.github/workflows/ocr.yml']
 permissions:
   contents: read
 jobs:
@@ -34,6 +34,48 @@ jobs:
         run: |
           npx --yes esbuild@0.27.7 shared/ocr-mask.ts --format=cjs --outfile="$RUNNER_TEMP/mask.cjs" --log-level=warning
           node -e "const r=JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/ocr.json','utf8'));const t=r.value.lines.map(l=>l.text).join('\n');const m=require(process.env.RUNNER_TEMP+'/mask.cjs').maskSensitive(t);console.log(m.text);if(/hunter2/.test(m.text)||!m.masked)process.exit(1)"
+      - name: Window-control modes run and ask for Accessibility (RC22)
+        run: |
+          set -e
+          # Each mode must answer with JSON and fail closed (permission hint or target refused), never crash.
+          for M in agent-list agent-inspect agent-focus agent-click; do
+            R=$(/usr/bin/osascript -l JavaScript electron/macos.js "{\"mode\":\"$M\",\"target\":{\"pid\":1,\"started\":\"0\",\"app\":\"textedit\",\"title\":\"x\"},\"control\":{\"runtimeId\":\"0\",\"name\":\"OK\",\"kind\":\"AXButton\"}}")
+            echo "$M: $R"
+            echo "$R" | grep -q '^{"ok":'
+            # Without the grant: the Accessibility hint. With it (some runners): a list, or the pid-1 target refused.
+            echo "$R" | grep -Eq 'Accessibility|"ok":true|berubah'
+          done
+      - name: Window control on a real TextEdit and Calculator window (RC22)
+        run: |
+          set -e
+          osascript -e 'tell application "TextEdit" to make new document with properties {name:"ABUD CI"}' -e 'tell application "TextEdit" to activate' || true
+          open -a Calculator; sleep 4
+          L=$(/usr/bin/osascript -l JavaScript electron/macos.js '{"mode":"agent-list"}'); echo "list: $L"
+          if echo "$L" | grep -q '"ok":true' && echo "$L" | grep -q '"app":"calculator"'; then
+            node -e "
+              const {execFileSync}=require('child_process');
+              const run=r=>JSON.parse(execFileSync('/usr/bin/osascript',['-l','JavaScript','electron/macos.js',JSON.stringify(r)],{encoding:'utf8'}));
+              const list=run({mode:'agent-list'}).value;const calc=list.find(w=>w.app==='calculator');
+              const ins=run({mode:'agent-inspect',target:calc});console.log('inspect ok',ins.ok,'controls',ins.value&&ins.value.controls.length);
+              if(!ins.ok)process.exit(1);
+              const f=run({mode:'agent-focus',target:calc});console.log('focus',JSON.stringify(f));if(!f.ok||!f.value.focused)process.exit(1);
+              const btn=ins.value.controls.find(c=>c.invokable&&/^(7|seven|tujuh)$/i.test(c.name))||ins.value.controls.find(c=>c.invokable&&/clear|^ac$|^c$/i.test(c.name));
+              console.log('button',JSON.stringify(btn));
+              if(btn){const c=run({mode:'agent-click',target:calc,control:btn});console.log('click',JSON.stringify(c));if(!c.ok)process.exit(1);}
+              const bad=run({mode:'agent-click',target:calc,control:{runtimeId:'0.999',name:'X',kind:'AXButton'}});console.log('bad click',JSON.stringify(bad));if(bad.ok)process.exit(1);
+              const te=list.find(w=>w.app==='textedit');if(te){const t=run({mode:'agent-inspect',target:te});console.log('textedit',JSON.stringify(t.value&&t.value.controls.filter(c=>c.name==='[kolom teks]').length));if(JSON.stringify(t).includes('ABUD rahasia'))process.exit(1);}
+            "
+          else
+            echo "No Accessibility on this runner or Calculator not listed; window control path was only checked fail-closed above."
+          fi
+      - name: Network probes on real macOS (RC22)
+        run: |
+          npx --yes esbuild@0.27.7 electron/mac-network.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/net.cjs" --log-level=warning
+          node -e "const n=require(process.env.RUNNER_TEMP+'/net.cjs');(async()=>{const s=AbortSignal.timeout(25000);const g=await n.macNetworkProbe('network-gateway',s);const p=await n.macNetworkProbe('network-public',s);const d=await n.macNetworkProbe('network-dns',s);console.log(JSON.stringify({g,p,d}));const ok=v=>v===null||(Array.isArray(v)&&v.length===5&&v.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=1000)));if(!ok(g)||!ok(p)||typeof d!=='boolean')process.exit(1);if(d!==true)process.exit(1);})().catch(e=>{console.error(e);process.exit(1)})"
+      - name: App bundles are found in /Applications (RC22)
+        run: |
+          npx --yes esbuild@0.27.7 electron/application-integration.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/apps.cjs" --log-level=warning
+          node -e "const fs=require('fs');const a=require(process.env.RUNNER_TEMP+'/apps.cjs');const r=a.discoverMacApps(process.env.HOME,{bundle:p=>fs.statSync(p).isDirectory(),real:p=>fs.realpathSync(p)});console.log(JSON.stringify(r));console.log(a.applicationReport(r,true));if(!r.some(x=>x.id==='calculator')||!r.some(x=>x.id==='notepad'))process.exit(1)"
   windows:
     runs-on: windows-latest
     steps:

@@ -1,9 +1,9 @@
-import {win32 as path} from 'node:path';
+import {win32 as path, posix} from 'node:path';
 export type AppId='discord'|'obs'|'spotify'|'chrome'|'edge'|'notepad'|'calculator';
 export type AppRequest={kind:'list'|'help'|'invalid'}|{kind:'launch';id:AppId};
 const names:Record<AppId,string>={discord:'Discord',obs:'OBS Studio',spotify:'Spotify',chrome:'Google Chrome',edge:'Microsoft Edge',notepad:'Notepad',calculator:'Calculator'};
-const aliases:Record<string,AppId>={discord:'discord',obs:'obs','obs studio':'obs',spotify:'spotify',chrome:'chrome','google chrome':'chrome',edge:'edge','microsoft edge':'edge',notepad:'notepad',calculator:'calculator',kalkulator:'calculator'};
-export const appHelp=' /apps list — periksa aplikasi di lokasi instalasi standar\n /apps open <nama> — buka satu aplikasi terdaftar dengan izin Computer Use\nNama: Discord, OBS Studio, Spotify, Chrome, Edge, Notepad, Calculator. Tidak mencari seluruh disk atau menjalankan perintah shell.'.trim();
+const aliases:Record<string,AppId>={discord:'discord',obs:'obs','obs studio':'obs',spotify:'spotify',chrome:'chrome','google chrome':'chrome',edge:'edge','microsoft edge':'edge',notepad:'notepad',textedit:'notepad',calculator:'calculator',kalkulator:'calculator'};
+export const appHelp=' /apps list — periksa aplikasi di lokasi instalasi standar\n /apps open <nama> — buka satu aplikasi terdaftar dengan izin Computer Use\nNama: Discord, OBS Studio, Spotify, Chrome, Edge, Notepad (TextEdit di Mac), Calculator. Tidak mencari seluruh disk atau menjalankan perintah shell.'.trim();
 export function applicationCommand(raw:string):AppRequest|undefined{
  const t=raw.trim().replace(/^(?:hey\s+)?(?:abud|bud)[,\s]+/i,'');
  if(/^\/apps(?:\s+help)?[.!?]?$/i.test(t))return {kind:'help'};
@@ -33,8 +33,25 @@ export function discoverApps(env:Env,port:DiscoveryPort):AppTarget[]{
  add('chrome',local,'Google\\Chrome\\Application\\chrome.exe');add('spotify',roaming,'Spotify\\Spotify.exe');add('notepad',sys,'System32\\notepad.exe');add('calculator',sys,'System32\\calc.exe');
  return result;
 }
-export function applicationReport(targets:AppTarget[]):string{
- return Object.keys(names).map(id=>`${names[id as AppId]} — ${targets.some(t=>t.id===id)?'ditemukan':'tidak ditemukan di lokasi standar'}`).join('\n')+'\nTidak memeriksa Microsoft Store atau seluruh disk. Ditemukan bukan berarti sedang berjalan.';
+/** macOS: the same fixed list, as .app bundles in /Applications, ~/Applications or /System/Applications, opened with /usr/bin/open -a. */
+export type MacDiscoveryPort={bundle:(p:string)=>boolean;real:(p:string)=>string};
+const macNames:Partial<Record<AppId,string>>={notepad:'TextEdit'};
+const macBundles:Record<AppId,string[]>={discord:['Discord.app'],obs:['OBS.app'],spotify:['Spotify.app'],chrome:['Google Chrome.app'],edge:['Microsoft Edge.app'],notepad:['TextEdit.app'],calculator:['Calculator.app']};
+export function discoverMacApps(home:string|undefined,port:MacDiscoveryPort):AppTarget[]{
+ const roots=['/Applications','/System/Applications',...(home&&/^\/[^\x00-\x1f]{1,300}$/.test(home)&&!home.includes('..')?[posix.join(home,'Applications')]:[])];
+ const result:AppTarget[]=[];
+ for(const id of Object.keys(macBundles) as AppId[]){
+  for(const root of roots){
+   if(result.some(a=>a.id===id))break;
+   for(const b of macBundles[id]){
+    try{const candidate=posix.join(root,b);if(!port.bundle(candidate))continue;const actual=port.real(candidate),rel=posix.relative(port.real(root),actual);if(!rel||rel.startsWith('..')||posix.isAbsolute(rel)||!actual.endsWith('.app'))continue;result.push({id,label:macNames[id]??names[id],exe:'/usr/bin/open',cwd:'/',args:['-a',actual]});break;}catch{/* missing or inaccessible */}
+   }
+  }
+ }
+ return result;
+}
+export function applicationReport(targets:AppTarget[],mac=false):string{
+ return Object.keys(names).map(id=>`${(mac&&macNames[id as AppId])||names[id as AppId]} — ${targets.some(t=>t.id===id)?'ditemukan':'tidak ditemukan di lokasi standar'}`).join('\n')+(mac?'\nHanya memeriksa /Applications, ~/Applications dan /System/Applications, bukan seluruh disk.':'\nTidak memeriksa Microsoft Store atau seluruh disk.')+' Ditemukan bukan berarti sedang berjalan.';
 }
 export type AppPort={guard:()=>void;discover:()=>AppTarget[];approve:(t:AppTarget)=>Promise<boolean>;launch:(t:AppTarget)=>Promise<void>;verify?:(t:AppTarget)=>Promise<boolean>};
 export async function launchApplication(id:AppId,port:AppPort):Promise<string>{
@@ -43,5 +60,5 @@ export async function launchApplication(id:AppId,port:AppPort):Promise<string>{
  if(!await port.approve(target)){port.guard();return 'Pembukaan aplikasi dibatalkan.';}
  port.guard();const current=port.discover().find(t=>t.id===id);port.guard();
  if(!current||current.exe!==target.exe||current.cwd!==target.cwd||JSON.stringify(current.args??[])!==JSON.stringify(target.args??[]))throw Error('Lokasi aplikasi berubah; ulangi permintaan setelah memeriksa instalasi.');
- await port.launch(current);port.guard();if(id==='discord'&&port.verify){let visible=false;try{visible=await port.verify(current);}catch{port.guard();}port.guard();return visible?'Jendela Discord terdeteksi dan permintaan fokus dikirim. Kesiapan login belum diverifikasi.':'Discord belum menampilkan jendela yang terverifikasi. Periksa tray atau jalankan Discord secara manual; ABUD tidak akan mengulang otomatis.';}return `Permintaan membuka ${target.label} diterima Windows. Jendela dan kesiapan aplikasi belum diverifikasi.`;
+ await port.launch(current);port.guard();if(id==='discord'&&port.verify){let visible=false;try{visible=await port.verify(current);}catch{port.guard();}port.guard();return visible?'Jendela Discord terdeteksi dan permintaan fokus dikirim. Kesiapan login belum diverifikasi.':'Discord belum menampilkan jendela yang terverifikasi. Periksa tray atau jalankan Discord secara manual; ABUD tidak akan mengulang otomatis.';}return `Permintaan membuka ${target.label} diterima ${current.exe==='/usr/bin/open'?'macOS':'Windows'}. Jendela dan kesiapan aplikasi belum diverifikasi.`;
 }

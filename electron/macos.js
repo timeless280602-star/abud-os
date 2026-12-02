@@ -1,5 +1,5 @@
 // ABUD macOS helper (JavaScript for Automation). Run: /usr/bin/osascript -l JavaScript macos.js '<json request>'
-// Mirrors the read-only and typing modes of windows.ps1: list, context-foreground, type, ocr. Prints {ok,value|error}.
+// Mirrors the read-only, typing and window-control modes of windows.ps1: list, context-foreground, type, ocr, agent-*. Prints {ok,value|error}.
 // Frontmost app identity needs no permission; window titles and typing need Accessibility for ABUD OS.
 ObjC.import('AppKit');
 ObjC.import('ApplicationServices');
@@ -86,6 +86,99 @@ function typeText(target, text) {
   return { status: 'Input teks dikirim ke jendela terpilih tanpa Enter; periksa hasil pada layar.', characters: text.length, app: TYPING[str(app.bundleIdentifier)] };
 }
 
+// Window control (agent-list / agent-inspect / agent-focus / agent-click), the macOS side of the UI Automation
+// modes in windows.ps1. Same allow-list idea: only these apps, the front window of each, buttons pressed only by
+// AXPress after the caller's confirmation, and never the contents of text fields or secure fields.
+var AGENT = {
+  'com.apple.TextEdit': 'textedit', 'com.apple.calculator': 'calculator', 'com.google.Chrome': 'chrome', 'com.microsoft.edgemac': 'msedge',
+  'com.apple.Safari': 'safari', 'com.apple.finder': 'finder', 'com.microsoft.Word': 'winword', 'com.microsoft.Excel': 'excel',
+  'com.microsoft.Powerpoint': 'powerpnt', 'com.microsoft.VSCode': 'code'
+};
+var KINDS = ['AXButton', 'AXMenuItem', 'AXMenuButton', 'AXPopUpButton', 'AXTab', 'AXRadioButton', 'AXCheckBox', 'AXStaticText', 'AXGroup', 'AXToolbar', 'AXTabGroup', 'AXSplitGroup', 'AXScrollArea', 'AXTextField', 'AXTextArea', 'AXWebArea', 'AXComboBox', 'AXSearchField'];
+var TEXTUAL = ['AXTextField', 'AXTextArea', 'AXWebArea', 'AXComboBox', 'AXSearchField'];
+var PRESSABLE = ['AXButton', 'AXMenuButton', 'AXPopUpButton', 'AXRadioButton', 'AXCheckBox', 'AXTab'];
+
+function attempt(f, fallback) { try { var v = f(); return v === undefined || v === null ? fallback : v; } catch (e) { return fallback; } }
+function frontWindow(pid) { var w = processFor(pid).windows; return w.length ? w[0] : null; }
+function agentApp(target) {
+  if (!axTrusted()) throw new Error('Kontrol jendela di Mac memerlukan izin Accessibility. ' + NEEDS_AX);
+  var pid = Number(target && target.pid);
+  var app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid);
+  if (!app || app.isNil() || AGENT[str(app.bundleIdentifier)] !== String(target.app) || started(app) !== String(target.started)) throw new Error('Proses target berubah.');
+  return app;
+}
+function agentList() {
+  if (!axTrusted()) throw new Error('Daftar jendela di Mac memerlukan izin Accessibility. ' + NEEDS_AX);
+  var apps = $.NSWorkspace.sharedWorkspace.runningApplications, out = [];
+  for (var i = 0; i < apps.count && out.length < 40; i++) {
+    var a = apps.objectAtIndex(i), key = AGENT[str(a.bundleIdentifier)];
+    if (!key || a.activationPolicy !== 0) continue;
+    var pid = Number(a.processIdentifier), title = clean(frontTitle(pid));
+    if (!title) continue;
+    out.push({ handle: String(pid), pid: pid, started: started(a), title: title, app: key });
+  }
+  return out;
+}
+function nameOf(el, role) {
+  if (TEXTUAL.indexOf(role) >= 0) return '[kolom teks]';
+  var n = attempt(function () { return el.name(); }, '') || attempt(function () { return el.description(); }, '') || attempt(function () { return el.title(); }, '');
+  return clean(n).slice(0, 160);
+}
+// Breadth-first over at most 200 elements; runtimeId is the child-index path from the window, like UIA runtime ids.
+function walk(win, visit) {
+  var queue = [{ el: win, path: '0' }], visited = 0;
+  while (queue.length && visited < 200) {
+    var item = queue.shift(); visited++;
+    var role = String(attempt(function () { return item.el.role(); }, ''));
+    var sub = String(attempt(function () { return item.el.subrole(); }, ''));
+    if (role === 'AXSecureTextField' || sub === 'AXSecureTextField') continue;
+    if (visit(item.el, item.path, role) === true) return visited;
+    if (TEXTUAL.indexOf(role) >= 0) continue; // never descend into documents or text fields
+    var kids = attempt(function () { return item.el.uiElements(); }, []);
+    for (var k = 0; k < kids.length && queue.length + visited < 200; k++) queue.push({ el: kids[k], path: item.path + '.' + k });
+  }
+  return visited;
+}
+function agentWindow(target) {
+  agentApp(target);
+  var win = frontWindow(Number(target.pid));
+  if (!win || clean(attempt(function () { return win.name(); }, '')) !== String(target.title)) throw new Error('Judul jendela berubah sejak dipilih. Cari ulang target.');
+  return win;
+}
+function agentFocus(target) {
+  var app = agentApp(target), pid = Number(target.pid), win = agentWindow(target);
+  attempt(function () { win.actions.byName('AXRaise').perform(); }, null);
+  app.activateWithOptions(2);
+  delay(0.3);
+  if (Number(frontmost().processIdentifier) !== pid) throw new Error('macOS menolak fokus atau target berubah; klik jendela secara manual.');
+  agentWindow(target);
+  return { focused: true, app: String(target.app), title: String(target.title) };
+}
+function agentInspect(target) {
+  var win = agentWindow(target), items = [];
+  var visited = walk(win, function (el, path, role) {
+    if (KINDS.indexOf(role) < 0 || items.length >= 100) return false;
+    var name = nameOf(el, role), enabled = attempt(function () { return el.enabled(); }, true) !== false;
+    items.push({ runtimeId: path, name: name, kind: role, invokable: PRESSABLE.indexOf(role) >= 0 && enabled && name.length > 0 && name !== '[kolom teks]' });
+    return false;
+  });
+  return { controls: items, visited: visited, truncated: visited >= 200 || items.length >= 100 };
+}
+function agentClick(target, control) {
+  var win = agentWindow(target), pid = Number(target.pid), clicked = false;
+  if (!control || typeof control.runtimeId !== 'string' || typeof control.name !== 'string' || PRESSABLE.indexOf(control.kind) < 0) throw new Error('Kontrol tidak valid.');
+  walk(win, function (el, path, role) {
+    if (path !== control.runtimeId) return false;
+    if (role !== control.kind || nameOf(el, role) !== control.name || attempt(function () { return el.enabled(); }, true) === false) throw new Error('Kontrol berubah; klik dibatalkan.');
+    if (Number(frontmost().processIdentifier) !== pid) throw new Error('Fokus atau identitas target berubah; baca ulang jendela sebelum klik.');
+    el.actions.byName('AXPress').perform();
+    clicked = true;
+    return true;
+  });
+  if (!clicked) throw new Error('Tombol berubah, tidak aktif, atau tidak ditemukan. Baca ulang jendela.');
+  return { invoked: true, verified: false, name: control.name, note: 'Permintaan klik dikirim; baca ulang UI untuk memeriksa hasil.' };
+}
+
 // On-device text recognition (Vision, macOS 10.15+) of an image file ABUD wrote itself. Nothing leaves the Mac.
 function ocr(path) {
   if (typeof path !== 'string' || !/^\/.{1,1000}\.png$/.test(path)) throw new Error('Path gambar OCR tidak valid.');
@@ -116,6 +209,10 @@ function run(argv) {
     else if (request.mode === 'context-foreground') value = contextForeground(request.includeTitle === true);
     else if (request.mode === 'type') value = typeText(request.target, request.text);
     else if (request.mode === 'ocr') value = ocr(request.path);
+    else if (request.mode === 'agent-list') value = agentList();
+    else if (request.mode === 'agent-inspect') value = agentInspect(request.target);
+    else if (request.mode === 'agent-focus') value = agentFocus(request.target);
+    else if (request.mode === 'agent-click') value = agentClick(request.target, request.control);
     else throw new Error('Operasi ini belum tersedia di macOS.');
     return JSON.stringify({ ok: true, value: value === undefined ? null : value });
   } catch (e) {

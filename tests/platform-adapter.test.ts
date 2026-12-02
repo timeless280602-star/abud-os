@@ -13,13 +13,14 @@ describe('capability table', () => {
   it('Windows keeps every existing capability; macOS gains active window, typing, alarm and voice', () => {
     for (const s of Object.values(capabilities('win32'))) expect(s.available).toBe(true);
     for (const c of ['activeWindow', 'typing', 'alarmSound', 'localTts', 'screenCapture'] as const) expect(supports(c, 'darwin')).toBe(true);
-    for (const c of ['visionAnalysis', 'windowControl', 'networkDiagnostics', 'meetingSystemAudio'] as const) {
+    for (const c of ['meetingSystemAudio', 'gpuTelemetry'] as const) {
       expect(supports(c, 'darwin', '21.3.0')).toBe(false);
       expect(capabilities('darwin', '21.3.0')[c].note.length).toBeGreaterThan(10);
     }
     expect(capabilities('darwin').typing.permission).toBe('accessibility');
     expect(platformsFor('activeWindow')).toBe('Windows atau macOS');
-    expect(platformsFor('visionAnalysis')).toBe('Windows');
+    expect(platformsFor('visionAnalysis')).toBe('Windows atau macOS');
+    expect(platformsFor('gpuTelemetry')).toBe('Windows');
     expect(supports('activeWindow', 'linux')).toBe(false);
   });
 });
@@ -52,7 +53,7 @@ describe('macOS helper', () => {
     await expect(macCommand(denied.helper, { mode: 'list' }, undefined, denied.exe)).rejects.toThrow(/Automation/);
   });
   it('refuses Windows-only modes before starting anything', async () => {
-    await expect(macCommand('/nonexistent/macos.js', { mode: 'agent-click' })).rejects.toThrow(/belum tersedia di macOS/);
+    await expect(macCommand('/nonexistent/macos.js', { mode: 'meeting-join' })).rejects.toThrow(/belum tersedia di macOS/);
     await expect(macCommand('/nonexistent/macos.js', { mode: 'network-dns' })).rejects.toThrow(/belum tersedia di macOS/);
   });
   it('macOS app keys from the helper pass the context allowlist', () => {
