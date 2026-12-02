@@ -20,6 +20,7 @@ import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
+import { MemoryTransferPanel } from "./MemoryTransferPanel";
 import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -798,7 +799,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC23</span>
+          <span className="version">PERSONAL AI / V1.0 RC24</span>
         </div>
         <div className="top-status">
           {api&&<ModeChip api={api}/>}
@@ -2183,6 +2184,7 @@ function SettingsPanel({
             Chat dan transkripsi dapat memakai Groq, dan suara dapat memakai Fish sesuai konfigurasi. Riwayat lokal tidak dienkripsi. Browser, Calendar dan cuaca mengakses jaringan bila digunakan. Hapus riwayat tidak menghapus catatan.
           </p>
           {api&&<SafeUpdatePanel api={api} onNotice={onNotice}/>}
+          {api&&<MemoryTransferPanel api={api} onNotice={onNotice}/>}
         </Panel></div>
       </div>
       </fieldset>

@@ -69,6 +69,9 @@ import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledg
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { macNetworkProbe } from "./mac-network";
 import { freeIntent } from "../shared/free-intent";
+import { normalizeCommand } from "../shared/colloquial";
+import { sealBundle, openBundle, planImport, mergeProfile, passphraseProblem, type MemoryBundle, type ImportPlan } from "./memory-transfer";
+import { planTidy, tidyReport } from "./memory-tidy";
 import { teamCommand, teamHelp, runTeam } from "./agent-team";
 import { councilCommand, councilHelp, runCouncil } from "./expert-council";
 import { BUILTIN, exportPack, fieldLabel, fillTemplate, templateCommand, validatePack, type Template } from "../shared/templates";
@@ -858,6 +861,27 @@ let memoryCoreDb:MemoryCore|undefined,workspaceSvc:ProjectWorkspace|undefined;
 /** Memory Core (SQLite FTS5, JSON fallback) for projects; opened on first use. */
 const memoryCore=()=>memoryCoreDb??=openMemoryCore(join(dataRoot(),"abud-core.db"));
 const projects=()=>workspaceSvc??=new ProjectWorkspace(memoryCore);
+/** RC24: every project with its events (bounded), for export and tidy-up. */
+const allProjectData=()=>{const c=memoryCore();return c.projects().slice(0,500).map(project=>({project,events:c.events(project.id,2000)}));};
+const tidyStamp=()=>join(dataRoot(),"memory-tidy.json");
+/** MEM-09: deterministic memory consolidation; a backup is made first whenever something changes. */
+function tidyMemory(reason:"manual"|"auto"):string{
+  const plan=planTidy({projects:allProjectData(),profile:memoryLayer().working.get("owner")});
+  let backupId:string|undefined;
+  if(plan.remove.length||plan.summaries.length||plan.profile){
+    store.save();backupId=createBackup(dataRoot(),"before-memory-tidy",app.getVersion()).id;
+    const c=memoryCore();c.removeEvents(plan.remove);for(const x of plan.summaries)c.add(x.projectId,"note",x.text);
+    if(plan.profile)memoryLayer().working.set("owner",plan.profile);
+  }
+  try{writeFileSync(tidyStamp(),JSON.stringify({at:new Date().toISOString(),reason,counts:plan.counts}),{mode:0o600});}catch{/* stamp is a hint only */}
+  store.log("Rapikan memori","success",`${reason} · ${plan.remove.length} dihapus · ${plan.summaries.length} ringkasan`);
+  return tidyReport(plan,backupId);
+}
+function memoryBundle():MemoryBundle{
+  let personal:MemoryBundle["personal"]=[];try{personal=personalMemory().list();}catch{/* vault unavailable: export the rest */}
+  return {format:"abud-memory",version:1,createdAt:new Date().toISOString(),appVersion:app.getVersion(),personal,profile:memoryLayer().working.get("owner"),projects:allProjectData()};
+}
+let pendingImport:{plan:ImportPlan;at:number;file:string}|undefined;
 /** When each chat's latest owner turn started (and ended), for "kenapa tadi pakai cloud?". */
 const turnWindows=new Map<string,{from:string;to?:string}>();
 let blackBoxLog:BlackBox|undefined;
@@ -1705,6 +1729,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         try{reply=rc.kind==="run"?await runReplay(rc.name,rc.values,chatId,!!shadowReq,signal):replayHandle(rc,chatId)??"";}
         catch(e){if(e instanceof Error&&e.name==="AbortError")throw e;reply=errorText(e);}
         return localResult(reply);}}
+    // MEM-09 from chat: "rapikan memori" / "/memory tidy". MEM-08 export/import lives in Settings (it needs a passphrase).
+    if(!remote&&!shadowReq){const t=normalizeCommand(text).toLowerCase();
+      if(/^(?:\/memory\s+tidy|(?:rapikan|ringkas|bersihkan|konsolidasi(?:kan)?)\s+memori(?:\s+(?:lama|abud|kamu))?)$/.test(t)){store.chat(chatId);let reply:string;try{reply=tidyMemory("manual");}catch(e){reply=errorText(e);}return localResult(reply);}
+      if(/^(?:\/memory\s+(?:export|import)|(?:ekspor|export|impor|import|pindahkan|backup)\s+memori(?:\s+(?:abud|kamu|saya))?)$/.test(t)){store.chat(chatId);return localResult("Ekspor dan impor memori ada di Pengaturan → Data Lokal → Memori portabel. Di sana kamu memilih frasa sandi sendiri; file hasil ekspor bisa dibawa ke komputer lain dan hanya bisa dibuka dengan frasa sandi itu.");}
+    }
     // CONTEXT SWITCH from chat: "mode rapat/fokus/game", "mode normal", "mode apa sekarang". Desktop only.
     {const cm=remote||shadowReq?undefined:modeCommand(text);
       if(cm){store.chat(chatId);
@@ -3635,6 +3664,45 @@ async function dispatch(method: Method, input: any, remote = false) {
       quitting=true;setTimeout(()=>{app.relaunch();app.exit(0);},50);
       return r;
     }
+    case "memoryExport":{
+      if(remote)throw Error("Memori hanya bisa diekspor di ABUD desktop.");
+      const pass=String(input??"");const problem=passphraseProblem(pass);if(problem)throw Error(problem);
+      const bundle=memoryBundle();const sealed=sealBundle(bundle,pass);
+      const r=await dialog.showSaveDialog(win,{title:"Simpan ekspor memori ABUD",defaultPath:join(app.getPath("documents"),`ABUD-memori-${new Date().toISOString().slice(0,10)}.abudmem`),filters:[{name:"Memori ABUD",extensions:["abudmem"]}]});
+      if(r.canceled||!r.filePath)return null;
+      writeFileSync(r.filePath,sealed,{mode:0o600});
+      store.log("Ekspor memori","success",`${bundle.personal.length} fakta · ${bundle.projects.length} proyek`);
+      return {file:basename(r.filePath),personal:bundle.personal.length,projects:bundle.projects.length,events:bundle.projects.reduce((n,p)=>n+p.events.length,0),profile:!!bundle.profile.trim()};
+    }
+    case "memoryImportPreview":{
+      if(remote)throw Error("Memori hanya bisa diimpor di ABUD desktop.");
+      const r=await dialog.showOpenDialog(win,{title:"Pilih file ekspor memori ABUD",properties:["openFile"],filters:[{name:"Memori ABUD",extensions:["abudmem"]}]});
+      if(r.canceled||!r.filePaths[0])return null;
+      const st=statSync(r.filePaths[0]);if(!st.isFile()||st.size>8*1024*1024)throw Error("File terlalu besar atau bukan file.");
+      const bundle=openBundle(readFileSync(r.filePaths[0]),String(input??""));
+      let personal:MemoryBundle["personal"]=[];try{personal=personalMemory().list();}catch{/* vault unavailable */}
+      const c=memoryCore();const mine=allProjectData();
+      const plan=planImport(bundle,{personal,profile:memoryLayer().working.get("owner"),projectIds:new Set(c.projects().map(p=>p.id)),eventIds:new Set(mine.flatMap(p=>p.events.map(e=>e.id)))});
+      pendingImport={plan,at:Date.now(),file:basename(r.filePaths[0])};
+      return {file:pendingImport.file,from:bundle.appVersion,createdAt:bundle.createdAt,summary:plan.summary};
+    }
+    case "memoryImportApply":{
+      if(remote)throw Error("Memori hanya bisa diimpor di ABUD desktop.");
+      const job=pendingImport;pendingImport=undefined;
+      if(!job||Date.now()-job.at>10*60000)throw Error("Pratinjau impor sudah kedaluwarsa. Pilih file lagi.");
+      if(!await ask("Tambahkan memori dari "+job.file+"?",job.plan.summary+"\n\nTidak ada yang dihapus atau ditimpa. Cadangan data dibuat dulu.","Impor"))return null;
+      store.save();const backup=createBackup(dataRoot(),"before-memory-import",app.getVersion());
+      let personal=0;if(job.plan.personal.length){const v=personalMemory();for(const m of job.plan.personal){try{if(v.set(m.key,m.value))personal++;}catch{/* full or rejected: skip */}}}
+      if(job.plan.profileFields.length)memoryLayer().working.set("owner",mergeProfile(memoryLayer().working.get("owner"),job.plan.profileFields));
+      const c=memoryCore();let projectsNew=0,events=0;for(const p of job.plan.projects){const r=c.importProject(p.project,p.events);if(r.project)projectsNew++;events+=r.events;}
+      store.log("Impor memori","success",`${personal} fakta · ${job.plan.profileFields.length} profil · ${projectsNew} proyek · ${events} catatan`);emit({type:"changed"});
+      return {personal,profile:job.plan.profileFields.length,projects:projectsNew,events,backup:backup.id};
+    }
+    case "memoryTidy":{
+      if(remote)throw Error("Memori hanya bisa dirapikan di ABUD desktop.");
+      if(active)throw Error("Tunggu proses aktif selesai");
+      return tidyMemory("manual");
+    }
     case "updateCheck":{
       if(remote)throw Error("Update hanya bisa dicek di ABUD desktop.");
       lastUpdate=await checkForUpdate(app.getVersion(),{platform:process.platform,arch:process.arch,darwinMajor:process.platform==="darwin"?Number(release().split(".")[0]):undefined},fetch as never,AbortSignal.timeout(20000));
@@ -3962,6 +4030,8 @@ else {
   app.whenReady().then(async () => {
     // One rotating backup whenever the installed version changes (after an update or a downgrade).
     try{backupOnVersionChange(app.getPath("userData"),app.getVersion());}catch(e){console.error("Backup sebelum migrasi gagal",errorText(e));}
+    // MEM-09: tidy memory once a week, two minutes after start, only while nothing else runs.
+    const autoTidy=setTimeout(()=>{try{if(!store||active||process.env.ABUD_NO_AUTO_TIDY)return;let last=0;try{last=Date.parse(JSON.parse(readFileSync(tidyStamp(),"utf8")).at)||0;}catch{/* never tidied */}if(Date.now()-last<7*86400000)return;tidyMemory("auto");}catch(e){console.error("Rapikan memori otomatis gagal",errorText(e));}},120000);autoTidy.unref?.();
     try {
       store = new Store(app.getPath("userData"), {
         available: () =>

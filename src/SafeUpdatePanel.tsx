@@ -6,7 +6,7 @@ type UpdateFile = { kind: 'patch' | 'full'; name: string; bytes: number; sha256:
 type Check = { status: 'none' | 'current' | 'available' | 'unsupported'; current: string; latest?: string; message: string; page?: string; notes?: string; files?: UpdateFile[] };
 
 const mb = (b: number) => (b / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB';
-const REASON: Record<string, string> = { manual: 'manual', 'before-update': 'sebelum update', 'before-restore': 'sebelum pemulihan' };
+const REASON: Record<string, string> = { manual: 'manual', 'before-update': 'sebelum update', 'before-restore': 'sebelum pemulihan', 'before-memory-tidy': 'sebelum rapikan memori', 'before-memory-import': 'sebelum impor memori' };
 const reason = (r: string) => REASON[r] ?? (r.startsWith('version-') ? 'ganti versi' : r);
 
 /** Safe Update: rotating local backups, restore, and a checked update from ABUD's GitHub Releases. */
