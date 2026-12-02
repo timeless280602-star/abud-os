@@ -28,7 +28,7 @@ const decodeLocalResult=v=>decodePanel(v)??decodeContextAnswer(v)?.text;
   assert.match(decodeLocalResult(await dispatch({...read,chatId:'b'})),/Tidak ada hasil/);assert.equal(calls,1);
   await assert.rejects(dispatch(read,true),/privat/);env.store.data.preferences.enableTools=false;await assert.rejects(dispatch(read),/Tools aktif/);
  });
- await check('renderer uses current ref and local-only speech for explicit private result',()=>{const ui=fs.readFileSync('src/App.tsx','utf8');assert.match(ui,/const workspaceVisible=visibleReport.current===id/);assert.match(ui,/privateIntent\?local\.slice\(0,1500\):localSpeech\(local\)/);assert.match(ui,/decodeContextAnswer\(answer\)/);assert.match(ui,/privateLocal\?"ttsLocal":"tts"/);assert.match(ui,/visibleReport.current="";setLocalReport\(""\)/)});
+ await check('renderer uses current ref and local-only speech for explicit private result',()=>{const ui=fs.readFileSync('src/App.tsx','utf8');assert.match(ui,/const workspaceVisible=visibleReport.current===id/);assert.match(ui,/privateIntent\?local\.slice\(0,1500\):localSpeech\(local\)/);assert.match(ui,/decodeContextAnswer\(answer\)/);assert.match(ui,/privateLocal\?"ttsLocal":streaming\?"ttsStream":"tts"/);assert.match(ui,/visibleReport.current="";setLocalReport\(""\)/)});
  await check('desktop build config retains Windows and adds both mac targets',()=>{const p=JSON.parse(fs.readFileSync('package.json','utf8'));assert.match(p.scripts['dist:win'],/--x64/);assert.match(p.scripts['dist:mac'],/--x64 --arm64/);assert.ok(p.build.files.includes('third-party/openjarvis/**/*'));assert.match(fs.readFileSync('.github/workflows/macos.yml','utf8'),/arch: \[x64, arm64\]/)});
  console.log(`${n}/${n} PASS`);
 })().catch(e=>{console.error(e);process.exitCode=1});
