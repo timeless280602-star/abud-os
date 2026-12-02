@@ -3,7 +3,7 @@
 type VisibleWindow = {id:string; app:string; title:string};
 const normalize=(s:string)=>s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]/gu,'');
 const aliases:Record<string,string[]>={
- notepad:['notepad'],calculator:['calculator','calculatorapp','calc','kalkulator'],chrome:['chrome','googlechrome'],msedge:['msedge','edge','microsoftedge'],explorer:['explorer','fileexplorer','windowsexplorer'],winword:['winword','word','microsoftword'],excel:['excel','microsoftexcel'],powerpnt:['powerpnt','powerpoint','microsoftpowerpoint','ppt'],code:['code','vscode','visualstudiocode']
+ notepad:['notepad'],textedit:['textedit','notepad'],safari:['safari'],finder:['finder'],calculator:['calculator','calculatorapp','calc','kalkulator'],chrome:['chrome','googlechrome'],msedge:['msedge','edge','microsoftedge'],explorer:['explorer','fileexplorer','windowsexplorer'],winword:['winword','word','microsoftword'],excel:['excel','microsoftexcel'],powerpnt:['powerpnt','powerpoint','microsoftpowerpoint','ppt'],code:['code','vscode','visualstudiocode']
 };
 export function rankWindows(items:readonly VisibleWindow[],query:string){
  const q=normalize(query.trim());if(!q||q.length>160)return [];

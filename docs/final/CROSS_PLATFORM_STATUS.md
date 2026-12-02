@@ -32,3 +32,14 @@ Perbaikan macOS di kode: entitlements (`build/entitlements.mac.plist`) dengan `d
 | FORGE buat skill (RC17) | Ya, dan bisa dipakai dengan Ollama | Bisa dibuat; **memakai** skill butuh AI lokal (tidak ada Ollama di Mac 2015) | Ya dengan Ollama | `forge.test.ts`, `test:cloud-agent` |
 | Mode Hantu (RC18) | Ya, chat jalan dengan Ollama | Aktif, tetapi chat AI tidak bisa menjawab tanpa Ollama; perintah lokal jalan | Ya dengan Ollama | `ghost.test.ts`, `test:cloud-agent` |
 | Mode situasi rapat/fokus/game (RC19) | Ya | Ya | Ya | `context-mode.test.ts`, `test:cloud-agent` |
+
+## Paket Mac RC22 (per 2026-12-02)
+
+| Fitur | Windows | macOS 12 (Intel, MacBook Air 2015) | macOS 13+ | Bukti |
+|---|---|---|---|---|
+| Diagnosis jaringan | windows.ps1 | /sbin/route + /sbin/ping + DNS | Sama | `mac-parity.test.ts`, ping/DNS asli di runner macOS (`ocr.yml`) |
+| Integrasi aplikasi (/apps) | Lokasi instalasi standar | .app di /Applications, ~/Applications, /System/Applications | Sama | `mac-parity.test.ts`, pencarian asli di runner macOS |
+| Kontrol jendela (daftar, fokus, baca tombol, tekan) | UI Automation | Accessibility (System Events, AXPress); butuh izin Accessibility | Sama | `mac-parity.test.ts`; di runner hanya jalur tanpa izin |
+| Analisis layar | Ollama vision; tanpa model: OCR + teks tersamar ke cloud | OCR Vision + teks tersamar ke 9Router/Groq | Sama | `visual-intelligence-test.cjs` |
+| Audio sistem rapat | Ya | Tidak ada API (pakai BlackHole) | ScreenCaptureKit | tetap |
+| Telemetri GPU | nvidia-smi | Belum | Belum | tetap |

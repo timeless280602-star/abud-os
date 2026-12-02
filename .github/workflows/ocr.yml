@@ -1,10 +1,10 @@
-name: Screen OCR on real Windows and macOS
+name: Screen OCR and macOS adapters on real Windows and macOS
 # Runs the OS OCR helpers (Windows.Media.Ocr, macOS Vision) on a committed fixture image and checks the
 # masking. No secrets, nothing published.
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['electron/windows.ps1', 'electron/macos.js', 'shared/ocr-mask.ts', 'tests/fixtures/ocr-sample.png', '.github/workflows/ocr.yml']
+    paths: ['electron/windows.ps1', 'electron/macos.js', 'electron/mac-network.ts', 'electron/application-integration.ts', 'shared/ocr-mask.ts', 'tests/fixtures/ocr-sample.png', '.github/workflows/ocr.yml']
 permissions:
   contents: read
 jobs:
@@ -34,6 +34,25 @@ jobs:
         run: |
           npx --yes esbuild@0.27.7 shared/ocr-mask.ts --format=cjs --outfile="$RUNNER_TEMP/mask.cjs" --log-level=warning
           node -e "const r=JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/ocr.json','utf8'));const t=r.value.lines.map(l=>l.text).join('\n');const m=require(process.env.RUNNER_TEMP+'/mask.cjs').maskSensitive(t);console.log(m.text);if(/hunter2/.test(m.text)||!m.masked)process.exit(1)"
+      - name: Window-control modes run and ask for Accessibility (RC22)
+        run: |
+          set -e
+          # Each mode must answer with JSON and fail closed (permission hint or target refused), never crash.
+          for M in agent-list agent-inspect agent-focus agent-click; do
+            R=$(/usr/bin/osascript -l JavaScript electron/macos.js "{\"mode\":\"$M\",\"target\":{\"pid\":1,\"started\":\"0\",\"app\":\"textedit\",\"title\":\"x\"},\"control\":{\"runtimeId\":\"0\",\"name\":\"OK\",\"kind\":\"AXButton\"}}")
+            echo "$M: $R"
+            echo "$R" | grep -q '^{"ok":'
+            # Without the grant: the Accessibility hint. With it (some runners): a list, or the pid-1 target refused.
+            echo "$R" | grep -Eq 'Accessibility|"ok":true|berubah'
+          done
+      - name: Network probes on real macOS (RC22)
+        run: |
+          npx --yes esbuild@0.27.7 electron/mac-network.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/net.cjs" --log-level=warning
+          node -e "const n=require(process.env.RUNNER_TEMP+'/net.cjs');(async()=>{const s=AbortSignal.timeout(25000);const g=await n.macNetworkProbe('network-gateway',s);const p=await n.macNetworkProbe('network-public',s);const d=await n.macNetworkProbe('network-dns',s);console.log(JSON.stringify({g,p,d}));const ok=v=>v===null||(Array.isArray(v)&&v.length===5&&v.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=1000)));if(!ok(g)||!ok(p)||typeof d!=='boolean')process.exit(1);if(d!==true)process.exit(1);})().catch(e=>{console.error(e);process.exit(1)})"
+      - name: App bundles are found in /Applications (RC22)
+        run: |
+          npx --yes esbuild@0.27.7 electron/application-integration.ts --bundle --platform=node --format=cjs --outfile="$RUNNER_TEMP/apps.cjs" --log-level=warning
+          node -e "const fs=require('fs');const a=require(process.env.RUNNER_TEMP+'/apps.cjs');const r=a.discoverMacApps(process.env.HOME,{bundle:p=>fs.statSync(p).isDirectory(),real:p=>fs.realpathSync(p)});console.log(JSON.stringify(r));console.log(a.applicationReport(r,true));if(!r.some(x=>x.id==='calculator')||!r.some(x=>x.id==='notepad'))process.exit(1)"
   windows:
     runs-on: windows-latest
     steps:

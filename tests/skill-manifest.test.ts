@@ -64,7 +64,9 @@ describe('skills manifest v2', () => {
   });
   it('bundled recipe health: OS support, settings, macOS permission', () => {
     const all = () => true;
-    expect(recipeHealth(['window_find'], 'darwin', all).status).toBe('tidak-didukung');
+    expect(recipeHealth(['window_find'], 'linux', all).status).toBe('tidak-didukung');
+    expect(recipeHealth(['window_find'], 'darwin', all, () => false).issues[0]).toMatch(/Aksesibilitas/);
+    expect(recipeHealth(['window_find'], 'darwin', all, () => true).status).toBe('siap');
     expect(recipeHealth(['window_find'], 'win32', () => false)).toEqual({ status: 'butuh-pengaturan', issues: ['Nyalakan di Pengaturan: window_find.'] });
     expect(recipeHealth(['type_text'], 'darwin', all, () => false).issues[0]).toMatch(/Aksesibilitas/);
     expect(recipeHealth(['type_text'], 'darwin', all, () => true).status).toBe('siap');
