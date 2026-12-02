@@ -27,6 +27,10 @@ export interface MemoryCore {
   resolveNext(projectId: string, query: string): ProjectEvent | undefined;
   events(projectId: string, limit?: number): ProjectEvent[];
   search(query: string, limit?: number): SearchHit[];
+  /** RC24: bring in a project and its events from a memory export; ids already present are skipped. */
+  importProject(p: Project, events: ProjectEvent[]): { project: boolean; events: number };
+  /** RC24: drop events (memory tidy-up); returns how many were removed. */
+  removeEvents(ids: string[]): number;
   close(): void;
 }
 
@@ -92,6 +96,29 @@ class SqliteCore implements MemoryCore {
     }
     return [...out.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   }
+  importProject(p: Project, events: ProjectEvent[]) {
+    let project = false, added = 0;
+    this.db.exec('BEGIN');
+    try {
+      if (!this.project(p.id)) {
+        this.db.prepare('INSERT INTO projects(id,name,status,created,updated) VALUES (?,?,?,?,?)').run(p.id, clean(p.name, 80) || 'Proyek tanpa nama', p.status === 'done' ? 'done' : 'active', p.created, p.updated);
+        this.db.prepare('INSERT INTO projects_fts(id,name) VALUES (?,?)').run(p.id, clean(p.name, 80));
+        project = true;
+      }
+      const has = this.db.prepare('SELECT 1 FROM events WHERE id=?');
+      const ins = this.db.prepare('INSERT INTO events(id,project_id,kind,text,at,chat_id,resolved) VALUES (?,?,?,?,?,?,?)');
+      for (const e of events) { if (has.get(e.id)) continue; ins.run(e.id, p.id, e.kind, clean(e.text, e.kind === 'turn' ? 400 : 1200), e.at, null, e.resolved ? 1 : 0); added++; }
+      this.db.exec('COMMIT');
+    } catch (err) { this.db.exec('ROLLBACK'); throw err; }
+    return { project, events: added };
+  }
+  removeEvents(ids: string[]) {
+    if (!ids.length) return 0;
+    const del = this.db.prepare('DELETE FROM events WHERE id=?'); let n = 0;
+    this.db.exec('BEGIN');
+    try { for (const id of ids) n += Number(del.run(id).changes ?? 0); this.db.exec('COMMIT'); } catch (err) { this.db.exec('ROLLBACK'); throw err; }
+    return n;
+  }
   close() { try { this.db.close(); } catch { /* already closed */ } }
 }
 
@@ -128,6 +155,15 @@ class JsonCore implements MemoryCore {
     for (const e of this.d.events) { const s = score(e.text); if (s <= 0) continue; const p = this.project(e.projectId); if (!p) continue; const old = out.get(p.id); if (!old || old.score < s) out.set(p.id, { project: p, event: old?.event ?? { ...e }, score: Math.max(s, old?.score ?? 0) }); }
     return [...out.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   }
+  importProject(p: Project, events: ProjectEvent[]) {
+    let project = false, added = 0;
+    if (!this.d.projects.some(x => x.id === p.id)) { this.d.projects.push({ id: p.id, name: clean(p.name, 80) || 'Proyek tanpa nama', status: p.status === 'done' ? 'done' : 'active', created: p.created, updated: p.updated }); project = true; }
+    const have = new Set(this.d.events.map(e => e.id));
+    for (const e of events) { if (have.has(e.id)) continue; this.d.events.push({ id: e.id, projectId: p.id, kind: e.kind, text: clean(e.text, e.kind === 'turn' ? 400 : 1200), at: e.at, ...(e.resolved ? { resolved: true } : {}) }); added++; }
+    if (project || added) this.save();
+    return { project, events: added };
+  }
+  removeEvents(ids: string[]) { const drop = new Set(ids); const before = this.d.events.length; this.d.events = this.d.events.filter(e => !drop.has(e.id)); const n = before - this.d.events.length; if (n) this.save(); return n; }
   close() { /* nothing open */ }
 }
 
