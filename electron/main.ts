@@ -45,6 +45,7 @@ import { deckCommand as textDeckCommand, deckPrompt as textDeckPrompt, parseDeck
 import { sanitize as sanitizeUsage, summarize as summarizeUsage, formatReport as formatUsage, usageCommand, MAX_ENTRIES as USAGE_MAX, type UsageEntry } from "../shared/usage";
 import QRCode from "qrcode";
 import { localResult, decodeLocalResult, contextAnswer, decodeContextAnswer } from "../shared/local-result";
+import { wolCommand, WolStore, wolList, sendWake, udpPort, maskMac, WOL_HELP, type WolCommand, type WolDevice } from "./wake-on-lan";
 import { parseToolArgs, toolResultSummary, partialAnswer, plainReply, commandDeflection, failureLine } from "../shared/intel/response-guard";
 import { conversationLanguage } from "../shared/intel/language";
 import { ContextHub } from "../shared/intel/context-hub";
@@ -1746,6 +1747,13 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       if(/^(?:\/memory\s+tidy|(?:rapikan|ringkas|bersihkan|konsolidasi(?:kan)?)\s+memori(?:\s+(?:lama|abud|kamu))?)$/.test(t)){store.chat(chatId);let reply:string;try{reply=tidyMemory("manual");}catch(e){reply=errorText(e);}return localResult(reply);}
       if(/^(?:\/memory\s+(?:export|import)|(?:ekspor|export|impor|import|pindahkan|backup)\s+memori(?:\s+(?:abud|kamu|saya))?)$/.test(t)){store.chat(chatId);return localResult("Ekspor dan impor memori ada di Pengaturan → Data Lokal → Memori portabel. Di sana kamu memilih frasa sandi sendiri; file hasil ekspor bisa dibawa ke komputer lain dan hanya bisa dibuka dengan frasa sandi itu.");}
     }
+    // XDV-07 Wake-on-LAN: "/wol", "/wol tambah <nama> <MAC>", "nyalakan <nama perangkat tersimpan>". Desktop only, asks first.
+    {const wc=shadowReq?undefined:wolCommand(text);
+      if(wc&&remote&&(wc.kind!=="wake"||wc.explicit))return localResult("Wake-on-LAN hanya bisa dipakai dari ABUD desktop.");
+      const wolDev=wc?.kind==="wake"&&!remote?wolStore().find(wc.name):undefined;
+      if(wc&&!remote&&(wc.kind!=="wake"||wc.explicit||wolDev)){store.chat(chatId);let reply:string;
+        try{reply=await wolHandle(wc,wolDev);}catch(e){reply=errorText(e);}
+        return localResult(reply);}}
     // CONTEXT SWITCH from chat: "mode rapat/fokus/game", "mode normal", "mode apa sekarang". Desktop only.
     {const cm=remote||shadowReq?undefined:modeCommand(text);
       if(cm){store.chat(chatId);
@@ -2882,6 +2890,21 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       emit({ type: "changed" });
     }
   });
+}
+const wolStore=()=>new WolStore(join(dataRoot(),"wol-devices.bin"),osVault);
+async function wolHandle(c:WolCommand,dev?:WolDevice):Promise<string>{
+  const w=wolStore();
+  if(c.kind==="help")return WOL_HELP;
+  if(c.kind==="list")return wolList(w.list());
+  if(c.kind==="add"){const d=w.add(c.name,c.mac);store.log("Wake-on-LAN","success",`Perangkat disimpan: ${d.name}`);return `Tersimpan: ${d.name} (${maskMac(d.mac)}). Nyalakan dengan "nyalakan ${d.name}".`;}
+  if(c.kind==="remove")return w.remove(c.name)?`Perangkat "${c.name}" dihapus dari daftar Wake-on-LAN.`:`Tidak ada perangkat Wake-on-LAN bernama "${c.name}".`;
+  const d=dev??w.find(c.name);
+  if(!d)return `Belum ada perangkat Wake-on-LAN bernama "${c.name}". `+wolList(w.list());
+  if(!await ask(`Nyalakan ${d.name} lewat Wake-on-LAN?`,`ABUD akan mengirim paket Wake-on-LAN ke jaringan lokal untuk ${maskMac(d.mac)}. Tidak ada perubahan lain.`,"Nyalakan"))return "Dibatalkan. Paket Wake-on-LAN tidak dikirim.";
+  const port=await udpPort();
+  try{await sendWake(d.mac,port);}finally{port.close();}
+  store.log("Wake-on-LAN","success",`Paket dikirim ke ${d.name}`);
+  return `Paket Wake-on-LAN sudah dikirim ke ${d.name}. Kalau BIOS/UEFI dan kartu jaringannya mengizinkan, komputer itu menyala dalam beberapa detik. ABUD tidak bisa memastikan dari sini apakah ia benar-benar menyala.`;
 }
 async function ask(message:string,detail:string,yes:string){
   return (await dialog.showMessageBox(win,{type:"question",message,detail,buttons:["Batal",yes],defaultId:0,cancelId:0})).response===1;
