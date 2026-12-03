@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.27 (2026-12-03, Full installer dengan API key bawaan)
+- Workflow baru "Build full installer" (.github/workflows/full-installer.yml): satu installer penuh per OS dari commit ini, yaitu Windows Setup x64, macOS Intel, macOS Apple Silicon, dan macOS 12 Monterey Intel (Electron 43).
+- API key diambil dari GitHub secrets (ABUD_KEY_GROQ, ABUD_KEY_ROUTER, ABUD_KEY_FISH, ABUD_KEY_GEMINI, ABUD_KEY_WEB, ABUD_KEY_JAN, ABUD_KEY_ABUD_SERVER, plus ABUD_ROUTER_URL, ABUD_ROUTER_MODEL, ABUD_FISH_VOICE_ID, ABUD_SERVER_URL) lalu ditanam di app saat build. Key tidak pernah masuk repo.
+- Saat ABUD pertama jalan, key bawaan dipindah ke vault OS (keychain/DPAPI), hanya untuk slot yang masih kosong. Key yang diketik di Pengaturan selalu menang. Groq chat + Groq Whisper dan 9Router dinyalakan sekali; kalau dimatikan lagi di Pengaturan, tidak dinyalakan ulang.
+- Repo ini publik, jadi installer yang berisi key wajib dikunci password (secret ABUD_INSTALLER_PASSWORD): Windows berupa self-extractor 7-Zip AES-256, macOS berupa DMG terenkripsi AES-256. Artifact disimpan 7 hari. Siapa pun yang memegang installer + password bisa mengambil key-nya, jadi jangan dibagikan.
+
 ## 1.0.0-rc.26 (2026-12-02, Wake-on-LAN, checklist audit diperbarui, tes dokumen)
 - Wake-on-LAN (XDV-07): simpan komputer di jaringan rumah/kantor dengan "/wol tambah PC kantor AA:BB:CC:DD:EE:FF", lalu nyalakan dengan "nyalakan PC kantor" atau "/wol PC kantor". ABUD bertanya dulu di dialog, lalu mengirim paket Wake-on-LAN standar ke jaringan lokal (broadcast UDP port 9 dan 7). Tanpa program luar dan tanpa shell. "/wol" menampilkan daftar (alamat MAC disamarkan sebagian), "/wol hapus <nama>" menghapus.
 - Daftar perangkat disimpan terenkripsi keychain OS (maks 20). Hanya dari ABUD desktop, tidak dari HP. "nyalakan lampu kamar" dan kalimat sejenis tetap ke rumah pintar, karena kalimat bebas hanya dipakai untuk nama yang sudah disimpan.

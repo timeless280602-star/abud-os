@@ -821,7 +821,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC26</span>
+          <span className="version">PERSONAL AI / V1.0 RC27</span>
         </div>
         <div className="top-status">
           {api&&<ModeChip api={api}/>}
