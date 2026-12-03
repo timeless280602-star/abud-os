@@ -3,10 +3,10 @@ import { freeTools } from './free-policy';
 import { recipeHealth } from './skill-manifest';
 
 // Bundled recipes are guidance, never executable code or authorization grants.
-type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'> & { ghostMode?: boolean };
+type Policy = Pick<Preferences,'enableTools'|'skillBrowser'|'skillFiles'|'skillMemory'|'skillDocuments'|'enableScreen'|'computerUse'|'enableTyping'|'webEnabled'> & { ghostMode?: boolean; enableTerminal?: boolean };
 /** Tools that reach the internet; hidden from the AI while Ghost Mode is on. */
 const internetTools = new Set(['open_url','open_chrome','search_web','web_research','current_weather']);
-const desktopOnly = new Set(['create_routine','analyze_dataset','calendar_create','calendar_upcoming','recall_history','window_list','window_find','window_inspect','window_focus','window_click','capture_screenshot','read_screen_text','open_installed_app','open_file']);
+const desktopOnly = new Set(['create_routine','analyze_dataset','calendar_create','calendar_upcoming','recall_history','window_list','window_find','window_inspect','window_focus','window_click','capture_screenshot','read_screen_text','open_installed_app','open_file','app_list_running','app_close','mouse_click','terminal_run']);
 export function allowedSkillGroups(p:Policy) {
  return (['browser','files','memory'] as const).filter(k=>!(k==='browser'&&p.ghostMode)&&p[k==='browser'?'skillBrowser':k==='files'?'skillFiles':'skillMemory']);
 }
@@ -19,6 +19,8 @@ export function toolEnabled(name:string,p:Policy,remote:boolean) {
  if(name.startsWith('window_'))return p.computerUse&&p.enableScreen;
  if(name==='inspect_screen'||name==='capture_screenshot'||name==='read_screen_text')return p.enableScreen;
  if(name==='type_text')return p.enableTyping;
+ if(name==='app_close'||name==='mouse_click')return p.computerUse;
+ if(name==='terminal_run')return p.enableTerminal===true;
  if(name==='current_weather')return p.webEnabled;
  return true;
 }

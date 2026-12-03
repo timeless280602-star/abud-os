@@ -45,6 +45,7 @@ export const preferencesSchema = z
     enableScreen: z.boolean().default(true),
     screenDisplay: z.string().max(100).default(""),
     enableTyping: z.boolean().default(true),
+    enableTerminal: z.boolean().default(false),
     inspectAfterSearch: z.boolean().default(true),
     groqModel: z.string().trim().min(1).max(100).default("openai/gpt-oss-20b"),
     sttModel: z

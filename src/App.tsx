@@ -1730,6 +1730,14 @@ function SettingsPanel({
               />
               Izinkan mengetik atas perintah lo
             </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={p.enableTerminal}
+                onChange={(e) => field("enableTerminal", e.target.checked)}
+              />
+              Izinkan perintah terminal (setiap perintah tetap minta persetujuan, perintah berbahaya selalu ditolak)
+            </label>
             <button
               disabled={busy}
               onClick={() =>

@@ -17,12 +17,14 @@ const LEVELS: Record<string, Level> = {
   window_list: 0, window_find: 0, window_inspect: 0, document_read: 0, analyze_dataset: 0, analyze_numbers: 0, recall_history: 0,
   create_note: 1, set_timer: 1, set_reminder: 1, document_create: 1, capture_screenshot: 1, upscale_image: 1, transcribe_file: 1, inspect_screen: 1, read_screen_text: 1,
   open_app: 2, open_installed_app: 2, open_file: 2, open_url: 2, open_folder: 2, open_chrome: 2, search_web: 2, web_research: 2, current_weather: 2,
+  app_list_running: 0, app_close: 3, mouse_click: 3, terminal_run: 4,
   type_text: 3, window_focus: 3, window_click: 3, skill_run: 3, create_routine: 3, calendar_create: 3,
 };
 export const LEVEL_LABEL: Record<Level, string> = { 0: 'baca saja', 1: 'buat lokal', 2: 'buka & web', 3: 'aksi di aplikasi lain', 4: 'kirim / hapus / bayar' };
 /** Unknown tools count as the highest level, so a new tool is never silently trusted. */
 export function toolLevel(name: string, args?: Record<string, unknown>): Level {
   const base = LEVELS[name] ?? 4;
+  if (name === 'app_close' && (args as { force?: unknown } | undefined)?.force === true) return 4;
   if (name === 'skill_run') {
     const a = JSON.stringify(args ?? {}).toLowerCase();
     if (/(?:^|[^a-z])(?:delete|remove|rm|unlink|hapus|send|kirim|submit|purchase|buy|pay|bayar|move|write|overwrite|rename)(?:[^a-z]|$)/.test(a)) return 4;
