@@ -73,6 +73,7 @@ import { listRunningApps, matchRunning, closeApps, clickAt, runTerminal, termina
 import { isVoicePrint } from "../shared/speaker";
 import { sensitiveWindows, privacyRefusal, parseExtra } from "../shared/privacy-guard";
 import { buildGraph, graphQuestion, describeEntity, type Source as GraphSource } from "../shared/entity-graph";
+import { BotVault, PairCode, TelegramBot, DiscordBot, validToken as validBotToken, type BotKind, type BotConfig } from "./chat-bots";
 import { cameraPrompt, decodeFrame, mergeOcrLines, cameraResult } from "../shared/camera";
 import { HealthTracker, runProbes, healthReport, healthQuestion, SERVICE_LABEL, type Probe } from "../shared/service-health";
 import { startMcpServer, newMcpToken, clientConfig, MCP_DEFAULT_PORT, type RunningMcp } from "./mcp-server";
@@ -758,6 +759,35 @@ const mcpBridge={
   setReminder:async(when:string,title:string)=>{const g=await guardianGate("set_reminder",toolLevel("set_reminder"),{when,title},"",AbortSignal.timeout(130_000));if(g.refusal)throw Error(g.refusal);return JSON.stringify((await action("set_reminder",{when,title})).result);},
   status:async()=>`ABUD OS ${app.getVersion()} di ${process.platform==="darwin"?"macOS":process.platform==="win32"?"Windows":process.platform}. Groq chat: ${store.data.preferences.groqFreeChat?"aktif":"mati"}. 9Router: ${store.data.preferences.routerEnabled?"aktif":"mati"}. Mode hantu: ${store.data.preferences.ghostMode?"aktif":"mati"}.`,
 };
+// RC34 (SKL-07): Telegram / Discord bots, outbound only, answering just the paired owner account.
+const botPair=new PairCode();
+let botConfig:BotConfig|undefined;
+const bots:{telegram?:TelegramBot;discord?:DiscordBot}={},botChats:Partial<Record<BotKind,string>>={},botErrors:Partial<Record<BotKind,string>>={};
+const botVault=()=>new BotVault(join(dataRoot(),"chat-bots.bin"),osVault);
+const botCfg=()=>botConfig??=botVault().load();
+const saveBots=()=>{try{botVault().save(botCfg());}catch(e){console.error("Bots",errorText(e));}};
+async function botAsk(kind:BotKind,text:string){
+  if(safety.locked)throw Error("ABUD sedang dikunci (Emergency Stop).");
+  let id=botChats[kind];if(!id||!store.data.conversations.some(c=>c.id===id))id=botChats[kind]=store.newChat();
+  store.log("Bot "+kind,"success","pesan masuk");
+  return String(plainReply(await chat(id,text,"text",true))??"");
+}
+function syncBots(){
+  const cfg=botCfg(),off=!store?.data.preferences||ghostOn()||!!safety?.locked;
+  const deps={ask:botAsk,pair:botPair,onPaired:(kind:BotKind,_owner:string,name:string)=>{saveBots();store.log("Bot "+kind,"success","dipasangkan ke "+(name||"akun pemilik"));toInbox("connect","Bot "+(kind==="telegram"?"Telegram":"Discord")+" terhubung",name?"Akun: "+name:"");},onOffset:()=>saveBots(),onError:(kind:BotKind,msg:string)=>{botErrors[kind]=msg;toInbox("connect","Bot "+kind+" berhenti",msg);}};
+  for(const kind of ["telegram","discord"] as const){
+    const entry=cfg[kind];
+    if(!entry||off){bots[kind]?.stop();delete bots[kind];continue;}
+    if(bots[kind])continue;
+    botErrors[kind]="";
+    const b=kind==="telegram"?new TelegramBot(entry,deps):new DiscordBot(entry,deps);
+    (bots as Record<BotKind,TelegramBot|DiscordBot>)[kind]=b;b.start();
+  }
+}
+function botStatus(){
+  const cfg=botCfg(),row=(k:BotKind)=>({configured:!!cfg[k],paired:!!cfg[k]?.owner,ownerName:cfg[k]?.ownerName??"",running:!!bots[k]?.running,error:bots[k]?.lastError||botErrors[k]||""});
+  return {telegram:row("telegram"),discord:row("discord"),code:botPair.current()??null,secure:osVault.available()};
+}
 async function syncMcpServer(){
   const want=!!store?.data.preferences.mcpServer;
   if(!want){if(mcpRunning){await mcpRunning.close().catch(()=>undefined);mcpRunning=undefined;}mcpError="";return;}
@@ -3931,6 +3961,10 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "voicePrintGet":{if(remote)throw Error("Hanya desktop");try{const v=JSON.parse(readFileSync(join(dataRoot(),"voice-print.json"),"utf8"));return isVoicePrint(v)?v:null;}catch{return null;}}
     case "cameraArm":{if(remote)throw Error("Hanya desktop");if(!store.data.preferences.enableCamera)throw Error("Kamera dimatikan di Pengaturan.");if(process.platform==="darwin"&&!(await systemPreferences.askForMediaAccess("camera")))throw Error("Izinkan ABUD OS di System Settings → Privacy & Security → Camera.");cameraArmedUntil=Date.now()+15000;return true;}
     case "cameraAsk":{if(remote)throw Error("Hanya desktop");const r=await exclusive(signal=>cameraAsk(input,signal));store.log("Kamera","success",input.mode+" · "+input.frames.length+" gambar");return r;}
+    case "botStatus":{if(remote)throw Error("Hanya desktop");return botStatus();}
+    case "botSet":{if(remote)throw Error("Hanya desktop");const kind=input.kind as BotKind,token=input.token.trim();if(!validBotToken(kind,token))throw Error(kind==="telegram"?"Token Telegram tidak valid. Contoh bentuk: 123456789:AA...":"Token Discord tidak valid.");bots[kind]?.stop();delete bots[kind];botCfg()[kind]={token};botVault().save(botCfg());botPair.fresh();syncBots();store.log("Bot "+kind,"success","token disimpan");return botStatus();}
+    case "botForget":{if(remote)throw Error("Hanya desktop");const kind=input as BotKind;bots[kind]?.stop();delete bots[kind];delete botCfg()[kind];botVault().save(botCfg());store.log("Bot "+kind,"success","dilupakan");return botStatus();}
+    case "botPairCode":{if(remote)throw Error("Hanya desktop");const cfg=botCfg();for(const k of ["telegram","discord"] as const){const e=cfg[k];if(e&&e.owner){delete e.owner;delete e.ownerName;}}botVault().save(cfg);botPair.fresh();return botStatus();}
     case "voicePrintSave":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"voice-print.json"),JSON.stringify(input),{mode:0o600});store.log("Suara pemilik","success","disimpan ("+input.clips+" contoh)");return true;}
     case "voicePrintClear":{if(remote)throw Error("Hanya desktop");rmSync(join(dataRoot(),"voice-print.json"),{force:true});return true;}
     case "memoryTidy":{
@@ -4049,7 +4083,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(active)throw Error("Proses baru dimulai. Hentikan sebelum menyimpan Settings.");
       store.settings(input.preferences,input.groqKey,input.fishKey,undefined,undefined,undefined,input.routerKey,input.abudServerKey);
       settingsEffects();
-      void syncMcpServer();
+      void syncMcpServer();try{syncBots();}catch{/* bot errors show in its panel */}
       return store.snapshot(hotkeyError);
     case "clearKeys":
       if (await confirm("Hapus seluruh API key tersimpan?")) {
@@ -4297,7 +4331,7 @@ else {
     }
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
     try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{const viaOs=!!osReminderMap()[String(item.id)];if(viaOs){const m=osReminderMap();delete m[String(item.id)];saveOsReminderMap(m);}if(!viaOs)alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(!viaOs&&Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
-    void syncMcpServer();
+    void syncMcpServer();try{syncBots();}catch(e){console.error("Bots",errorText(e));}
     setTimeout(()=>void healthTick(),60000);setInterval(()=>void healthTick(),5*60000);
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
