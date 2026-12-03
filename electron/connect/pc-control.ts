@@ -7,6 +7,7 @@
  * can open, type, read the screen or touch files stays desktop-only.
  */
 import { execFile } from 'node:child_process';
+import { MAC_PLAY_PAUSE_JXA } from '../mac-extras';
 
 export const PC_ACTIONS = ['lock', 'volume_up', 'volume_down', 'mute', 'play_pause', 'emergency_stop'] as const;
 export type PcAction = (typeof PC_ACTIONS)[number];
@@ -35,6 +36,8 @@ export function pcCommand(action: Exclude<PcAction, 'emergency_stop'>, platform:
       volume_up: mac('set volume output volume ((output volume of (get volume settings)) + 10)'),
       volume_down: mac('set volume output volume ((output volume of (get volume settings)) - 10)'),
       mute: mac('set volume output muted (not (output muted of (get volume settings)))'),
+      // RC28: the hardware play/pause key event, so it reaches Music, Spotify or a browser tab.
+      play_pause: { file: '/usr/bin/osascript', args: ['-l', 'JavaScript', '-e', MAC_PLAY_PAUSE_JXA] },
     } as Partial<Record<string, Command>>)[action];
   }
   if (platform === 'linux') return action === 'lock' ? { file: 'loginctl', args: ['lock-session'] } : undefined;

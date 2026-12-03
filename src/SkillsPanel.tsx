@@ -2,7 +2,7 @@ import { agentProfiles } from "../shared/agent-profiles";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { Activity, Cpu, Folder, Layers, Mic, FileText, Wrench } from "lucide-react";
 import type { API, Preferences } from "../shared/contracts";
-type ResourceStatus = {freeGiB:number;totalGiB:number;mainRssMiB:number;gpus:{name:string;totalMiB:number;usedMiB:number;utilization:number|null}[];advice:string[]};
+type ResourceStatus = {freeGiB:number;totalGiB:number;mainRssMiB:number;gpus:{name:string;totalMiB:number;usedMiB:number;utilization:number|null}[];macGpu?:{name:string;utilization:number|null;inUseMiB:number|null}[];advice:string[]};
 type Status = {
   runtime: string;
   python: string;
@@ -118,8 +118,8 @@ export function SkillsPanel({
             <h4><Activity size={20}/> Resource Monitor</h4>
             <button onClick={()=>void run(async()=>{setResources(await api.call<ResourceStatus>("resourceStatus"));})}>Cek RAM & GPU</button>
             {!resources&&<p className="workspace-empty">Belum ada snapshot. Klik Cek RAM & GPU.</p>}
-            {resources&&<><div className="workspace-resource-meter"><strong>RAM terpakai</strong><span>{Math.max(0,resources.totalGiB-resources.freeGiB).toFixed(1)} / {resources.totalGiB.toFixed(1)} GiB</span><progress max={Math.max(1,resources.totalGiB)} value={Math.max(0,Math.min(resources.totalGiB,resources.totalGiB-resources.freeGiB))}/></div>{resources.gpus.map((g,i)=><div className="workspace-resource-meter" key={i}><strong>{g.name}</strong><span>{g.usedMiB} / {g.totalMiB} MiB VRAM</span><progress max={Math.max(1,g.totalMiB)} value={Math.max(0,Math.min(g.totalMiB,g.usedMiB))}/></div>)}<small>RAM bebas: {resources.freeGiB.toFixed(1)} / {resources.totalGiB.toFixed(1)} GiB</small><small>ABUD main process RSS: {resources.mainRssMiB.toFixed(0)} MiB (bukan total Electron)</small>{resources.gpus.map((g,i)=><small key={i}>{g.name}: {g.usedMiB} / {g.totalMiB} MiB VRAM · GPU {g.utilization===null?"N/A":g.utilization+"%"}</small>)}{resources.advice.map(t=><p key={t}>{t}</p>)}</>}
-            <small>Snapshot manual, tidak menghentikan atau mengubah proses Windows.</small>
+            {resources&&<><div className="workspace-resource-meter"><strong>RAM terpakai</strong><span>{Math.max(0,resources.totalGiB-resources.freeGiB).toFixed(1)} / {resources.totalGiB.toFixed(1)} GiB</span><progress max={Math.max(1,resources.totalGiB)} value={Math.max(0,Math.min(resources.totalGiB,resources.totalGiB-resources.freeGiB))}/></div>{resources.gpus.map((g,i)=><div className="workspace-resource-meter" key={i}><strong>{g.name}</strong><span>{g.usedMiB} / {g.totalMiB} MiB VRAM</span><progress max={Math.max(1,g.totalMiB)} value={Math.max(0,Math.min(g.totalMiB,g.usedMiB))}/></div>)}<small>RAM bebas: {resources.freeGiB.toFixed(1)} / {resources.totalGiB.toFixed(1)} GiB</small><small>ABUD main process RSS: {resources.mainRssMiB.toFixed(0)} MiB (bukan total Electron)</small>{resources.gpus.map((g,i)=><small key={i}>{g.name}: {g.usedMiB} / {g.totalMiB} MiB VRAM · GPU {g.utilization===null?"N/A":g.utilization+"%"}</small>)}{resources.macGpu?.map((g,i)=><div className="workspace-resource-meter" key={"m"+i}><strong>{g.name}</strong><span>GPU {g.utilization===null?"N/A":g.utilization+"%"}{g.inUseMiB===null?"":` · ${g.inUseMiB} MiB memori bersama`}</span><progress max={100} value={g.utilization??0}/></div>)}{resources.advice.map(t=><p key={t}>{t}</p>)}</>}
+            <small>Snapshot manual, tidak menghentikan atau mengubah proses apa pun.</small>
           </section>
           <section className="fields workspace-skill-card" hidden={category!=="ai"}>
             <h4><Cpu size={20}/> AI Provider / Chat lokal</h4>
@@ -221,9 +221,9 @@ export function SkillsPanel({
             <h4><Wrench size={20}/> Aplikasi pendukung</h4>
             {(
               [
-                ["upscayl", "upscaylExe", "Upscayl CLI (upscayl-bin.exe)"],
-                ["models", "upscaylModels", "Folder models Upscayl"],
-                ["buzz", "buzzExe", "Buzz executable"],
+                ["upscayl", "upscaylExe", "Upscayl CLI (upscayl-bin.exe; di Mac cukup Upscayl.app)"],
+                ["models", "upscaylModels", "Folder models Upscayl (di Mac boleh kosong)"],
+                ["buzz", "buzzExe", "Buzz executable (di Mac cukup Buzz.app)"],
                 ["runtime", "skillRuntime", "Folder runtime (opsional)"],
                 ["python", "skillPython", "Python venv (opsional)"],
                 ["node", "skillNode", "Node executable (opsional)"],

@@ -1,3 +1,4 @@
+import { MAC_PLAY_PAUSE_JXA } from '../electron/mac-extras';
 import { describe, expect, it } from 'vitest';
 import { PcControl, availablePcActions, pcCommand, PC_ACTIONS, type Command } from '../electron/connect/pc-control';
 import { methodPermission } from '../electron/connect/signed-http';
@@ -13,14 +14,17 @@ describe('remote PC control (fixed actions only)', () => {
         const c = pcCommand(a, p);
         if (!c) continue;
         expect(c.file).not.toMatch(/^(cmd|sh|bash)(\.exe)?$/);
-        expect(c.args.join(' ')).not.toMatch(/\$\{|`|;|&&|\|/);
+        // The macOS play/pause key is a constant JXA program (no user input); every other command has no script syntax.
+        if (c.args[1] === 'JavaScript') expect(c.args).toEqual(['-l', 'JavaScript', '-e', MAC_PLAY_PAUSE_JXA]);
+        else expect(c.args.join(' ')).not.toMatch(/\$\{|`|;|&&|\|/);
       }
     }
     expect(pcCommand('lock', 'win32')).toEqual({ file: 'rundll32.exe', args: ['user32.dll,LockWorkStation'] });
   });
   it('reports only what the platform supports', () => {
     expect(availablePcActions('win32')).toEqual([...PC_ACTIONS]);
-    expect(availablePcActions('darwin')).not.toContain('play_pause');
+    expect(availablePcActions('darwin')).toEqual([...PC_ACTIONS]);
+    expect(pcCommand('play_pause', 'darwin')?.args.slice(0, 2)).toEqual(['-l', 'JavaScript']);
     expect(availablePcActions('linux')).toEqual(['lock', 'emergency_stop']);
   });
   it('runs the command, rate-limits per device, and refuses unsupported actions', async () => {

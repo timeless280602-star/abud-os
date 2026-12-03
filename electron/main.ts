@@ -69,6 +69,7 @@ import { applicationCommand, appHelp, discoverApps, discoverMacApps, application
 import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledge, knowledgeReport } from "./knowledge-graph";
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { macNetworkProbe } from "./mac-network";
+import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
 import { freeIntent } from "../shared/free-intent";
 import { normalizeCommand } from "../shared/colloquial";
 import { sealBundle, openBundle, planImport, mergeProfile, passphraseProblem, type MemoryBundle, type ImportPlan } from "./memory-transfer";
@@ -1044,9 +1045,7 @@ function skillConfig() {
     files: p.skillFiles,
     memory: p.skillMemory,
     documents: p.skillDocuments,
-    upscayl: p.upscaylExe,
-    upscaylModels: p.upscaylModels,
-    buzz: p.buzzExe,
+    ...macSkillTools(p.upscaylExe, p.upscaylModels, p.buzzExe),
     meetily: "", // Meetily Pro not enabled in zero-billing build
     wakeModel: p.wakeModel || join(runtime, "models", "hey_jarvis_v0.1.onnx"),
   };
@@ -1682,6 +1681,18 @@ async function gpuTelemetry(signal:AbortSignal):Promise<GpuInfo[]> {
   const candidates=[join(process.env.SystemRoot||"C:/Windows","System32","nvidia-smi.exe"),join(process.env.ProgramFiles||"C:/Program Files","NVIDIA Corporation","NVSMI","nvidia-smi.exe")];
   const exe=candidates.find(p=>existsSync(p));if(!exe)return [];
   try{return parseNvidia(await runProgram(exe,["--query-gpu=name,memory.total,memory.used,utilization.gpu","--format=csv,noheader,nounits"],undefined,signal,1800));}
+  catch{signal.throwIfAborted();return [];}
+}
+/** RC28: Upscayl/Buzz on a Mac may be picked as .app bundles, or found in /Applications when empty. */
+function macSkillTools(upscayl:string,models:string,buzz:string){
+  if(process.platform!=="darwin")return {upscayl,upscaylModels:models,buzz};
+  const found=(!upscayl||!models||!buzz)?discoverMacTools():{upscayl:"",upscaylModels:"",buzz:""};
+  return {upscayl:resolveMacTool("upscayl",upscayl)||found.upscayl,upscaylModels:resolveMacTool("upscaylModels",models||(/\.app\/?$/i.test(upscayl)?upscayl:""))||found.upscaylModels,buzz:resolveMacTool("buzz",buzz)||found.buzz};
+}
+/** RC28 PRF-01: GPU activity on macOS from ioreg (no permission). Display only; model routing still uses gpuTelemetry. */
+async function macGpuActivity(signal:AbortSignal):Promise<MacGpuActivity[]>{
+  if(process.platform!=="darwin")return [];
+  try{return parseIoregGpu(await runProgram("/usr/sbin/ioreg",["-r","-d","1","-w","0","-c","IOAccelerator"],undefined,signal,3000));}
   catch{signal.throwIfAborted();return [];}
 }
 async function gpuSnapshot(signal:AbortSignal):Promise<GpuSnapshot>{
@@ -2977,7 +2988,8 @@ async function executeScheduled(task:ScheduledTask,signal:AbortSignal):Promise<T
   if(task.kind==="resource"){
     const gpus=await gpuTelemetry(signal);
     const freeGiB=freemem()/2**30,totalGiB=totalmem()/2**30;
-    return JSON.stringify({time:new Date().toISOString(),freeGiB,totalGiB,usedGiB:totalGiB-freeGiB,mainRssMiB:process.memoryUsage().rss/2**20,gpus,advice:resourceAdvice(freeGiB,gpus)},null,2);
+    const macGpu=await macGpuActivity(signal);
+    return JSON.stringify({time:new Date().toISOString(),freeGiB,totalGiB,usedGiB:totalGiB-freeGiB,mainRssMiB:process.memoryUsage().rss/2**20,gpus,...(macGpu.length?{macGpu}:{}),advice:resourceAdvice(freeGiB,gpus)},null,2);
   }
   return exclusive(async activeSignal=>{
     scheduledActive=true;
@@ -3525,8 +3537,9 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "resourceStatus": {
       if(remote)throw Error("Hanya desktop");
       const freeGiB=freemem()/2**30,totalGiB=totalmem()/2**30;
-      const gpus=await gpuTelemetry(new AbortController().signal);
-      return {freeGiB,totalGiB,mainRssMiB:process.memoryUsage().rss/2**20,gpus,advice:resourceAdvice(freeGiB,gpus)};
+      const probe=new AbortController().signal;
+      const [gpus,macGpu]=await Promise.all([gpuTelemetry(probe),macGpuActivity(probe)]);
+      return {freeGiB,totalGiB,mainRssMiB:process.memoryUsage().rss/2**20,gpus,macGpu,advice:process.platform==="darwin"?resourceAdvice(freeGiB,gpus).filter(t=>!/NVIDIA/.test(t)):resourceAdvice(freeGiB,gpus)};
     }
     case "importedSkillList":return new SkillLibrary(join(dataRoot(),"imported-skills.json")).health(skillRuntime()).map(({name,description,license,manifest,health})=>({name,description,license,...(manifest?{manifest}:{}),health}));
     case "importedSkillAdd":return exclusive(async signal=>{
