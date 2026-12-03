@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { API } from '../shared/contracts';
 
-type Mode = { mode: 'rapat' | 'fokus' | 'game' | null; label?: string; summary?: string };
+type Mode = { mode: 'rapat' | 'fokus' | 'game' | 'cepat' | 'dalam' | 'lokal' | 'otonom' | null; label?: string; summary?: string };
 
 /** CONTEXT SWITCH: shows the active situation mode in the header; clicking it goes back to normal. */
 export function ModeChip({ api }: { api: API }) {

@@ -34,7 +34,7 @@ import { listApps, appRoots, matchApp, appOpenCommand, type InstalledApp } from 
 import { openMemoryCore, type MemoryCore } from "./memory/core-db";
 import { ProjectWorkspace } from "./project-workspace";
 import { explainCommand, decisionTrail, explainTrail } from "./core/cortex";
-import { planGuidance, withRecovery, stepReport, type StepRecord } from "./task-engine";
+import { planGuidance, withRecovery, stepReport, missingSteps, goalNudge, type StepRecord } from "./task-engine";
 import { ApprovalCenter } from "./approval-center";
 import { maskSensitive } from "../shared/ocr-mask";
 import { BlackBox, blackBoxReport, blackBoxView, type BoxFilter, blackBoxCommand, shadowCommand, toolLevel, needsApproval, shadowAllows, LEVEL_LABEL, type Level } from "./guardian";
@@ -71,6 +71,7 @@ import { networkCommand, networkHelp, runNetwork } from "./network-intelligence"
 import { macNetworkProbe } from "./mac-network";
 import { listRunningApps, matchRunning, closeApps, clickAt, runTerminal, terminalRefusal, pcPlusCommand, formatRunning, isProtected, type RunningApp } from "./computer-plus";
 import { isVoicePrint } from "../shared/speaker";
+import { startMcpServer, newMcpToken, clientConfig, MCP_DEFAULT_PORT, type RunningMcp } from "./mcp-server";
 import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
 import { freeIntent } from "../shared/free-intent";
 import { normalizeCommand } from "../shared/colloquial";
@@ -95,7 +96,7 @@ import { contextCommand, captureContext } from "./context-awareness";
 import { clipboardCommand, validateClipboard, clipboardPrompt, urlReport, ClipboardRecovery, createClipboardPort, sensitiveClipboard } from "./clipboard-intelligence";
 import { UndoHistory, undoCommand } from "./undo";
 import { rankWindows, windowCommand, describeWindows } from "./window-control";
-import { resolveAgent, profileAllows } from "../shared/agent-profiles";
+import { resolveAgent, profileAllows, suggestProfile, autoRoleGuide } from "../shared/agent-profiles";
 import { SkillLibrary, readSkill, parseSkill } from "./skill-import";
 import { inspectSkill, skillReportText, assertSkillAllowed } from "./skill-guardian";
 import { quickStartPlan, quickStartPreferences } from "./quick-start";
@@ -682,6 +683,36 @@ async function pcPlusAnswer(text:string,signal:AbortSignal):Promise<string|undef
     try{blackBox().record({chatId:"",tool:"terminal_run",level:4,args:{command:c.command},outcome:r.code===0?"success":"failed",via:"chat"+gate.via,approved:true});}catch{/* log only */}
     return `Kode keluar: ${r.code??"dihentikan"}${r.truncated?" (output dipotong)":""}\n\n${r.output||"(tanpa output)"}`;
   }catch(e){signal.throwIfAborted();return errorText(e);}
+}
+/** RC31 (SKL-08): ABUD as a local MCP server for other AI apps. Off by default, loopback only, token required. */
+let mcpRunning:RunningMcp|undefined,mcpError="",mcpChatId:string|undefined,mcpCalls=0;
+function mcpToken():string{
+  const f=join(dataRoot(),"mcp-token.json");
+  try{const t=JSON.parse(readFileSync(f,"utf8")).token;if(typeof t==="string"&&t.length>=24)return t;}catch{/* new token below */}
+  const t=newMcpToken();writeFileSync(f,JSON.stringify({token:t}),{mode:0o600});return t;
+}
+const mcpBridge={
+  ask:async(text:string)=>{
+    if(safety.locked)throw Error("ABUD sedang dikunci (Emergency Stop).");
+    if(!mcpChatId||!store.data.conversations.some(c=>c.id===mcpChatId))mcpChatId=store.newChat();
+    return String(plainReply(await chat(mcpChatId,text,"text",true))??"");
+  },
+  searchNotes:async(query:string)=>JSON.stringify((await action("search_notes",{query})).result).slice(0,20000),
+  createNote:async(title:string,body:string)=>{const g=await guardianGate("create_note",toolLevel("create_note"),{title},"",AbortSignal.timeout(130_000));if(g.refusal)throw Error(g.refusal);return JSON.stringify((await action("create_note",{title,body})).result);},
+  reminders:async()=>JSON.stringify((await action("list_reminders",{})).result).slice(0,20000),
+  setReminder:async(when:string,title:string)=>{const g=await guardianGate("set_reminder",toolLevel("set_reminder"),{when,title},"",AbortSignal.timeout(130_000));if(g.refusal)throw Error(g.refusal);return JSON.stringify((await action("set_reminder",{when,title})).result);},
+  status:async()=>`ABUD OS ${app.getVersion()} di ${process.platform==="darwin"?"macOS":process.platform==="win32"?"Windows":process.platform}. Groq chat: ${store.data.preferences.groqFreeChat?"aktif":"mati"}. 9Router: ${store.data.preferences.routerEnabled?"aktif":"mati"}. Mode hantu: ${store.data.preferences.ghostMode?"aktif":"mati"}.`,
+};
+async function syncMcpServer(){
+  const want=!!store?.data.preferences.mcpServer;
+  if(!want){if(mcpRunning){await mcpRunning.close().catch(()=>undefined);mcpRunning=undefined;}mcpError="";return;}
+  if(mcpRunning)return;
+  try{mcpRunning=await startMcpServer(mcpBridge,{port:MCP_DEFAULT_PORT,token:mcpToken(),version:app.getVersion(),onCall:m=>{if(m==="tools/call"){mcpCalls++;store.log("MCP server","success","alat dipanggil aplikasi lain");}}});mcpError="";}
+  catch(e){mcpRunning=undefined;mcpError=/EADDRINUSE/.test(errorText(e))?`Port ${MCP_DEFAULT_PORT} sudah dipakai aplikasi lain.`:errorText(e);}
+}
+function mcpStatus(){
+  const on=!!mcpRunning,url=mcpRunning?.url??`http://127.0.0.1:${MCP_DEFAULT_PORT}/mcp`;
+  return {enabled:!!store.data.preferences.mcpServer,running:on,error:mcpError,url,calls:mcpCalls,config:on?clientConfig(url,mcpToken()):null};
 }
 /** RC30: live-subtitle requests in the last minute (Groq free tier has a per-minute limit). */
 let partialTimes:number[]=[];
@@ -2860,8 +2891,12 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         const viaRouter=routerOn();chosen={name:viaRouter?prefs.routerModel:GROQ_MODEL};plan={mode:"cloud",maxTokens:1536};chosenName=chosen.name;
       }
       const taskSteps:StepRecord[]=[];
+      let goalChecked=false;
       const turnRecorded:ReplayStep[]=[];
       {const pg=planGuidance(shadowReq??text);if(pg&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+pg};}
+      // RC31 (AGT-03): a text-only specialist joins automatically when the request clearly fits one role.
+      const autoRole=!profile&&!imported&&!shadowReq?suggestProfile(text):undefined;
+      if(autoRole&&messages[0]?.role==="system"){messages[0]={...messages[0],content:messages[0].content+autoRoleGuide(autoRole)};store.log("Agen spesialis","success","otomatis: "+autoRole.title);emit({type:"taskStep",chatId,count:0,max:0,label:"Agen "+autoRole.title,status:"success"});}
       if(shadowReq&&messages[0]?.role==="system")messages[0]={...messages[0],content:messages[0].content+"\nSHADOW RUN: pengguna meminta simulasi untuk: "+JSON.stringify(shadowReq)+". Pakai tool seperti biasa; tool baca-saja benar-benar jalan, tool lain hanya disimulasikan dan hasilnya berlabel simulated. Akhiri dengan rencana langkah demi langkah apa yang AKAN dilakukan, dan jangan mengaku sudah menjalankan apa pun."};
       for (let round = 0; round < maxRounds; round++) {
         signal.throwIfAborted();
@@ -2888,6 +2923,17 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
         if(imported&&response.calls.length)throw Error("Skill impor tidak diizinkan memanggil tool.");
         if(profile&&response.calls.some(call=>!enabledNames.has(call.function.name)))throw Error("Tool di luar izin profil agent atau Settings. Tidak ada tindakan dari respons ini dijalankan.");
         if (!response.calls.length){
+          // RC31 (AGT-06): verify the goal once: a requested step the model skipped gets one more round.
+          if(!goalChecked&&!shadowReq&&!profile&&!imported&&round<maxRounds-1&&!response.truncated&&taskSteps.length){
+            goalChecked=true;
+            const missing=missingSteps(text,taskSteps);
+            if(missing.length){
+              store.log("Pemeriksa tujuan","success",`${missing.length} langkah belum dikerjakan; diminta melanjutkan`);
+              messages.push({role:"assistant",content:response.text||""},{role:"user",content:goalNudge(missing)});
+              if(response.text){assistant.content+="\n\n";emit({type:"delta",chatId,text:"\n\n"});}
+              continue;
+            }
+          }
           localTrace.outcome=response.truncated||!response.text.trim()?"incomplete":"complete";
           // A cut-off local answer says so (and how to continue) instead of ending mid-sentence.
           if(response.truncated&&assistant.content.trim()){const lang=conversationLanguage(text,earlierUserTurns(c.messages.slice(0,-1)));const whole=partialAnswer(assistant.content,lang);const hint=whole.slice(whole.lastIndexOf("\n\n"));assistant.content+=hint;emit({type:"delta",chatId,text:hint});}
@@ -3819,6 +3865,9 @@ async function dispatch(method: Method, input: any, remote = false) {
       store.log("Impor memori","success",`${personal} fakta · ${job.plan.profileFields.length} profil · ${projectsNew} proyek · ${events} catatan`);emit({type:"changed"});
       return {personal,profile:job.plan.profileFields.length,projects:projectsNew,events,backup:backup.id};
     }
+    case "mcpStatus":{if(remote)throw Error("Hanya desktop");return mcpStatus();}
+    case "mcpSet":{if(remote)throw Error("Hanya desktop");store.data.preferences.mcpServer=input;store.save();await syncMcpServer();store.log("MCP server","success",input?"dinyalakan":"dimatikan");return mcpStatus();}
+    case "mcpRotate":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"mcp-token.json"),JSON.stringify({token:newMcpToken()}),{mode:0o600});if(mcpRunning){await mcpRunning.close().catch(()=>undefined);mcpRunning=undefined;}await syncMcpServer();return mcpStatus();}
     case "voicePrintGet":{if(remote)throw Error("Hanya desktop");try{const v=JSON.parse(readFileSync(join(dataRoot(),"voice-print.json"),"utf8"));return isVoicePrint(v)?v:null;}catch{return null;}}
     case "voicePrintSave":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"voice-print.json"),JSON.stringify(input),{mode:0o600});store.log("Suara pemilik","success","disimpan ("+input.clips+" contoh)");return true;}
     case "voicePrintClear":{if(remote)throw Error("Hanya desktop");rmSync(join(dataRoot(),"voice-print.json"),{force:true});return true;}
@@ -3938,6 +3987,7 @@ async function dispatch(method: Method, input: any, remote = false) {
       if(active)throw Error("Proses baru dimulai. Hentikan sebelum menyimpan Settings.");
       store.settings(input.preferences,input.groqKey,input.fishKey,undefined,undefined,undefined,input.routerKey,input.abudServerKey);
       settingsEffects();
+      void syncMcpServer();
       return store.snapshot(hotkeyError);
     case "clearKeys":
       if (await confirm("Hapus seluruh API key tersimpan?")) {
@@ -4185,6 +4235,7 @@ else {
     }
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
     try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{const viaOs=!!osReminderMap()[String(item.id)];if(viaOs){const m=osReminderMap();delete m[String(item.id)];saveOsReminderMap(m);}if(!viaOs)alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(!viaOs&&Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
+    void syncMcpServer();
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
     // ABUD Home routines: local, time-based, never caught up after sleep, never high risk.

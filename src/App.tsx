@@ -22,6 +22,7 @@ import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
 import { MemoryTransferPanel } from "./MemoryTransferPanel";
 import { VoicePrintPanel } from "./VoicePrintPanel";
+import { McpServerPanel } from "./McpServerPanel";
 import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -2242,6 +2243,7 @@ function SettingsPanel({
           {api&&<SafeUpdatePanel api={api} onNotice={onNotice}/>}
           {api&&<MemoryTransferPanel api={api} onNotice={onNotice}/>}
           {api&&<VoicePrintPanel api={api} onNotice={onNotice}/>}
+          {api&&<McpServerPanel api={api} onNotice={onNotice}/>}
         </Panel></div>
       </div>
       </fieldset>

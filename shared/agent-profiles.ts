@@ -28,3 +28,28 @@ export function resolveAgent(text:string,remote:boolean){
  return {profile,request};
 }
 export function profileAllows(profile:AgentProfile|undefined,name:string){return !profile||profile.tools.includes(name);}
+
+// RC31 (AGT-03): a specialist joins automatically when the request clearly belongs to one. Only text-only
+// roles (no tool limits change); the role's guide is added to the turn and the answer says which one helped.
+const AUTO: [string, RegExp][] = [
+ ['developer', /\b(?:kode|coding|code|bug|error\s+(?:di|pada)\s+kode|debug\w*|function|fungsi|javascript|typescript|python|react|api\s+endpoint|stack\s*trace|compile|sql\s+query|regex)\b/i],
+ ['writing', /\b(?:perbaiki\s+tulisan|rapikan\s+(?:tulisan|kalimat)|sunting|edit\s+(?:teks|tulisan)|parafrase|tulis(?:kan|in)?\s+(?:surat|email|artikel|esai|cerpen)|proofread)\b/i],
+ ['content', /\b(?:ide\s+konten|naskah\s+video|script\s+video|caption|hook|kalender\s+konten|konten\s+(?:youtube|tiktok|instagram|reels))\b/i],
+ ['social', /\b(?:strategi\s+(?:youtube|tiktok|instagram|sosmed|media\s+sosial)|engagement|follower|algoritma\s+(?:tiktok|youtube|instagram))\b/i],
+ ['business', /\b(?:rencana\s+bisnis|business\s+plan|modal\s+usaha|untung|margin|harga\s+jual|analisis\s+swot|swot|break\s*even|bep)\b/i],
+ ['project', /\b(?:roadmap|milestone|timeline\s+proyek|prioritas\s+tugas|rencana\s+proyek|sprint|kanban)\b/i],
+ ['support', /\b(?:laptop\s+(?:lemot|panas|mati)|wifi\s+(?:putus|lemot)|tidak\s+bisa\s+(?:nyala|connect|login)|troubleshoot\w*|blue\s*screen|bsod|printer\s+(?:error|macet))\b/i],
+ ['community', /\b(?:komunitas|moderasi|aturan\s+(?:grup|server)|discord\s+server|event\s+komunitas)\b/i],
+ ['reviewer', /\b(?:review\s+rencana|cek\s+(?:kelemahan|risiko)\s+rencana|kritik(?:i|in)?\s+(?:ide|rencana)|reality\s+check)\b/i],
+];
+export function suggestProfile(text: string): AgentProfile | undefined {
+ const t = String(text ?? '').slice(0, 4000);
+ if (/^\s*\//.test(t) || t.length < 12) return undefined;
+ const hits = AUTO.filter(([, re]) => re.test(t));
+ if (hits.length !== 1) return undefined; // ambiguous or none: no automatic role
+ const p = agentProfiles.find((x) => x.id === hits[0][0]);
+ return p && p.tools.length === 0 ? p : undefined;
+}
+export function autoRoleGuide(p: AgentProfile): string {
+ return `\nPeran spesialis otomatis untuk giliran ini: ${p.title}. ${p.guide} Tool tetap seperti biasa.`;
+}
