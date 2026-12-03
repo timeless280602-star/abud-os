@@ -106,6 +106,7 @@ export class AudioEngine {
   async record(
     device: string,
     onReady: () => void,
+    onPartial?: (read: () => Promise<{ bytes: Uint8Array; mime: string } | null>) => void,
   ): Promise<{
     bytes: Uint8Array;
     mime: "audio/webm" | "audio/ogg" | "audio/mp4";
@@ -157,6 +158,11 @@ export class AudioEngine {
           chunks.push(e.data);
           size += e.data.size;
           if (size > 12 * 1024 * 1024) this.finishRecording();
+          // RC30: the WebM/Ogg stream from the start is a valid file, so the audio so far can be transcribed live.
+          if (onPartial && r.state === "recording") {
+            const parts = chunks.slice();
+            onPartial(async () => ({ bytes: new Uint8Array(await new Blob(parts, { type: mime }).arrayBuffer()), mime }));
+          }
         }
       };
       r.onerror = () => {

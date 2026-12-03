@@ -70,6 +70,7 @@ import { knowledgeCommand, knowledgeHelp, validateKnowledgeQuery, searchKnowledg
 import { networkCommand, networkHelp, runNetwork } from "./network-intelligence";
 import { macNetworkProbe } from "./mac-network";
 import { listRunningApps, matchRunning, closeApps, clickAt, runTerminal, terminalRefusal, pcPlusCommand, formatRunning, isProtected, type RunningApp } from "./computer-plus";
+import { isVoicePrint } from "../shared/speaker";
 import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
 import { freeIntent } from "../shared/free-intent";
 import { normalizeCommand } from "../shared/colloquial";
@@ -682,6 +683,8 @@ async function pcPlusAnswer(text:string,signal:AbortSignal):Promise<string|undef
     return `Kode keluar: ${r.code??"dihentikan"}${r.truncated?" (output dipotong)":""}\n\n${r.output||"(tanpa output)"}`;
   }catch(e){signal.throwIfAborted();return errorText(e);}
 }
+/** RC30: live-subtitle requests in the last minute (Groq free tier has a per-minute limit). */
+let partialTimes:number[]=[];
 async function grantDeviceAccess(){
   if(accessGrant().enabled)return accessStatusText(accessGrant(),deviceRoots());
   const r=await dialog.showMessageBox(win,{type:"warning",buttons:["Batal","Izinkan akses penuh"],defaultId:0,cancelId:0,noLink:true,...ACCESS_DIALOG});
@@ -3816,6 +3819,9 @@ async function dispatch(method: Method, input: any, remote = false) {
       store.log("Impor memori","success",`${personal} fakta · ${job.plan.profileFields.length} profil · ${projectsNew} proyek · ${events} catatan`);emit({type:"changed"});
       return {personal,profile:job.plan.profileFields.length,projects:projectsNew,events,backup:backup.id};
     }
+    case "voicePrintGet":{if(remote)throw Error("Hanya desktop");try{const v=JSON.parse(readFileSync(join(dataRoot(),"voice-print.json"),"utf8"));return isVoicePrint(v)?v:null;}catch{return null;}}
+    case "voicePrintSave":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"voice-print.json"),JSON.stringify(input),{mode:0o600});store.log("Suara pemilik","success","disimpan ("+input.clips+" contoh)");return true;}
+    case "voicePrintClear":{if(remote)throw Error("Hanya desktop");rmSync(join(dataRoot(),"voice-print.json"),{force:true});return true;}
     case "memoryTidy":{
       if(remote)throw Error("Memori hanya bisa dirapikan di ABUD desktop.");
       if(active)throw Error("Tunggu proses aktif selesai");
@@ -4083,6 +4089,18 @@ async function dispatch(method: Method, input: any, remote = false) {
         const key=store.key("groq");
         return voiceMedia().run("groq-stt",s,key?()=>groqFreeSpeech(p.groqFreeStt,key,p.sttModel,input.bytes,input.mime,s,p.sttVocabulary,p.sttLanguage):undefined,local,()=>{store.log("Voice fallback","success","Groq Whisper tidak tersedia; mencoba STT lokal.");});
       });
+    }
+    case "transcribePartial": {
+      // RC30 live subtitle: transcribes the audio recorded so far, beside the exclusive slot, Groq Whisper only
+      // (a local model on every few seconds would slow older PCs down). Never acts on the text; the final
+      // transcript still comes from "transcribe".
+      if(remote)throw Error("Hanya desktop");
+      const p=store.data.preferences,key=store.key("groq");
+      if(!p.liveTranscript||!p.groqFreeStt||!key||safety.locked)return "";
+      const now=Date.now();partialTimes=partialTimes.filter(t=>now-t<60_000);
+      if(partialTimes.length>=12)return "";
+      partialTimes.push(now);
+      try{return await groqFreeSpeech(true,key,"whisper-large-v3-turbo",input.bytes,input.mime,AbortSignal.timeout(8000),p.sttVocabulary,p.sttLanguage);}catch{return "";}
     }
     case "ttsLocal": {
       if(remote)throw Error("Suara privat lokal hanya tersedia di desktop.");

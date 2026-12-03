@@ -6,7 +6,7 @@ let commit = "dev";
 try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(); } catch { /* not a git checkout */ }
 const ABUD_BUILD = process.env.ABUD_BUILD || `${commit}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
 mkdirSync("dist-electron/python", { recursive: true });
-for (const name of ["documents.py", "wake.py", "local_stt.py", "meeting_stt.py", "dataset.py", "extract_text.py", "requirements-documents.txt"])
+for (const name of ["documents.py", "wake.py", "local_stt.py", "meeting_stt.py", "diarize.py", "dataset.py", "extract_text.py", "requirements-documents.txt"])
   copyFileSync(`python/${name}`, `dist-electron/python/${name}`);
 writeFileSync("dist-electron/build.txt", ABUD_BUILD + "\n");
 copyFileSync("electron/windows.ps1", "dist-electron/windows.ps1");

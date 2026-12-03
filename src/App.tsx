@@ -21,6 +21,7 @@ import { UsagePanel } from "./UsagePanel";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
 import { MemoryTransferPanel } from "./MemoryTransferPanel";
+import { VoicePrintPanel } from "./VoicePrintPanel";
 import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
 import { SetupPanel } from "./SetupPanel";
@@ -62,6 +63,8 @@ import { defaults } from "../shared/contracts";
 import { AudioEngine, speechChunks } from "./audio";
 import { appendDictation } from "./dictation";
 import { HandsFreeCapture, isPauseCommand, PlaybackEchoGuard } from "./voice";
+import { LiveTranscriber } from "./live-transcript";
+import { matchVoice, wavSamples, type VoicePrint } from "../shared/speaker";
 import { VoiceSession, type VoiceState, SpeechMemory, VOICE_STATE_LABEL, voiceStateFor, bargeInThreshold, classifyInterruption, speechPlan, SpeechStream } from "./voice-session";
 declare global {
   interface Window {
@@ -190,6 +193,13 @@ export default function App() {
   const [handsFree, setHandsFree] = useState(false);
   const [greeting, setGreeting] = useState("");
   const [lastHeard, setLastHeard] = useState("");
+  // RC30 live subtitle while the owner speaks (Groq Whisper on the audio so far; final transcript unchanged).
+  const [liveCaption, setLiveCaption] = useState("");
+  const liveTranscriber = () => {
+    setLiveCaption("");
+    if (!api || !snapshot?.preferences.liveTranscript || !snapshot?.preferences.groqFreeStt) return undefined;
+    return new LiveTranscriber((clip) => api.call<string>("transcribePartial", clip), setLiveCaption);
+  };
   const interruption = useRef<Promise<{
     bytes: Uint8Array;
     mime: "audio/wav";
@@ -548,7 +558,9 @@ export default function App() {
       await stopping;
       if(op!==generation.current||safetyLocked.current||phoneMode.current)return;
       busy.current=true;
-      const record = await engine.current!.record(
+      const live = liveTranscriber();
+      let record: Awaited<ReturnType<AudioEngine["record"]>>;
+      try { record = await engine.current!.record(
         snapshot?.preferences.inputDevice ?? "",
         () => {
           recording.current = true;
@@ -557,7 +569,8 @@ export default function App() {
           if (mode === "hold" && !hold.current)
             engine.current!.finishRecording();
         },
-      );
+        live ? (read) => live.offer(read) : undefined,
+      ); } finally { live?.stop(); setLiveCaption(""); }
       recording.current = false;
       if (op !== generation.current) return;
       setState("transcribing");
@@ -636,6 +649,9 @@ export default function App() {
       setHandsFree(true);
       setNotice("");
       let unclear = 0;
+      // RC30 (VOI-22): with "only my voice" on, other voices (people nearby, TV) are skipped before transcription.
+      let ownerPrint: VoicePrint | null = null;
+      if (config.preferences.ownerVoiceOnly) ownerPrint = await api!.call<VoicePrint | null>("voicePrintGet").catch(() => null);
       try {
         while (wanted.current && op === generation.current) {
           const pending = interruption.current;
@@ -646,6 +662,7 @@ export default function App() {
           if (!wanted.current || op !== generation.current) break;
           if(meetingDue.current){meetingDue.current=false;recording.current=false;const ok=await send("gabung meeting",op);if(!ok||op!==generation.current)break;await new Promise(resolve=>setTimeout(resolve,650));continue;}
           let audio;
+          const handsLive = interruptedAudio ? undefined : liveTranscriber();
           try {audio =
             interruptedAudio ??
             (await handsCapture.current!.listen(
@@ -659,9 +676,16 @@ export default function App() {
                 }
               },
               () => { onset = performance.now(); },
+              undefined,
+              handsLive ? (read) => handsLive!.offer(read) : undefined,
             ));}catch(e){if(meetingDue.current&&wanted.current&&op===generation.current)continue;throw e;}
+          finally{handsLive?.stop();setLiveCaption("");}
           if (!wanted.current || op !== generation.current) break;
           recording.current = false;
+          if (ownerPrint && audio.mime === "audio/wav" && matchVoice(wavSamples(audio.bytes), ownerPrint).verdict === "other") {
+            setNotice("Suara tadi tidak dikenali sebagai suara kamu, jadi diabaikan. Matikan \"hanya dengar suara saya\" kalau ini keliru.");
+            continue;
+          }
           busy.current = true;
           setState("transcribing");
           let transcript: string;
@@ -1457,7 +1481,7 @@ export default function App() {
               {activeProvider ? `AI · ${activeProvider.toUpperCase()} (TERAKHIR)` : "AI · OLLAMA LOCAL / NO API BILLING"}
             </span>
             <span>
-              {dictating?"DIKTE LOKAL · TIDAK MENGIRIM OTOMATIS":handsFree
+              {liveCaption?"“"+liveCaption+"”":dictating?"DIKTE LOKAL · TIDAK MENGIRIM OTOMATIS":handsFree
                 ? "JEDA BICARA UNTUK MENGIRIM · STOP UNTUK BERHENTI"
                 : "TAHAN MIC UNTUK BICARA · MAKS. 60 DETIK"}
             </span>
@@ -1683,6 +1707,8 @@ function SettingsPanel({
         <label>Voice ID Fish Audio<input value={p.voiceId} onChange={e=>field("voiceId",e.target.value)} placeholder="Voice ID pilihan lama"/></label>
         <label>Fish API key<input type="password" autoComplete="off" value={fishKey} onChange={e=>setFishKey(e.target.value)} placeholder={snapshot.hasFishKey?"Key lama tersimpan":"Masukkan API key Fish"}/></label>
         <label className="checkbox"><input type="checkbox" checked={p.groqFreeStt} onChange={e=>field("groqFreeStt",e.target.checked)}/> Groq Whisper (akun Free tier)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.liveTranscript} onChange={e=>field("liveTranscript",e.target.checked)}/> Subtitle langsung saat bicara (Groq Whisper, maks 12 permintaan/menit)</label>
+        <label className="checkbox"><input type="checkbox" checked={p.ownerVoiceOnly} onChange={e=>field("ownerVoiceOnly",e.target.checked)}/> Hands-free: hanya dengar suara saya (rekam suara dulu di Pengaturan → Data)</label>
         <label>Groq API key<input type="password" autoComplete="off" value={groqKey} onChange={e=>setGroqKey(e.target.value)} placeholder={snapshot.hasGroqKey?"Key lama tersimpan":"Masukkan key Free tier"}/></label>
         <label>Model Whisper<select value={p.sttModel} onChange={e=>field("sttModel",e.target.value as Preferences["sttModel"])}><option value="whisper-large-v3">Whisper Large V3</option><option value="whisper-large-v3-turbo">Whisper Large V3 Turbo</option></select></label>
         <p className="help">Jika Groq gagal atau kuota habis, coba Faster Whisper lokal. ABUD tidak bisa mengecek tier akun Groq; jangan gunakan key akun berbayar. Nonaktifkan Fish untuk suara Windows offline.</p>
@@ -2215,6 +2241,7 @@ function SettingsPanel({
           </p>
           {api&&<SafeUpdatePanel api={api} onNotice={onNotice}/>}
           {api&&<MemoryTransferPanel api={api} onNotice={onNotice}/>}
+          {api&&<VoicePrintPanel api={api} onNotice={onNotice}/>}
         </Panel></div>
       </div>
       </fieldset>
