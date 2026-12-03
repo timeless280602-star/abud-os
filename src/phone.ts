@@ -303,6 +303,9 @@ async function renderSync() {
   const waiting = queued.filter((w) => w.op === "reminderAdd").map((w) => li((w as { title: string }).title + " · menunggu terkirim"));
   el("syncReminders").replaceChildren(...rem.map((r) => li(r.data.title + " · " + when(r.data.due) + (r.data.fired ? " · selesai" : ""))), ...waiting);
   if (!rem.length && !waiting.length) el("syncReminders").append(li("Tidak ada pengingat."));
+  // RC32 (MEM-11): read-only copy of ABUD's memory; change it on the PC ("/memory set …").
+  const facts = items.filter((i) => i.kind === "fact").sort((a, b) => String(a.data.topic).localeCompare(String(b.data.topic)));
+  el("syncFacts").replaceChildren(...(facts.length ? facts.map((f) => li(f.data.topic + ": " + f.data.value)) : [li("Belum ada memori yang dibagikan (butuh izin Memori pribadi).")]));
   const chats = items.filter((i) => i.kind === "conversation").sort((a, b) => b.data.updated - a.data.updated);
   el("syncChats").replaceChildren(...(chats.length ? chats.map((c) => {
     const d = document.createElement("details"), s2 = document.createElement("summary");

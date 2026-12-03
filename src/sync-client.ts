@@ -3,7 +3,7 @@
  * and an offline queue of writes that are retried with the same opId until the PC answers.
  */
 type Call = <T>(method: string, input?: unknown) => Promise<T>;
-export interface Item { key: string; id: string; kind: 'conversation' | 'task' | 'reminder'; version: number; data: any }
+export interface Item { key: string; id: string; kind: 'conversation' | 'task' | 'reminder' | 'fact'; version: number; data: any }
 interface Change { id: string; kind: Item['kind']; op: 'upsert' | 'delete'; version: number; seq: number; sha256: string; data?: unknown }
 interface Page { epoch: string; seq: number; full: boolean; changes: Change[]; more: boolean }
 export type Write = { opId: string; op: 'reminderAdd'; title: string; due: number } | { opId: string; op: 'taskControl'; id: string; action: 'pause' | 'resume' | 'cancel'; version: number };

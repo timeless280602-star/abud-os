@@ -1765,6 +1765,11 @@ function SettingsPanel({
               />
               Izinkan perintah terminal (setiap perintah tetap minta persetujuan, perintah berbahaya selalu ditolak)
             </label>
+            <label className="checkbox">
+              <input type="checkbox" checked={p.privacyGuard} onChange={(e) => field("privacyGuard", e.target.checked)} />
+              Jangan baca layar saat aplikasi sandi, bank, OTP, atau jendela browser pribadi terbuka
+            </label>
+            <label>Kata tambahan yang dilindungi (pisahkan koma, cocok dengan judul jendela)<input value={p.privacyApps} maxLength={1200} onChange={(e) => field("privacyApps", e.target.value)} placeholder="gaji, rekam medis, BPJS" /></label>
             <button
               disabled={busy}
               onClick={() =>

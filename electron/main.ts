@@ -71,6 +71,9 @@ import { networkCommand, networkHelp, runNetwork } from "./network-intelligence"
 import { macNetworkProbe } from "./mac-network";
 import { listRunningApps, matchRunning, closeApps, clickAt, runTerminal, terminalRefusal, pcPlusCommand, formatRunning, isProtected, type RunningApp } from "./computer-plus";
 import { isVoicePrint } from "../shared/speaker";
+import { sensitiveWindows, privacyRefusal, parseExtra } from "../shared/privacy-guard";
+import { buildGraph, graphQuestion, describeEntity, type Source as GraphSource } from "../shared/entity-graph";
+import { HealthTracker, runProbes, healthReport, healthQuestion, SERVICE_LABEL, type Probe } from "../shared/service-health";
 import { startMcpServer, newMcpToken, clientConfig, MCP_DEFAULT_PORT, type RunningMcp } from "./mcp-server";
 import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
 import { freeIntent } from "../shared/free-intent";
@@ -397,10 +400,19 @@ async function desktopOperation<T>(task: () => Promise<T>, hide = false) {
     emit({ type: "desktopTask", active: false });
   }
 }
+/** RC32 (VIS-08): refuse to read the screen while a protected window (passwords, banking, private browsing) is open. */
+async function assertScreenPrivate(){
+  const p=store.data.preferences;if(p.privacyGuard===false)return;
+  let titles:string[]=[];
+  try{titles=(await desktopCapturer.getSources({types:["window"],thumbnailSize:{width:0,height:0},fetchWindowIcons:false})).map(s=>s.name);}catch{return;}
+  const hits=sensitiveWindows(titles,parseExtra(p.privacyApps??""));
+  if(hits.length){store.log("Privasi layar","success",`${hits.length} jendela dilindungi; layar tidak dibaca`);throw Error(privacyRefusal(hits));}
+}
 async function captureScreen(signal: AbortSignal, guard:()=>void=()=>{}) {
   guard();
   const p = store.data.preferences;
   if (!p.enableScreen) throw Error("Baca layar dimatikan di Pengaturan.");
+  await assertScreenPrivate();
   const image = await desktopOperation(async () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     signal.throwIfAborted();
@@ -425,6 +437,7 @@ async function readScreenText(signal: AbortSignal) {
   const p = store.data.preferences;
   if (!p.enableScreen) throw Error("Baca layar dimatikan di Pengaturan.");
   if (!supports("screenOcr")) throw Error("OCR layar belum tersedia di OS ini (hanya Windows dan macOS).");
+  await assertScreenPrivate();
   const png = await desktopOperation(async () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     signal.throwIfAborted();
@@ -686,6 +699,20 @@ async function pcPlusAnswer(text:string,signal:AbortSignal):Promise<string|undef
 }
 /** RC31 (SKL-08): ABUD as a local MCP server for other AI apps. Off by default, loopback only, token required. */
 let mcpRunning:RunningMcp|undefined,mcpError="",mcpChatId:string|undefined,mcpCalls=0;
+// PRO-07: heartbeat for the services the owner turned on; the Inbox hears only when one goes down or comes back.
+const healthTracker=new HealthTracker();
+function healthProbes():Probe[]{
+  const p=store.data.preferences,probes:Probe[]=[],sig=()=>AbortSignal.timeout(7000);
+  if(p.localBackend==="ollama"&&!p.ghostMode)probes.push({name:"ollama",check:async()=>(await fetch("http://127.0.0.1:11434/api/version",{signal:sig()})).ok});
+  const rt=routerTarget();if(rt)probes.push({name:"9router",check:async()=>{await fetch(new URL(rt.endpoint).origin,{signal:sig()});return true;}});
+  const gk=groqKeyIf();if(gk)probes.push({name:"groq",check:async()=>(await fetch("https://api.groq.com/openai/v1/models",{headers:{authorization:"Bearer "+gk},signal:sig()})).ok});
+  if(p.mcpServer)probes.push({name:"mcp",check:async()=>!!mcpRunning});
+  return probes;
+}
+async function healthTick(){
+  if(quitting||safety?.locked)return;
+  try{for(const c of await runProbes(healthProbes(),healthTracker))toInbox("monitor",SERVICE_LABEL[c.name]+(c.state==="down"?" tidak merespons":" kembali jalan"),c.detail,"health:"+c.name+":"+c.state+":"+new Date().toISOString().slice(0,16));}catch(e){console.error("Health",errorText(e));}
+}
 function mcpToken():string{
   const f=join(dataRoot(),"mcp-token.json");
   try{const t=JSON.parse(readFileSync(f,"utf8")).token;if(typeof t==="string"&&t.length>=24)return t;}catch{/* new token below */}
@@ -881,11 +908,13 @@ async function monitorRuleFrom(req:NonNullable<ReturnType<typeof parseMonitorReq
 function refreshSync(kinds:ReadonlySet<SyncKind>){
   if(kinds.has("conversation"))syncLog.observe("conversation",store.data.conversations.slice(0,50).map(c=>({id:c.id,data:{title:c.title,updated:c.updated,messages:c.messages.slice(-30).map(m=>({id:m.id,role:m.role,content:m.content.slice(0,4000),at:m.at}))}})));
   if(kinds.has("task")&&taskQueue)syncLog.observe("task",taskQueue.view().tasks.map(t=>({id:t.id,data:{title:t.title,kind:t.kind,status:t.status,due:t.due,runs:t.runs,error:t.error?.slice(0,300)}})));
+  // RC32 (MEM-11): what ABUD remembers (preference facts and profile) reaches trusted phones, read-only.
+  if(kinds.has("fact")){const rows:{id:string;data:unknown}[]=[];try{for(const m of personalMemory().list())rows.push({id:"pref:"+m.key,data:{topic:m.key,value:m.value,updated:m.updated,source:"memori"}});}catch{/* vault unavailable */}try{memoryLayer().profileLines().slice(0,50).forEach((l,i)=>rows.push({id:"profile:"+i,data:{topic:"profil",value:String(l).slice(0,300),source:"profil"}}));}catch{/* no profile */}syncLog.observe("fact",rows);}
   if(kinds.has("reminder")&&scheduler)syncLog.observe("reminder",scheduler.list().map(r=>({id:r.id,data:{title:r.title,due:r.due,fired:r.fired}})));
 }
 function syncKinds(perms:readonly string[]){
   const k=new Set<SyncKind>();
-  if(perms.includes("memory"))k.add("conversation");
+  if(perms.includes("memory")){k.add("conversation");k.add("fact");}
   if(perms.includes("computer:tasks")){k.add("task");k.add("reminder");}
   return k;
 }
@@ -1918,6 +1947,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }catch(e){return localResult("Impor ditolak: "+errorText(e));}
     }
     if(usageCommand(text))return localResult(formatUsage(usageReport()));
+    // RC32 (MEM-05): "apa yang kamu tahu tentang Budi?" from the entity graph of notes and remembered facts.
+    if(healthQuestion(text)){if(remote)return localResult("Status layanan hanya tersedia di ABUD desktop.");await healthTick();return localResult(healthReport(healthTracker.snapshot()));}
+    {const who=graphQuestion(text);if(who){if(remote)return localResult("Grafik pengetahuan hanya tersedia di ABUD desktop.");const src:GraphSource[]=store.data.notes.slice(0,400).map(n=>({id:n.id,title:n.title,body:n.body}));try{for(const m of personalMemory().list())src.push({id:"mem:"+m.key,title:"Memori: "+m.key,body:m.key+": "+m.value});}catch{/* vault unavailable */}const g=buildGraph(src);return localResult(describeEntity(g,who,new Map(src.map(x=>[x.id,x.title]))));}}
     if(fileCommand(text)){if(remote)return localResult("Pencarian file hanya tersedia di ABUD desktop.");const answer=await fileAnswer(text,signal);if(answer)return localResult(answer);}
     if(saveCommand(text)){if(remote)return localResult("Menyimpan dokumen hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await saveAnswer(text,chatId,signal);if(answer)return localResult(answer);}
     if(textDeckCommand(text)&&ownsTextDeck(text,chatId)){if(remote)return localResult("Membuat PPT hanya tersedia di ABUD desktop.");store.chat(chatId);const answer=await deckAnswer(text,chatId,signal);if(answer)return localResult(answer);}
@@ -2105,7 +2137,7 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
     let follow=!study&&!switched&&!remote?publicSession.follow(chatId,text):undefined;
     // Concrete local features (PPT from article, minutes from a recording, job search) must not be
     // swallowed by the tool-less cloud dialogue path.
-    const featureIntent=systemQuestion(text)||!!agendaQuestion(text)||parseAgenda(text).create||capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||!!pcPlusCommand(text)||meetingFileCommand(text)||!!jobCommand(text);
+    const featureIntent=systemQuestion(text)||!!agendaQuestion(text)||parseAgenda(text).create||capabilitiesQuestion(text)||!!emailDigestCommand(text)||!!deckCommand(text)||!!textDeckCommand(text)||deviceRoute(text)||!!pcPlusCommand(text)||!!graphQuestion(text)||healthQuestion(text)||meetingFileCommand(text)||!!jobCommand(text);
     if(!follow&&!direct&&!featureIntent&&!shadowReq&&dialogueEligible(text)&&(semanticAllowed()||cloudDialogueAllowed())){
       const epoch=safety.token();const safe=()=>{signal.throwIfAborted();safety.assert(epoch);};
       const publicTopic=cloudDialogueAllowed()&&allowPublic()&&contextAvailable&&!smallTalk?publicSession.dialogueContext(chatId)?.topic:undefined;
@@ -4236,6 +4268,7 @@ else {
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
     try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{const viaOs=!!osReminderMap()[String(item.id)];if(viaOs){const m=osReminderMap();delete m[String(item.id)];saveOsReminderMap(m);}if(!viaOs)alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(!viaOs&&Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
     void syncMcpServer();
+    setTimeout(()=>void healthTick(),60000);setInterval(()=>void healthTick(),5*60000);
     try{taskQueue=new TaskQueue(join(dataRoot(),"task-queue.json"),executeScheduled,notifyScheduled);if(safety.locked)taskQueue.setPaused(true);}
     catch(e){taskQueueError="Antrean tidak bisa dibuka: "+errorText(e);console.error(taskQueueError);}
     // ABUD Home routines: local, time-based, never caught up after sleep, never high risk.

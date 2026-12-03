@@ -54,18 +54,35 @@ const redactArgs = (args: unknown) => {
 };
 const digest = (prev: string, body: Omit<BoxEntry, 'hash'>) => createHash('sha256').update(prev + '\n' + JSON.stringify(body)).digest('hex');
 
-/** Append-only, hash-chained action log. Rotates at 5 MB (the old file is kept as .1). */
+const lastHash = (file: string): string | undefined => {
+  try { const lines = readFileSync(file, 'utf8').trim().split('\n').filter(Boolean); return lines.length ? (JSON.parse(lines.at(-1)!) as BoxEntry).hash ?? '' : undefined; } catch { return undefined; }
+};
+/**
+ * Append-only, hash-chained action log. SEC-06 retention: rotates at `maxBytes` (default 5 MB) and keeps
+ * `keep` archives (.1 newest … .N oldest; the oldest falls off). A new file continues the chain from the
+ * archive's last hash, so `verify()` on the current file still proves nothing was edited in between.
+ */
 export class BlackBox {
   private last?: string;
-  constructor(private file: string, private clock = () => new Date()) {}
+  constructor(private file: string, private clock = () => new Date(), private maxBytes = 5 * 1024 * 1024, private keep = 3) {}
   private tail(): string {
     if (this.last !== undefined) return this.last;
-    try { const lines = readFileSync(this.file, 'utf8').trim().split('\n'); this.last = (JSON.parse(lines.at(-1) || '{}') as BoxEntry).hash ?? ''; } catch { this.last = ''; }
+    this.last = lastHash(this.file) ?? lastHash(this.file + '.1') ?? '';
     return this.last;
+  }
+  private rotate() {
+    if (!existsSync(this.file) || statSync(this.file).size <= this.maxBytes) return;
+    this.tail();
+    for (let i = this.keep - 1; i >= 1; i--) if (existsSync(`${this.file}.${i}`)) renameSync(`${this.file}.${i}`, `${this.file}.${i + 1}`);
+    renameSync(this.file, this.file + '.1');
+  }
+  /** Current file plus archives, newest first, for the retention note in Settings. */
+  files(): { name: string; bytes: number }[] {
+    return [this.file, ...Array.from({ length: this.keep }, (_, i) => `${this.file}.${i + 1}`)].filter((f) => existsSync(f)).map((f) => ({ name: f.split(/[\\/]/).pop()!, bytes: statSync(f).size }));
   }
   record(e: { chatId: string; tool: string; level: Level; args: unknown; outcome: string; via: string; approved?: boolean; shadow?: boolean }): BoxEntry {
     mkdirSync(dirname(this.file), { recursive: true });
-    try { if (existsSync(this.file) && statSync(this.file).size > 5 * 1024 * 1024) { renameSync(this.file, this.file + '.1'); } } catch { /* rotation is best effort */ }
+    try { this.rotate(); } catch { /* rotation is best effort */ }
     const body = { at: this.clock().toISOString(), chatId: e.chatId, tool: e.tool.slice(0, 60), level: e.level, args: redactArgs(e.args), outcome: e.outcome.slice(0, 40), via: e.via.slice(0, 60), ...(e.approved !== undefined ? { approved: e.approved } : {}), ...(e.shadow ? { shadow: true } : {}), prev: this.tail() };
     const entry: BoxEntry = { ...body, hash: digest(body.prev, body) };
     appendFileSync(this.file, JSON.stringify(entry) + '\n', { mode: 0o600 });

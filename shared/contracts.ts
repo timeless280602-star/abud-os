@@ -49,6 +49,8 @@ export const preferencesSchema = z
     liveTranscript: z.boolean().default(true),
     ownerVoiceOnly: z.boolean().default(false),
     mcpServer: z.boolean().default(false),
+    privacyGuard: z.boolean().default(true),
+    privacyApps: z.string().max(1200).default(""),
     inspectAfterSearch: z.boolean().default(true),
     groqModel: z.string().trim().min(1).max(100).default("openai/gpt-oss-20b"),
     sttModel: z
