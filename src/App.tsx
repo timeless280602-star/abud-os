@@ -22,6 +22,7 @@ import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
 import { MemoryTransferPanel } from "./MemoryTransferPanel";
 import { VoicePrintPanel } from "./VoicePrintPanel";
+import { CameraPanel } from "./CameraPanel";
 import { McpServerPanel } from "./McpServerPanel";
 import { FileSearchPanel } from "./FileSearchPanel";
 import { Core3D } from "./core3d/Core3D";
@@ -1770,6 +1771,8 @@ function SettingsPanel({
               Jangan baca layar saat aplikasi sandi, bank, OTP, atau jendela browser pribadi terbuka
             </label>
             <label>Kata tambahan yang dilindungi (pisahkan koma, cocok dengan judul jendela)<input value={p.privacyApps} maxLength={1200} onChange={(e) => field("privacyApps", e.target.value)} placeholder="gaji, rekam medis, BPJS" /></label>
+            <label className="checkbox"><input type="checkbox" checked={p.enableCamera} onChange={(e) => field("enableCamera", e.target.checked)} /> Izinkan kamera (hanya saat kamu menekan tombol kamera; foto dibaca di komputer ini)</label>
+            {api&&<CameraPanel api={api} enabled={!!snapshot.preferences.enableCamera} onNotice={onNotice}/>}
             <button
               disabled={busy}
               onClick={() =>

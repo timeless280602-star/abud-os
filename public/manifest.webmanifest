@@ -1,0 +1,14 @@
+{
+  "name": "ABUD Companion",
+  "short_name": "ABUD",
+  "description": "Asisten ABUD di PC kamu, dari HP.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10090e",
+  "theme_color": "#10090e",
+  "icons": [{ "src": "/abud-brand.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }],
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } }
+}

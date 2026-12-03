@@ -155,3 +155,25 @@ it("requires token and same origin, rejects arbitrary methods and revokes sessio
   expect((await send("newChat", newer.token)).status).toBe(200);
   expect(calls).toEqual(["newChat", "mobileDashboard", "mobileUpload", "newChat"]);
 }, 20000);
+it("serves the installable app files and the share-target page, but no other query paths", async () => {
+  root = mkdtempSync(join(tmpdir(), "abud-bridge-"));
+  bridge = new PhoneBridge(root, join(process.cwd(), "public"), async () => "x", async () => {});
+  await bridge.start();
+  agent = new Agent({ keepAlive: true });
+  const ca = certificates(root, ["127.0.0.1"]).ca;
+  const get = (path: string) => new Promise<{ status: number; type: string; body: string }>((resolve, reject) => {
+    const r = request({ agent, hostname: "127.0.0.1", port: 3210, path, method: "GET", ca, checkServerIdentity: (_h, c) => checkServerIdentity("127.0.0.1", c), headers: { Host: "127.0.0.1:3210" } }, (res) => {
+      let body = ""; res.on("data", (b) => (body += b)); res.on("end", () => resolve({ status: res.statusCode!, type: String(res.headers["content-type"]), body }));
+    });
+    r.on("error", reject); r.end();
+  });
+  const m = await get("/manifest.webmanifest");
+  expect(m.status).toBe(200);
+  expect(JSON.parse(m.body).share_target.action).toBe("/");
+  expect((await get("/sw.js")).type).toContain("javascript");
+  const shared = await get("/?title=Resep&text=Coba%20ini%20(enak)&url=https%3A%2F%2Fcontoh.id");
+  expect(shared.status).toBe(200);
+  expect(shared.body).toContain('rel="manifest"');
+  expect((await get("/phone.js?x=1")).status).not.toBe(200);
+  expect((await get("/?a=<script>")).status).not.toBe(200);
+});
