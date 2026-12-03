@@ -4,6 +4,7 @@ vi.mock("node:os", async (importOriginal) => ({
     test: [{ family: "IPv4", internal: false, address: "192.168.1.8" }],
   }),
 }));
+import { startOnSharedPort } from "./helpers/phone-port";
 import { it, expect, afterEach, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -75,7 +76,7 @@ it("requires token and same origin, rejects arbitrary methods and revokes sessio
     },
     async () => {},
   );
-  const s = await bridge.start();
+  const s = await startOnSharedPort(() => bridge!.start());
   agent = new Agent({ keepAlive: true });
   const ca = certificates(root, ["127.0.0.1"]).ca;
   const send = (
@@ -149,7 +150,7 @@ it("requires token and same origin, rejects arbitrary methods and revokes sessio
   // The old token must still be rejected on a genuinely fresh connection.
   agent?.destroy();
   agent = new Agent({ keepAlive: true });
-  const newer = await bridge.start();
+  const newer = await startOnSharedPort(() => bridge!.start());
   expect(newer.token).not.toBe(s.token);
   expect((await send("newChat")).status).toBe(403);
   expect((await send("newChat", newer.token)).status).toBe(200);
@@ -158,7 +159,7 @@ it("requires token and same origin, rejects arbitrary methods and revokes sessio
 it("serves the installable app files and the share-target page, but no other query paths", async () => {
   root = mkdtempSync(join(tmpdir(), "abud-bridge-"));
   bridge = new PhoneBridge(root, join(process.cwd(), "public"), async () => "x", async () => {});
-  await bridge.start();
+  await startOnSharedPort(() => bridge!.start());
   agent = new Agent({ keepAlive: true });
   const ca = certificates(root, ["127.0.0.1"]).ca;
   const get = (path: string) => new Promise<{ status: number; type: string; body: string }>((resolve, reject) => {
