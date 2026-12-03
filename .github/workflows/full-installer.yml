@@ -3,7 +3,7 @@ name: Build full installer (Windows + macOS, key bawaan)
 # are baked into the packaged app (dist-electron/bundled-keys.dat) and never into the repository.
 # This repository is public, so any installer that carries keys is password-locked with ABUD_INSTALLER_PASSWORD
 # before upload (Windows: 7-Zip AES-256 self-extractor, macOS: AES-256 encrypted DMG) and kept for 7 days only.
-# "uji" runs the whole path with fake keys and the fake password "uji-abud" to prove the locking and import work.
+# "uji" (and any push to the working branch) runs the whole path with fake keys and the fake password "uji-abud" to prove the locking and import work.
 on:
   workflow_dispatch:
     inputs:
@@ -11,10 +11,14 @@ on:
         description: 'Uji jalur dengan key palsu (password: uji-abud)'
         type: boolean
         default: false
+  # A push to the working branch only runs the test path (fake keys), never real secrets.
+  push:
+    branches: ['claude/project-thread-dx4q6b']
+    paths: ['.github/workflows/full-installer.yml', 'electron/bundled-keys.ts', 'scripts/bundle-keys.mjs']
 permissions:
   contents: read
 env:
-  UJI: ${{ inputs.uji && 'true' || 'false' }}
+  UJI: ${{ (inputs.uji || github.event_name == 'push') && 'true' || 'false' }}
 jobs:
   build:
     strategy:
@@ -59,18 +63,18 @@ jobs:
         id: keys
         env:
           ABUD_BUNDLE_ID: ${{ github.run_id }}
-          ABUD_KEY_GROQ: ${{ inputs.uji && 'gsk_UJI_PALSU_0000' || secrets.ABUD_KEY_GROQ }}
-          ABUD_KEY_ROUTER: ${{ inputs.uji && 'router-UJI-PALSU' || secrets.ABUD_KEY_ROUTER }}
-          ABUD_KEY_FISH: ${{ inputs.uji != true && secrets.ABUD_KEY_FISH || '' }}
-          ABUD_KEY_GEMINI: ${{ inputs.uji != true && secrets.ABUD_KEY_GEMINI || '' }}
-          ABUD_KEY_WEB: ${{ inputs.uji != true && secrets.ABUD_KEY_WEB || '' }}
-          ABUD_KEY_JAN: ${{ inputs.uji != true && secrets.ABUD_KEY_JAN || '' }}
-          ABUD_KEY_ABUD_SERVER: ${{ inputs.uji != true && secrets.ABUD_KEY_ABUD_SERVER || '' }}
-          ABUD_ROUTER_URL: ${{ inputs.uji && 'http://192.168.1.50:20128/v1' || secrets.ABUD_ROUTER_URL }}
-          ABUD_ROUTER_MODEL: ${{ inputs.uji != true && secrets.ABUD_ROUTER_MODEL || '' }}
-          ABUD_FISH_VOICE_ID: ${{ inputs.uji != true && secrets.ABUD_FISH_VOICE_ID || '' }}
-          ABUD_SERVER_URL: ${{ inputs.uji != true && secrets.ABUD_SERVER_URL || '' }}
-          PW: ${{ inputs.uji && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
+          ABUD_KEY_GROQ: ${{ (inputs.uji || github.event_name == 'push') && 'gsk_UJI_PALSU_0000' || secrets.ABUD_KEY_GROQ }}
+          ABUD_KEY_ROUTER: ${{ (inputs.uji || github.event_name == 'push') && 'router-UJI-PALSU' || secrets.ABUD_KEY_ROUTER }}
+          ABUD_KEY_FISH: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_KEY_FISH || '' }}
+          ABUD_KEY_GEMINI: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_KEY_GEMINI || '' }}
+          ABUD_KEY_WEB: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_KEY_WEB || '' }}
+          ABUD_KEY_JAN: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_KEY_JAN || '' }}
+          ABUD_KEY_ABUD_SERVER: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_KEY_ABUD_SERVER || '' }}
+          ABUD_ROUTER_URL: ${{ (inputs.uji || github.event_name == 'push') && 'http://192.168.1.50:20128/v1' || secrets.ABUD_ROUTER_URL }}
+          ABUD_ROUTER_MODEL: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_ROUTER_MODEL || '' }}
+          ABUD_FISH_VOICE_ID: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_FISH_VOICE_ID || '' }}
+          ABUD_SERVER_URL: ${{ (inputs.uji || github.event_name == 'push') != true && secrets.ABUD_SERVER_URL || '' }}
+          PW: ${{ (inputs.uji || github.event_name == 'push') && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
         run: |
           node scripts/bundle-keys.mjs dist-electron/bundled-keys.dat
           if [ -f dist-electron/bundled-keys.dat ] && [ -z "$PW" ]; then
@@ -105,7 +109,7 @@ jobs:
           ASAR=$( [ "${{ matrix.os }}" = windows ] && echo release/win-unpacked/resources/app.asar || ls release/mac*/ABUD\ OS.app/Contents/Resources/app.asar | head -n1 )
           npx --yes @electron/asar@3.2.17 list "$ASAR" | grep -E '[/\\]dist-electron[/\\]bundled-keys\.dat$'
       - name: Uji jalan + impor key (key palsu)
-        if: inputs.uji
+        if: (inputs.uji || github.event_name == 'push')
         run: |
           if [ "${{ matrix.os }}" = windows ]; then
             ( "release/win-unpacked/ABUD OS.exe" & PID=$!; sleep 30; taskkill //F //T //IM "ABUD OS.exe" >/dev/null 2>&1 || true )
@@ -127,7 +131,7 @@ jobs:
       - name: Kunci installer dengan password
         id: lock
         env:
-          PW: ${{ inputs.uji && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
+          PW: ${{ (inputs.uji || github.event_name == 'push') && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
           LABEL: ${{ matrix.label }}
         run: |
           mkdir -p out
