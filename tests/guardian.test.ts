@@ -6,8 +6,9 @@ import { BlackBox, blackBoxReport, blackBoxView, blackBoxCommand, shadowCommand,
 import { toolDefinitions } from '../electron/actions';
 
 describe('access levels', () => {
-  it('every ABUD tool has a known level below 4', () => {
-    for (const t of toolDefinitions) expect(toolLevel(t.function.name), t.function.name).toBeLessThan(4);
+  it('every ABUD tool has a known level below 4 (terminal_run is level 4 on purpose: always asks)', () => {
+    for (const t of toolDefinitions) if (t.function.name !== 'terminal_run') expect(toolLevel(t.function.name), t.function.name).toBeLessThan(4);
+    expect(toolLevel('terminal_run')).toBe(4);
   });
   it('levels follow the risk', () => {
     expect(toolLevel('current_time')).toBe(0);

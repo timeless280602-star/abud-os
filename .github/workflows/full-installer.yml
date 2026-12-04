@@ -1,0 +1,163 @@
+name: Build full installer (Windows + macOS, key bawaan)
+# One full installer per OS from the current commit. API keys come only from repository secrets (ABUD_KEY_*),
+# are baked into the packaged app (dist-electron/bundled-keys.dat) and never into the repository.
+# This repository is public, so any installer that carries keys is password-locked with ABUD_INSTALLER_PASSWORD
+# before upload (Windows: 7-Zip AES-256 self-extractor, macOS: AES-256 encrypted DMG) and kept for 7 days only.
+# "uji" runs the whole path with fake keys and the fake password "uji-abud" to prove the locking and import work.
+on:
+  workflow_dispatch:
+    inputs:
+      uji:
+        description: 'Uji jalur dengan key palsu (password: uji-abud)'
+        type: boolean
+        default: false
+  # A push to the working branch builds the real, password-locked installers from secrets (fake-key test: run with uji).
+  push:
+    branches: ['claude/project-thread-dx4q6b']
+    paths: ['.github/workflows/full-installer.yml', 'electron/bundled-keys.ts', 'scripts/bundle-keys.mjs']
+permissions:
+  contents: read
+env:
+  UJI: ${{ inputs.uji && 'true' || 'false' }}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            label: Windows-x64
+          - os: mac
+            runner: macos-15-intel
+            arch: x64
+            label: macOS-Intel-x64
+          - os: mac
+            runner: macos-15
+            arch: arm64
+            label: macOS-AppleSilicon-arm64
+          - os: mac
+            runner: macos-15-intel
+            arch: x64
+            legacy: '43.8.13'
+            label: macOS12-Intel-x64
+    runs-on: ${{ matrix.runner }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Use Electron ${{ matrix.legacy }} (macOS 12 support)
+        if: matrix.legacy
+        run: npm install --no-save electron@${{ matrix.legacy }}
+      - run: npm test
+      - run: npm run build
+      - name: Key bawaan dari secrets
+        id: keys
+        env:
+          ABUD_BUNDLE_ID: ${{ github.run_id }}
+          ABUD_KEY_GROQ: ${{ inputs.uji && 'gsk_UJI_PALSU_0000' || secrets.ABUD_KEY_GROQ }}
+          ABUD_KEY_ROUTER: ${{ inputs.uji && 'router-UJI-PALSU' || secrets.ABUD_KEY_ROUTER }}
+          ABUD_KEY_FISH: ${{ inputs.uji != true && secrets.ABUD_KEY_FISH || '' }}
+          ABUD_KEY_GEMINI: ${{ inputs.uji != true && secrets.ABUD_KEY_GEMINI || '' }}
+          ABUD_KEY_WEB: ${{ inputs.uji != true && secrets.ABUD_KEY_WEB || '' }}
+          ABUD_KEY_JAN: ${{ inputs.uji != true && secrets.ABUD_KEY_JAN || '' }}
+          ABUD_KEY_ABUD_SERVER: ${{ inputs.uji != true && secrets.ABUD_KEY_ABUD_SERVER || '' }}
+          ABUD_ROUTER_URL: ${{ inputs.uji && 'http://192.168.1.50:20128/v1' || secrets.ABUD_ROUTER_URL }}
+          ABUD_ROUTER_MODEL: ${{ inputs.uji != true && secrets.ABUD_ROUTER_MODEL || '' }}
+          ABUD_FISH_VOICE_ID: ${{ inputs.uji != true && secrets.ABUD_FISH_VOICE_ID || '' }}
+          ABUD_SERVER_URL: ${{ inputs.uji != true && secrets.ABUD_SERVER_URL || '' }}
+          PW: ${{ inputs.uji && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
+        run: |
+          node scripts/bundle-keys.mjs dist-electron/bundled-keys.dat
+          if [ -f dist-electron/bundled-keys.dat ] && [ -z "$PW" ]; then
+            echo "::error::Ada API key tapi secret ABUD_INSTALLER_PASSWORD kosong. Repo ini publik, jadi installer berisi key wajib dikunci password."
+            rm -f dist-electron/bundled-keys.dat; exit 1
+          fi
+      - name: Package (Windows Setup)
+        if: matrix.os == 'windows'
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Package (macOS ${{ matrix.label }})
+        if: matrix.os == 'mac'
+        run: |
+          if [ -n "${{ matrix.legacy }}" ]; then
+            node -e "const f='package.json',p=require('./'+f);p.build.mac.minimumSystemVersion='12.0';p.build.electronVersion=process.env.LEGACY;require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          fi
+          npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+        env:
+          LEGACY: ${{ matrix.legacy }}
+      - name: Ad-hoc sign (no Apple Developer ID)
+        if: matrix.os == 'mac'
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          codesign --force --deep --sign - --options runtime --entitlements build/entitlements.mac.plist "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          if [ -n "${{ matrix.legacy }}" ]; then
+            MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist"); echo "min macOS $MIN"; case "$MIN" in 12|12.0|12.0.0) ;; *) exit 1;; esac
+            FW=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Frameworks/Electron Framework.framework/Resources/Info.plist"); echo "Electron $FW"; case "$FW" in 43.*) ;; *) exit 1;; esac
+          fi
+      - name: Key ada di dalam app
+        if: steps.keys.outputs.has_keys == 'true'
+        run: |
+          ASAR=$( [ "${{ matrix.os }}" = windows ] && echo release/win-unpacked/resources/app.asar || ls release/mac*/ABUD\ OS.app/Contents/Resources/app.asar | head -n1 )
+          npx --yes @electron/asar@3.2.17 list "$ASAR" | grep -E '[/\\]dist-electron[/\\]bundled-keys\.dat$'
+      - name: Uji jalan + impor key (key palsu)
+        if: inputs.uji
+        run: |
+          if [ "${{ matrix.os }}" = windows ]; then
+            ( "release/win-unpacked/ABUD OS.exe" & PID=$!; sleep 30; taskkill //F //T //IM "ABUD OS.exe" >/dev/null 2>&1 || true )
+            ROOT="$(cygpath -u "$APPDATA")"
+          else
+            APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+            ( "$APP/Contents/MacOS/ABUD OS" & PID=$!; sleep 30; kill $PID 2>/dev/null || true )
+            ROOT="$HOME/Library/Application Support"
+          fi
+          sleep 3
+          M=$(ls "$ROOT"/*/bundled-keys-applied.json 2>/dev/null | head -n1 || true)
+          if [ -z "$M" ]; then
+            if [ "${{ matrix.os }}" = windows ]; then echo "::error::Key tidak diimpor saat app pertama jalan"; exit 1; fi
+            echo "::warning::Keychain runner macOS tidak bisa dipakai tanpa layar; impor key di Mac dicek oleh tes unit."; exit 0
+          fi
+          cat "$M"; echo
+          D="$(dirname "$M")/abud-data.json"; [ "${{ matrix.os }}" = windows ] && D="$(cygpath -w "$D")"
+          node -e "const d=require(process.argv[1]);const k=d.keys,p=d.preferences;console.log('slots',Object.keys(k));if(!k.groq||!k.router)process.exit(1);if(JSON.stringify(d).includes('UJI_PALSU'))process.exit(2);if(!p.groqFreeChat||!p.groqFreeStt||!p.routerEnabled||p.routerBaseUrl!=='http://192.168.1.50:20128/v1')process.exit(3);console.log('Key tersimpan terenkripsi di vault OS dan layanan aktif.')" "$D"
+      - name: Kunci installer dengan password
+        id: lock
+        env:
+          PW: ${{ inputs.uji && 'uji-abud' || secrets.ABUD_INSTALLER_PASSWORD }}
+          LABEL: ${{ matrix.label }}
+        run: |
+          mkdir -p out
+          PREFIX=$( [ "$UJI" = true ] && echo UJI-ABUD-OS-FULL || echo ABUD-OS-FULL )
+          if [ "${{ matrix.os }}" = windows ]; then SRC=$(ls release/ABUD-OS-Setup-*.exe | head -n1); else SRC=$(ls release/*.dmg | head -n1); fi
+          if [ "${{ steps.keys.outputs.has_keys }}" != true ]; then
+            EXT="${SRC##*.}"; cp "$SRC" "out/$PREFIX-$LABEL.$EXT"
+          elif [ "${{ matrix.os }}" = windows ]; then
+            [ -f "/c/Program Files/7-Zip/7z.sfx" ] || { echo "::error::7z.sfx tidak ada di runner"; exit 1; }
+            mkdir -p stage && cp "$SRC" "stage/ABUD-OS-Setup-x64.exe"
+            ( cd stage && MSYS2_ARG_CONV_EXCL='*' "/c/Program Files/7-Zip/7z.exe" a -t7z -mhe=on -mx=1 "-p$PW" '-sfxC:\Program Files\7-Zip\7z.sfx' "../out/$PREFIX-$LABEL-terkunci.exe" ABUD-OS-Setup-x64.exe >/dev/null )
+            "/c/Program Files/7-Zip/7z.exe" l "-p$PW" "out/$PREFIX-$LABEL-terkunci.exe" | grep -F 'ABUD-OS-Setup-x64.exe'
+            "/c/Program Files/7-Zip/7z.exe" t "-p$PW" "out/$PREFIX-$LABEL-terkunci.exe" | tail -3
+            if "/c/Program Files/7-Zip/7z.exe" t -pSALAH "out/$PREFIX-$LABEL-terkunci.exe" >/dev/null 2>&1; then echo "::error::Arsip terbuka tanpa password yang benar"; exit 1; fi
+          else
+            printf '%s' "$PW" | hdiutil convert "$SRC" -format UDZO -encryption AES-256 -stdinpass -o "out/$PREFIX-$LABEL-terkunci.dmg"
+            MNT=$(mktemp -d); printf '%s' "$PW" | hdiutil attach -stdinpass -nobrowse -readonly -mountpoint "$MNT" "out/$PREFIX-$LABEL-terkunci.dmg" >/dev/null
+            ls "$MNT"; test -d "$MNT/ABUD OS.app"; hdiutil detach "$MNT" >/dev/null
+            if printf 'SALAH' | hdiutil attach -stdinpass -nobrowse -readonly -mountpoint "$(mktemp -d)" "out/$PREFIX-$LABEL-terkunci.dmg" >/dev/null 2>&1; then echo "::error::DMG terbuka tanpa password yang benar"; exit 1; fi
+          fi
+          cd out && (shasum -a 256 * 2>/dev/null || sha256sum *) > "SHA256SUMS-$LABEL.txt"; cat "SHA256SUMS-$LABEL.txt"
+          echo "name=$PREFIX-$LABEL" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.lock.outputs.name }}
+          path: out/*
+          retention-days: ${{ steps.keys.outputs.has_keys == 'true' && 7 || 30 }}
+          compression-level: 0
+          if-no-files-found: error

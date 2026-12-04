@@ -10,7 +10,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 
-export type SyncKind = 'conversation' | 'task' | 'reminder';
+export type SyncKind = 'conversation' | 'task' | 'reminder' | 'fact';
 export interface SyncChange { id: string; kind: SyncKind; op: 'upsert' | 'delete'; version: number; seq: number; sha256: string; data?: unknown }
 export interface SyncCursor { epoch: string; seq: number }
 export interface SyncPage { epoch: string; seq: number; full: boolean; changes: SyncChange[]; more: boolean }

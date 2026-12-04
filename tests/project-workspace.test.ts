@@ -69,7 +69,7 @@ describe.each(engines)('memory core (%s)', (engine, open) => {
     expect(turns).toHaveLength(200);
     expect(turns[0].text).toBe('permintaan nomor 5');
     c.close();
-  });
+  }, 30_000); // 205 committed SQLite writes; slow on Windows runner disks
   it('resolves a next action by words', () => {
     const c = open(mkdtempSync(join(tmpdir(), 'abud-core-')));
     const p = c.createProject('X');

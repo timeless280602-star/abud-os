@@ -54,3 +54,43 @@ export function stepReport(steps: StepRecord[]): string {
   const line = (s: StepRecord) => `${mark(s)} ${s.tool}${!s.ok && s.error ? `: ${s.error.replace(/\s+/g, ' ').slice(0, 120)}` : s.outcome === 'unverified' && !s.simulated ? ' (dikirim, belum terverifikasi)' : ''}`;
   return '\n\nLangkah:\n' + steps.slice(0, 18).map(line).join('\n');
 }
+
+// RC31 (AGT-06): goal verification. After the model stops calling tools on a multi-step request, ABUD checks
+// that every requested step was at least attempted; if one was skipped, the model gets one nudge to do it.
+const FAMILIES: [RegExp, readonly string[]][] = [
+  [/\b(?:catat\w*|catatan|note|notes|simpan\s+catatan)\b/i, ['create_note']],
+  [/\b(?:ingat\w*|ingetin|remind\w*|reminder|pengingat|alarm|timer)\b/i, ['set_timer', 'set_reminder', 'create_routine']],
+  [/\b(?:jadwal\w*|kalender|calendar|event|acara)\b/i, ['calendar_create', 'set_reminder', 'create_routine']],
+  [/\b(?:ketik\w*|type)\b/i, ['type_text']],
+  [/\b(?:tutup\w*|close|quit)\b/i, ['app_close', 'window_click']],
+  [/\b(?:screenshot|tangkap\s+layar)\b/i, ['capture_screenshot']],
+  [/\b(?:baca\w*\s+(?:layar|tulisan|error)|lihat\s+layar|cek\s+layar)\b/i, ['read_screen_text', 'inspect_screen']],
+  [/\b(?:analisis\w*|hitung\w*|statistik)\b/i, ['analyze_dataset', 'analyze_numbers']],
+  [/\b(?:putar\w*|play|setel\w*)\b/i, ['search_web', 'open_installed_app', 'open_url', 'open_chrome']],
+  [/\b(?:cari\w*|search|googling|youtube|google)\b/i, ['search_web', 'web_research', 'open_chrome', 'open_url']],
+  [/\b(?:buka\w*|open|jalankan|launch)\b/i, ['open_installed_app', 'open_app', 'open_url', 'open_chrome', 'open_file', 'open_folder', 'search_web']],
+];
+export type PlannedStep = { text: string; tools: readonly string[] };
+/** The steps of a multi-step request that map to a known tool family (others are left to the model). */
+export function plannedSteps(text: string): PlannedStep[] {
+  if (!multiStep(text)) return [];
+  return String(text).slice(0, 1500).split(STEP_SPLIT).map((p) => p.trim()).filter((p) => ACTION.test(p)).flatMap((p) => {
+    const f = FAMILIES.find(([re]) => re.test(p));
+    return f ? [{ text: p.slice(0, 120), tools: f[1] }] : [];
+  }).slice(0, 8);
+}
+/** Planned steps with no attempted tool from their family. Steps after a refusal are not chased. */
+export function missingSteps(text: string, steps: StepRecord[]): PlannedStep[] {
+  if (steps.some((s) => !s.ok && /ditolak|dibatalkan|dihentikan/i.test(s.error ?? ''))) return [];
+  const used = steps.map((s) => s.tool);
+  const left = [...used];
+  return plannedSteps(text).filter((p) => {
+    const i = left.findIndex((t) => p.tools.includes(t));
+    if (i < 0) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+export function goalNudge(missing: PlannedStep[]): string {
+  return `[Pemeriksa tujuan ABUD] Permintaan pengguna belum selesai. Langkah yang belum dikerjakan: ${missing.map((m) => `"${m.text}"`).join(', ')}. Kerjakan langkah itu sekarang dengan tool yang sesuai, atau jelaskan singkat kenapa tidak bisa. Jangan ulangi langkah yang sudah berhasil.`;
+}

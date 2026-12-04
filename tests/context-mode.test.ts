@@ -43,6 +43,6 @@ describe('enterMode / exitMode', () => {
     expect(validModeState({ mode: 'rapat', since: 'x', saved: { muted: false } })).toBeTruthy();
     expect(validModeState({ mode: 'rapat', since: 'x', saved: { guardianLevel: 4 } })).toBeUndefined();
     expect(validModeState({ mode: 'hack', since: 'x', saved: {} })).toBeUndefined();
-    expect(Object.keys(PROFILES)).toEqual(['rapat', 'fokus', 'game']);
+    expect(Object.keys(PROFILES)).toEqual(['rapat', 'fokus', 'cepat', 'dalam', 'lokal', 'otonom', 'game']);
   });
 });

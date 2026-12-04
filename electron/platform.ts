@@ -39,7 +39,7 @@ const mac: Table = {
   meetingSystemAudio: no('macOS 12 ke bawah tidak memberi audio sistem ke aplikasi. Pakai mikrofon, atau driver gratis BlackHole lalu pilih BlackHole sebagai mikrofon.'),
   alarmSound: { available: true, adapter: '/usr/bin/afplay', note: '' },
   localTts: { available: true, adapter: 'say', note: '' },
-  gpuTelemetry: no('Telemetri GPU belum tersedia di macOS.'),
+  gpuTelemetry: { available: true, adapter: 'ioreg IOAccelerator PerformanceStatistics', note: 'Aktivitas GPU dan memori bersama; Mac tidak punya VRAM terpisah di GPU Intel/Apple.' },
   screenOcr: { available: true, adapter: 'macos.js ocr (Vision)', permission: 'screen', note: 'Butuh Screen Recording. Vision OCR ada sejak macOS 10.15.' },
 };
 

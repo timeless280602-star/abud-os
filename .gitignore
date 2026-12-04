@@ -8,3 +8,4 @@ artifacts/
 dist-bench/
 release-patch/
 !server/.env.example
+__pycache__/

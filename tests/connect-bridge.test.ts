@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { startOnSharedPort } from './helpers/phone-port';
 // The sandbox has no private LAN interface; give the bridge one so it starts. Requests still go to 127.0.0.1.
 vi.mock('node:os', async (orig) => ({ ...(await orig<typeof import('node:os')>()), networkInterfaces: () => ({ wlan0: [{ family: 'IPv4', internal: false, address: '192.168.77.10' }] }) }));
 import { request } from 'node:https';
@@ -34,7 +35,7 @@ async function signed(id: string, key: webcrypto.CryptoKey, body: string, ts = D
 describe('ABUD Connect over the phone bridge (real HTTPS, loopback)', () => {
   let keys: webcrypto.CryptoKeyPair, pub = '', deviceId = '';
   beforeAll(async () => {
-    await bridge.start();
+    await startOnSharedPort(() => bridge.start());
     ca = JSON.parse(readFileSync(join(root, 'phone-tls.json'), 'utf8')).cert;
     keys = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
     pub = Buffer.from(await webcrypto.subtle.exportKey('spki', keys.publicKey)).toString('base64');

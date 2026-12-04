@@ -124,6 +124,7 @@ async function send(text: string, op: number, inputMode: "voice" | "text", playb
   const answer = await call<string>("chat", { chatId, text, inputMode });
   if (op !== epoch) return;
   message("assistant", answer);
+  notifyHidden(answer);
   if (playback && el<HTMLInputElement>("read").checked) {
     try {
       for (const part of speechChunks(answer)) {
@@ -303,6 +304,9 @@ async function renderSync() {
   const waiting = queued.filter((w) => w.op === "reminderAdd").map((w) => li((w as { title: string }).title + " · menunggu terkirim"));
   el("syncReminders").replaceChildren(...rem.map((r) => li(r.data.title + " · " + when(r.data.due) + (r.data.fired ? " · selesai" : ""))), ...waiting);
   if (!rem.length && !waiting.length) el("syncReminders").append(li("Tidak ada pengingat."));
+  // RC32 (MEM-11): read-only copy of ABUD's memory; change it on the PC ("/memory set …").
+  const facts = items.filter((i) => i.kind === "fact").sort((a, b) => String(a.data.topic).localeCompare(String(b.data.topic)));
+  el("syncFacts").replaceChildren(...(facts.length ? facts.map((f) => li(f.data.topic + ": " + f.data.value)) : [li("Belum ada memori yang dibagikan (butuh izin Memori pribadi).")]));
   const chats = items.filter((i) => i.kind === "conversation").sort((a, b) => b.data.updated - a.data.updated);
   el("syncChats").replaceChildren(...(chats.length ? chats.map((c) => {
     const d = document.createElement("details"), s2 = document.createElement("summary");
@@ -438,3 +442,24 @@ void (async () => {
   };
 })();
 setInterval(() => { if (document.visibilityState === "visible") void syncNow(); }, 30000);
+
+// XDV-06: installable on Android (home-screen app), "Share to ABUD" from other apps, and a notification when a
+// reply arrives while the app is in the background. Shared text only fills the box; the owner presses send.
+try { if ("serviceWorker" in navigator && isSecureContext) void navigator.serviceWorker.register("/sw.js").catch(() => undefined); } catch { /* optional */ }
+{
+  const q = new URLSearchParams(location.search), shared = [q.get("title"), q.get("text"), q.get("url")].filter((v): v is string => !!v && !!v.trim());
+  if (shared.length) {
+    const t = el<HTMLTextAreaElement>("text");
+    t.value = [...new Set(shared.map((v) => v.trim()))].join("\n").slice(0, 12000);
+    history.replaceState(null, "", "/");
+    status("Teks dari aplikasi lain sudah diisi. Hubungkan ke PC lalu tekan kirim.");
+  }
+}
+function notifyHidden(answer: string) {
+  try {
+    if (!document.hidden || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const body = answer.replace(/\s+/g, " ").slice(0, 140);
+    void navigator.serviceWorker?.getRegistration().then((r) => { if (r) void r.showNotification("ABUD", { body, icon: "/abud-brand.png", tag: "abud-reply" }); else new Notification("ABUD", { body }); });
+  } catch { /* optional */ }
+}
+for (const id of ["connect", "trustedConnect"]) el(id).addEventListener("click", () => { try { if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission(); } catch { /* optional */ } });

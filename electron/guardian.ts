@@ -17,12 +17,14 @@ const LEVELS: Record<string, Level> = {
   window_list: 0, window_find: 0, window_inspect: 0, document_read: 0, analyze_dataset: 0, analyze_numbers: 0, recall_history: 0,
   create_note: 1, set_timer: 1, set_reminder: 1, document_create: 1, capture_screenshot: 1, upscale_image: 1, transcribe_file: 1, inspect_screen: 1, read_screen_text: 1,
   open_app: 2, open_installed_app: 2, open_file: 2, open_url: 2, open_folder: 2, open_chrome: 2, search_web: 2, web_research: 2, current_weather: 2,
+  app_list_running: 0, app_close: 3, mouse_click: 3, terminal_run: 4,
   type_text: 3, window_focus: 3, window_click: 3, skill_run: 3, create_routine: 3, calendar_create: 3,
 };
 export const LEVEL_LABEL: Record<Level, string> = { 0: 'baca saja', 1: 'buat lokal', 2: 'buka & web', 3: 'aksi di aplikasi lain', 4: 'kirim / hapus / bayar' };
 /** Unknown tools count as the highest level, so a new tool is never silently trusted. */
 export function toolLevel(name: string, args?: Record<string, unknown>): Level {
   const base = LEVELS[name] ?? 4;
+  if (name === 'app_close' && (args as { force?: unknown } | undefined)?.force === true) return 4;
   if (name === 'skill_run') {
     const a = JSON.stringify(args ?? {}).toLowerCase();
     if (/(?:^|[^a-z])(?:delete|remove|rm|unlink|hapus|send|kirim|submit|purchase|buy|pay|bayar|move|write|overwrite|rename)(?:[^a-z]|$)/.test(a)) return 4;
@@ -52,18 +54,35 @@ const redactArgs = (args: unknown) => {
 };
 const digest = (prev: string, body: Omit<BoxEntry, 'hash'>) => createHash('sha256').update(prev + '\n' + JSON.stringify(body)).digest('hex');
 
-/** Append-only, hash-chained action log. Rotates at 5 MB (the old file is kept as .1). */
+const lastHash = (file: string): string | undefined => {
+  try { const lines = readFileSync(file, 'utf8').trim().split('\n').filter(Boolean); return lines.length ? (JSON.parse(lines.at(-1)!) as BoxEntry).hash ?? '' : undefined; } catch { return undefined; }
+};
+/**
+ * Append-only, hash-chained action log. SEC-06 retention: rotates at `maxBytes` (default 5 MB) and keeps
+ * `keep` archives (.1 newest … .N oldest; the oldest falls off). A new file continues the chain from the
+ * archive's last hash, so `verify()` on the current file still proves nothing was edited in between.
+ */
 export class BlackBox {
   private last?: string;
-  constructor(private file: string, private clock = () => new Date()) {}
+  constructor(private file: string, private clock = () => new Date(), private maxBytes = 5 * 1024 * 1024, private keep = 3) {}
   private tail(): string {
     if (this.last !== undefined) return this.last;
-    try { const lines = readFileSync(this.file, 'utf8').trim().split('\n'); this.last = (JSON.parse(lines.at(-1) || '{}') as BoxEntry).hash ?? ''; } catch { this.last = ''; }
+    this.last = lastHash(this.file) ?? lastHash(this.file + '.1') ?? '';
     return this.last;
+  }
+  private rotate() {
+    if (!existsSync(this.file) || statSync(this.file).size <= this.maxBytes) return;
+    this.tail();
+    for (let i = this.keep - 1; i >= 1; i--) if (existsSync(`${this.file}.${i}`)) renameSync(`${this.file}.${i}`, `${this.file}.${i + 1}`);
+    renameSync(this.file, this.file + '.1');
+  }
+  /** Current file plus archives, newest first, for the retention note in Settings. */
+  files(): { name: string; bytes: number }[] {
+    return [this.file, ...Array.from({ length: this.keep }, (_, i) => `${this.file}.${i + 1}`)].filter((f) => existsSync(f)).map((f) => ({ name: f.split(/[\\/]/).pop()!, bytes: statSync(f).size }));
   }
   record(e: { chatId: string; tool: string; level: Level; args: unknown; outcome: string; via: string; approved?: boolean; shadow?: boolean }): BoxEntry {
     mkdirSync(dirname(this.file), { recursive: true });
-    try { if (existsSync(this.file) && statSync(this.file).size > 5 * 1024 * 1024) { renameSync(this.file, this.file + '.1'); } } catch { /* rotation is best effort */ }
+    try { this.rotate(); } catch { /* rotation is best effort */ }
     const body = { at: this.clock().toISOString(), chatId: e.chatId, tool: e.tool.slice(0, 60), level: e.level, args: redactArgs(e.args), outcome: e.outcome.slice(0, 40), via: e.via.slice(0, 60), ...(e.approved !== undefined ? { approved: e.approved } : {}), ...(e.shadow ? { shadow: true } : {}), prev: this.tail() };
     const entry: BoxEntry = { ...body, hash: digest(body.prev, body) };
     appendFileSync(this.file, JSON.stringify(entry) + '\n', { mode: 0o600 });

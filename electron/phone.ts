@@ -198,7 +198,7 @@ export class PhoneBridge {
           res.setHeader("Referrer-Policy", "no-referrer");
           res.setHeader(
             "Content-Security-Policy",
-            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
           );
           const fail = (status: number, message: string) => {
             res.writeHead(status, { "Content-Type": "application/json" });
@@ -216,10 +216,14 @@ export class PhoneBridge {
             "/phone.css": ["phone.css", "text/css"],
             "/abud-brand.png": ["abud-brand.png", "image/png"],
             "/voice-capture.js": ["voice-capture.js", "text/javascript"],
+            "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json"],
+            "/sw.js": ["sw.js", "text/javascript"],
           };
-          if (req.method === "GET" && Object.hasOwn(assets, req.url ?? "")) {
+          // Android "Share to ABUD" opens /?text=...; the query is read by the page, never by the server.
+          const assetPath = req.method === "GET" && /^\/\?[\w=&%.+~!*'()-]{0,4000}$/.test(req.url ?? "") ? "/" : req.url ?? "";
+          if (req.method === "GET" && Object.hasOwn(assets, assetPath)) {
             try {
-              const [file, mime] = assets[req.url!];
+              const [file, mime] = assets[assetPath];
               res.writeHead(200, { "Content-Type": mime });
               res.end(readFileSync(join(this.publicRoot, file)));
             } catch {

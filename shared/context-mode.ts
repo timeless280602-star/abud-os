@@ -6,13 +6,18 @@
 import type { Preferences } from './contracts';
 import { normalizeCommand } from './colloquial';
 
-export type ContextMode = 'rapat' | 'fokus' | 'game';
-type Overrides = Partial<Pick<Preferences, 'muted' | 'autoRead' | 'bargeIn' | 'responseLength' | 'reducedMotion' | 'visualQuality' | 'animationIntensity'>>;
+export type ContextMode = 'rapat' | 'fokus' | 'game' | 'cepat' | 'dalam' | 'lokal' | 'otonom';
+type Overrides = Partial<Pick<Preferences, 'muted' | 'autoRead' | 'bargeIn' | 'responseLength' | 'reducedMotion' | 'visualQuality' | 'animationIntensity' | 'ghostMode' | 'guardianLevel'>>;
 export interface ModeProfile { label: string; summary: string; overrides: Overrides; osNotifications: boolean }
 
 export const PROFILES: Record<ContextMode, ModeProfile> = {
   rapat: { label: 'Rapat', summary: 'suara ABUD dimatikan, jawaban singkat, notifikasi sistem ditahan (tetap masuk Inbox)', overrides: { muted: true, autoRead: false, bargeIn: false, responseLength: 'short' }, osNotifications: false },
   fokus: { label: 'Fokus', summary: 'jawaban singkat, tidak dibacakan, animasi dikurangi, notifikasi sistem ditahan (tetap masuk Inbox)', overrides: { autoRead: false, responseLength: 'short', reducedMotion: true }, osNotifications: false },
+  // RC31 (CAI-23): the remaining assistant modes from the roadmap, on the same enter/restore mechanism.
+  cepat: { label: 'Cepat', summary: 'jawaban singkat dan langsung, cocok untuk tanya cepat', overrides: { responseLength: 'short' }, osNotifications: true },
+  dalam: { label: 'Mendalam', summary: 'jawaban lengkap dan terperinci untuk analisis atau belajar', overrides: { responseLength: 'detailed' }, osNotifications: true },
+  lokal: { label: 'Lokal', summary: 'tanpa internet dan tanpa AI cloud (sama dengan Mode Hantu); hanya model di perangkat ini', overrides: { ghostMode: true }, osNotifications: true },
+  otonom: { label: 'Otonom', summary: 'ABUD menjalankan langkah sampai level 3 tanpa bertanya lalu melapor; kirim/hapus/bayar dan terminal (level 4) tetap selalu minta izin', overrides: { guardianLevel: 3, responseLength: 'balanced' }, osNotifications: true },
   game: { label: 'Game', summary: 'tampilan 3D statis supaya GPU/CPU lega, suara dimatikan, notifikasi sistem ditahan (tetap masuk Inbox)', overrides: { visualQuality: 'static', animationIntensity: 0, reducedMotion: true, muted: true, autoRead: false }, osNotifications: false },
 };
 
@@ -21,8 +26,10 @@ export interface ModeState { mode: ContextMode; since: string; saved: Overrides 
 export function contextCommand(raw: string): { kind: 'enter'; mode: ContextMode } | { kind: 'exit' } | { kind: 'status' } | undefined {
   const t = normalizeCommand(raw).toLowerCase();
   if (/^(?:rapat(?:nya)?|game(?:nya)?|main\s+game(?:nya)?|fokus(?:nya)?)\s+sudah\s+selesai$|^sudah\s+selesai\s+(?:rapat|main\s+game|game|gaming|fokus)$|^balik\s+(?:ke\s+)?(?:mode\s+)?(?:normal|biasa)$/.test(t)) return { kind: 'exit' };
-  if (/^(?:mode\s+(?:normal|biasa)|kembali\s+(?:ke\s+)?(?:mode\s+)?normal|keluar(?:\s+dari)?\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming|main\s+game)|(?:matikan|selesai)\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming))$/.test(t)) return { kind: 'exit' };
+  if (/^(?:mode\s+(?:normal|biasa)|kembali\s+(?:ke\s+)?(?:mode\s+)?normal|keluar(?:\s+dari)?\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming|main\s+game|cepat|dalam|mendalam|lokal|otonom)|(?:matikan|selesai)\s+mode\s+(?:rapat|meeting|fokus|focus|game|gaming|cepat|dalam|mendalam|lokal|otonom))$/.test(t)) return { kind: 'exit' };
   if (/^(?:mode\s+apa(?:\s+sekarang)?|status\s+mode|lagi\s+mode\s+apa)$/.test(t)) return { kind: 'status' };
+  const quick = /^(?:(?:aktifkan|nyalakan|masuk(?:\s+ke)?|pakai)\s+)?mode\s+(cepat|fast|singkat|dalam|mendalam|deep|detail|lokal|local|offline|otonom|autonomous|mandiri)$/.exec(t);
+  if (quick) { const w = quick[1]; return { kind: 'enter', mode: /cepat|fast|singkat/.test(w) ? 'cepat' : /dalam|deep|detail/.test(w) ? 'dalam' : /lokal|local|offline/.test(w) ? 'lokal' : 'otonom' }; }
   const m = /^(?:(?:aktifkan|nyalakan|masuk(?:\s+ke)?|pakai)\s+)?mode\s+(rapat|meeting|fokus|focus|game|gaming|main\s+game)$/.exec(t) ?? /^(?:(?:saya\s+)?(?:mau|lagi|sedang|akan)\s+|saya\s+)(rapat|meeting|fokus(?:\s+kerja)?|main\s+game|gaming)(?:\s+dulu)?$/.exec(t);
   if (!m) return undefined;
   const w = m[1];

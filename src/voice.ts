@@ -20,6 +20,14 @@ export class TurnDetector {
   get speaking() {
     return this.active;
   }
+  /** RC30: the speech captured so far in the current turn (null when nobody is speaking). */
+  snapshot(): Float32Array | null {
+    if (!this.active || !this.frames.length) return null;
+    const out = new Float32Array(this.frames.reduce((n, f) => n + f.length, 0));
+    let at = 0;
+    for (const f of this.frames) { out.set(f, at); at += f.length; }
+    return out;
+  }
   /** Voiced audio (ms) that had accumulated when the turn started: detection lags true onset by this much. */
   get onsetLagMs() {
     return this.voiceDuration;
@@ -146,6 +154,7 @@ export class HandsFreeCapture {
     onReady: () => void,
     onSpeechStart?: (lagMs: number) => void,
     dynamicThreshold?: () => number,
+    onPartial?: (read: () => { bytes: Uint8Array; mime: "audio/wav" } | null) => void,
   ): Promise<{ bytes: Uint8Array; mime: "audio/wav" }> {
     this.stop();
     const epoch = this.epoch;
@@ -214,6 +223,7 @@ export class HandsFreeCapture {
           const wasSpeaking = detector.speaking;
           const utterance = detector.push(frame);
           if (!wasSpeaking && detector.speaking) onSpeechStart?.(detector.onsetLagMs);
+          if (detector.speaking && onPartial) onPartial(() => { const a = detector.snapshot(); return a ? { bytes: encodeWav(a, c.sampleRate), mime: "audio/wav" } : null; });
           if (utterance) {
             const bytes = encodeWav(utterance, c.sampleRate);
             this.reject = null;

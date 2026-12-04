@@ -13,14 +13,15 @@ describe('capability table', () => {
   it('Windows keeps every existing capability; macOS gains active window, typing, alarm and voice', () => {
     for (const s of Object.values(capabilities('win32'))) expect(s.available).toBe(true);
     for (const c of ['activeWindow', 'typing', 'alarmSound', 'localTts', 'screenCapture'] as const) expect(supports(c, 'darwin')).toBe(true);
-    for (const c of ['meetingSystemAudio', 'gpuTelemetry'] as const) {
+    expect(supports('gpuTelemetry', 'darwin', '21.3.0')).toBe(true);
+    for (const c of ['meetingSystemAudio'] as const) {
       expect(supports(c, 'darwin', '21.3.0')).toBe(false);
       expect(capabilities('darwin', '21.3.0')[c].note.length).toBeGreaterThan(10);
     }
     expect(capabilities('darwin').typing.permission).toBe('accessibility');
     expect(platformsFor('activeWindow')).toBe('Windows atau macOS');
     expect(platformsFor('visionAnalysis')).toBe('Windows atau macOS');
-    expect(platformsFor('gpuTelemetry')).toBe('Windows');
+    expect(platformsFor('gpuTelemetry')).toBe('Windows atau macOS');
     expect(supports('activeWindow', 'linux')).toBe(false);
   });
 });
