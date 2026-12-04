@@ -173,11 +173,14 @@ export class OfflineLlama {
     const child = (this.opts.spawnFn ?? spawn)(bin, serverArgs(model), { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
     this.child = child;
     child.stderr?.on("data", (d: Buffer) => { stderr = (stderr + d.toString()).slice(-2000); });
+    let spawnError = "";
+    // A missing or blocked engine file emits "error" (not "exit"); unhandled, it would take ABUD down.
+    child.on("error", (e: Error) => { spawnError = e.message; this.error = "Mesin AI offline tidak bisa dijalankan: " + e.message; if (this.child === child) this.child = null; });
     child.on("exit", (code) => { if (this.child === child) this.child = null; if (code) this.error = `Mesin AI offline berhenti (kode ${code}). ${stderr.split("\n").filter(Boolean).slice(-2).join(" ")}`.trim(); });
     const until = Date.now() + 90_000;
     while (Date.now() < until) {
       signal?.throwIfAborted();
-      if (child.exitCode !== null) throw Error(this.error || "Mesin AI offline gagal mulai.");
+      if (spawnError || child.exitCode !== null) throw Error(this.error || "Mesin AI offline gagal mulai.");
       try { const r = await (this.opts.fetch ?? fetch)(`http://127.0.0.1:${OFFLINE_PORT}/health`, { signal: AbortSignal.timeout(1500) }); if (r.ok) { this.error = ""; this.opts.log?.("AI offline siap"); return; } } catch { /* still loading */ }
       await new Promise((r) => setTimeout(r, 500));
     }

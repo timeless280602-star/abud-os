@@ -97,6 +97,13 @@ describe('RC35 AI offline (llama.cpp)', () => {
     await o.download('qwen2.5-0.5b'); o.set(true, 'qwen2.5-0.5b');
     await expect(o.ensure()).rejects.toThrow(/berhenti|gagal/);
   });
+  it('a spawn error (engine missing or blocked) is reported, not thrown at the process', async () => {
+    const { root, bundled } = setup();
+    const o = new OfflineLlama(root, bundled, { fetch: fakeFetch(gguf(101), undefined, false), spawnFn: (() => { const c = new FakeChild(); setTimeout(() => c.emit('error', new Error('spawn EACCES')), 10); return c; }) as never });
+    await o.download('qwen2.5-0.5b'); o.set(true, 'qwen2.5-0.5b');
+    await expect(o.ensure()).rejects.toThrow(/EACCES/);
+    expect(o.status().running).toBe(false);
+  });
   it('removing the active model turns offline AI off', async () => {
     const { root, bundled } = setup();
     const o = new OfflineLlama(root, bundled, { fetch: fakeFetch(gguf(101)) });
