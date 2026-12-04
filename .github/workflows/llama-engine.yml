@@ -1,0 +1,84 @@
+name: Build llama.cpp engine (AI offline)
+# RC35: the offline AI engine (llama-server) that ships inside ABUD for Macs without Ollama.
+# Built from the official llama.cpp source, CPU only (no Metal), static, minimum macOS 12.0 so it runs on
+# a MacBook Air 2015 (Broadwell: AVX2/FMA/F16C). Each build answers one real chat with a 0.5B model before upload.
+# Other workflows call this one and put the files into vendor/llama/ before `npm run build`.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-s4ug2d']
+    paths: ['.github/workflows/llama-engine.yml']
+permissions:
+  contents: read
+env:
+  LLAMA_TAG: b7400
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel
+            flags: -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_AVX512=OFF
+          - arch: arm64
+            runner: macos-15
+            flags: -DGGML_NATIVE=OFF
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Pick the llama.cpp release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$LLAMA_TAG"
+          if ! git ls-remote --exit-code --tags https://github.com/ggml-org/llama.cpp "refs/tags/$TAG" >/dev/null; then
+            TAG=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq .tag_name)
+            echo "::warning::$LLAMA_TAG not found, using latest release $TAG"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: out
+          key: llama-engine-${{ steps.tag.outputs.tag }}-darwin-${{ matrix.arch }}-v1
+      - name: Build llama-server (macOS 12.0, CPU only, static)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "${{ steps.tag.outputs.tag }}" https://github.com/ggml-org/llama.cpp src
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DBUILD_SHARED_LIBS=OFF -DGGML_METAL=OFF -DGGML_BLAS=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON ${{ matrix.flags }}
+          cmake --build build --config Release -j 4 --target llama-server
+          mkdir -p "out/darwin-${{ matrix.arch }}"
+          cp build/bin/llama-server "out/darwin-${{ matrix.arch }}/llama-server"
+          strip -x "out/darwin-${{ matrix.arch }}/llama-server" || true
+          codesign --force --sign - "out/darwin-${{ matrix.arch }}/llama-server"
+          echo "${{ steps.tag.outputs.tag }}" > "out/darwin-${{ matrix.arch }}/VERSION"
+      - name: Check it needs nothing but the system and targets macOS 12
+        run: |
+          B="out/darwin-${{ matrix.arch }}/llama-server"
+          ls -l "$B"; file "$B"
+          otool -L "$B"
+          if otool -L "$B" | tail -n +2 | grep -v -E '^\s*(/usr/lib/|/System/Library/)'; then echo "unexpected dynamic library"; exit 1; fi
+          MIN=$(otool -l "$B" | awk '/LC_BUILD_VERSION/{f=1} f&&/minos/{print $2; exit}')
+          echo "minos=$MIN"; case "$MIN" in 11.*|12.0) ;; *) exit 1;; esac
+      - name: Answer one real chat with a small model
+        run: |
+          curl -sSL --retry 3 -D headers.txt -o model.gguf https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+          grep -i -E '^(x-linked-etag|x-linked-size|content-length):' headers.txt || true
+          shasum -a 256 model.gguf
+          "out/darwin-${{ matrix.arch }}/llama-server" -m model.gguf --host 127.0.0.1 --port 39281 --alias abud-offline -c 2048 -t 2 -ngl 0 --jinja > server.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:39281/health && break; sleep 1; done
+          R=$(curl -sf http://127.0.0.1:39281/v1/chat/completions -H 'Content-Type: application/json' \
+            -d '{"model":"abud-offline","max_tokens":40,"messages":[{"role":"user","content":"Jawab satu kata: ibu kota Indonesia?"}]}')
+          echo "$R"
+          echo "$R" | python3 -c "import sys,json;t=json.load(sys.stdin)['choices'][0]['message']['content'];print('ANSWER:',t);assert t.strip()"
+          kill %1 || true
+          tail -5 server.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llama-engine-darwin-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error

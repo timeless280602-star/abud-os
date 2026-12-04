@@ -1801,3 +1801,5 @@ html.mini .approval-bar{right:6px;bottom:6px;width:calc(100vw - 12px);max-height
 .final-test .final-step textarea{width:100%;min-height:3.5rem;margin:.4rem 0}
 .final-test .tag{font-size:.7rem;border:1px solid currentColor;border-radius:4px;padding:0 .3rem;margin-right:.4rem;opacity:.8}
 .final-test details{margin:.3rem 0}.final-test summary{cursor:pointer}
+.offline-ai .offline-model{border-top:1px solid rgba(255,255,255,.06);padding:.5rem 0}
+.offline-ai progress{width:100%}

@@ -9,3 +9,4 @@ dist-bench/
 release-patch/
 !server/.env.example
 __pycache__/
+vendor/llama/

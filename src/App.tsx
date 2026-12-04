@@ -21,6 +21,7 @@ import { UsagePanel } from "./UsagePanel";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
 import { FinalTestPanel } from "./FinalTestPanel";
+import { OfflineAiPanel } from "./OfflineAiPanel";
 import { MemoryTransferPanel } from "./MemoryTransferPanel";
 import { VoicePrintPanel } from "./VoicePrintPanel";
 import { CameraPanel } from "./CameraPanel";
@@ -1631,6 +1632,7 @@ function SettingsPanel({
       )}
       {category==="integrations" && api && <GoogleWorkspacePanel api={api}/>}
       {category==="finaltest" && api && <FinalTestPanel api={api} onNotice={onNotice}/>}
+      {category==="ai" && api && <OfflineAiPanel api={api} onNotice={onNotice}/>}
       <fieldset className="workspace-form" disabled={saving}>
       <div className="settings-grid workspace-overview" hidden={category!=="overview"}>
         <Panel title="Izin utama" tag="CONTROL">
