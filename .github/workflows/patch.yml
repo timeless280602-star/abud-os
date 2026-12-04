@@ -7,7 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
+  llama:
+    uses: ./.github/workflows/llama-engine.yml
+
   asar:
+    needs: llama
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +20,13 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: AI offline engine (RC35) into the patch
+        uses: actions/download-artifact@v4
+        with:
+          pattern: llama-engine-*
+          path: vendor/llama
+          merge-multiple: true
+      - run: chmod +x vendor/llama/*/llama-server && ls -lR vendor/llama
       - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
@@ -79,6 +90,8 @@ jobs:
           if ($p.HasExited) { throw "ABUD exited with $($p.ExitCode)" }
           Stop-Process -Id $p.Id -Force
           'Patched ABUD stayed up for 25 s'
+      - name: RAM used by the patched ABUD (mode hemat, RC35)
+        run: node scripts/ram-probe.mjs "release\win-unpacked\ABUD OS.exe" 40
       - name: Checksums
         shell: pwsh
         run: Get-FileHash patch\ABUD-OS-Patch-Windows-x64.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content patch\SHA256SUMS-Patch-Windows.txt
@@ -137,6 +150,11 @@ jobs:
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -q audio-input
           ( ABUD_TEST_DATA="$RUNNER_TEMP/abud-data" "$APP/Contents/MacOS/ABUD OS" & PID=$!; sleep 25; kill -0 $PID && kill $PID )
           echo "Patched ABUD (Electron $LEGACY_ELECTRON) stayed up for 25 s"
+      - name: RAM used by the patched ABUD (mode hemat, RC35) and the offline engine inside it
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          npx --yes @electron/asar list "$APP/Contents/Resources/app.asar" | grep -E 'dist-electron/llama/darwin-(x64|arm64)/llama-server$'
+          node scripts/ram-probe.mjs "$APP/Contents/MacOS/ABUD OS" 40
       - name: DMG
         run: |
           hdiutil create -volname "ABUD OS Patch" -srcfolder dmg -ov -format UDZO ABUD-OS-Patch-macOS.dmg
