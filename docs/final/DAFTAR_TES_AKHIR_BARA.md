@@ -1,11 +1,12 @@
-# Daftar yang perlu bara lakukan (RC34)
+# Daftar yang perlu bara lakukan (RC35)
 
 Semua ini butuh perangkat atau akun bara, jadi tidak bisa diuji di cloud. Kerjakan sekali di akhir.
 
-## 1. Pasang patch RC34 (patch terakhir, sudah berisi semua RC sebelumnya)
+## 1. Pasang patch RC35 (patch terakhir, sudah berisi semua RC sebelumnya)
 - Windows: jalankan `ABUD-OS-Patch-Windows-x64.exe` (folder `INSTALLERS/PATCH`). Pengguna versi Portable perlu Portable baru.
 - Mac (MacBook Air 2015, macOS 12): buka `ABUD-OS-Patch-macOS.dmg`, jalankan "Pasang Patch ABUD". Setelah patch, macOS bisa meminta izin mikrofon/aksesibilitas lagi.
-- Cek label versi di pojok: **V1.0 RC34**. Cukup pasang patch RC34 ini; tidak perlu memasang patch lama dulu.
+- Cek label versi di pojok: **V1.0 RC35**. Cukup pasang patch RC35 ini; tidak perlu memasang patch lama dulu.
+- Mulai RC35 daftar ini ada di dalam ABUD: Pengaturan → Uji Akhir. Tekan Berhasil / Gagal di tiap langkah, lalu "Buat Laporan Masalah" kalau ada yang gagal.
 
 ## 2. Bug Mac tanpa AI lokal (paling penting)
 Di Mac, Groq Free Chat atau 9Router aktif, Tools aktif, Ollama tidak ada. Pengaturan → AI → "Agen cloud" menyala.
@@ -202,3 +203,10 @@ Masih butuh bara (kode sudah ada sejak rilis sebelumnya)
 24. Wake word: Pengaturan → Suara → siapkan model Hey Jarvis, lalu ucapkan "Hey Jarvis" (Hey ABUD butuh model kustom).
 25. Google: buat OAuth client di Google Cloud Console sesuai panduan di panel Google Workspace, lalu login.
 26. Barge-in: saat ABUD bicara, potong dengan suara → ABUD berhenti. Catat kira-kira berapa cepat.
+
+## RC35 (Uji Akhir, AI offline, mode hemat)
+1. Pengaturan → Uji Akhir: langkah tampil satu per satu. Tekan Gagal di satu langkah dengan catatan, lalu "Buat Laporan Masalah": file muncul di Downloads dan tidak berisi API key.
+2. Mac: Pengaturan → AI & Model → AI offline → Unduh Qwen2.5 1.5B (pakai Wi-Fi, sekitar 1,1 GB). Setelah selesai, pilih model itu.
+3. Mac: matikan Wi-Fi, lalu tanya "apa itu fotosintesis?". Jawaban datang dari AI offline (Aktivitas mencatat "AI offline"). Catat kira-kira berapa detik jawaban pertama muncul.
+4. Mac: tampilan 3D terasa ringan dan tidak patah-patah. Kalau masih berat, Pengaturan → Tampilan → kualitas Rendah.
+

@@ -104,9 +104,16 @@ export class OfflineLlama {
     this.error = "";
     const part = join(this.root, m.file + ".part"), final = join(this.root, m.file);
     try {
-      const r = await (this.opts.fetch ?? fetch)(m.url, { redirect: "follow", signal: abort.signal });
+      // Hugging Face answers with a redirect to its CDN; the SHA-256 header is on that first answer.
+      const f = this.opts.fetch ?? fetch;
+      let r = await f(m.url, { redirect: "manual", signal: abort.signal });
+      let expected = publishedSha(r.headers);
+      if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+        await r.body?.cancel();
+        r = await f(new URL(r.headers.get("location")!, m.url).toString(), { redirect: "follow", signal: abort.signal });
+      }
+      expected ??= publishedSha(r.headers);
       if (!r.ok || !r.body) throw Error(`Unduhan gagal (HTTP ${r.status})`);
-      const expected = publishedSha(r.headers);
       const total = Number(r.headers.get("content-length")) || this.dl.total;
       this.dl.total = total;
       const hash = createHash("sha256");

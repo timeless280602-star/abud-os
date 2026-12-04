@@ -58,6 +58,15 @@ describe('RC35 AI offline (llama.cpp)', () => {
     expect(o.ready()).toBe(true);
     if (process.platform !== 'win32') expect(statSync(o.modelPath('qwen2.5-0.5b')).mode & 0o077).toBe(0);
   });
+  it('takes the checksum from the redirect and follows it', async () => {
+    const { root, bundled } = setup();
+    const body = gguf(101); const sha = createHash('sha256').update(body).digest('hex'); const urls: string[] = [];
+    const f = (async (url: string) => { urls.push(String(url)); return String(url).includes('cdn') ? new Response(new Uint8Array(body), { status: 200 }) : new Response(null, { status: 302, headers: { location: 'https://cdn.example/x', 'x-linked-etag': '"' + sha + '"' } }); }) as typeof fetch;
+    await new OfflineLlama(root, bundled, { fetch: f }).download('qwen2.5-0.5b');
+    expect(urls).toEqual([OFFLINE_MODELS[1].url, 'https://cdn.example/x']);
+    const bad = (async (url: string) => String(url).includes('cdn') ? new Response(new Uint8Array(body), { status: 200 }) : new Response(null, { status: 302, headers: { location: 'https://cdn.example/x', 'x-linked-etag': '"' + 'c'.repeat(64) + '"' } })) as typeof fetch;
+    await expect(new OfflineLlama(join(root, 'b'), bundled, { fetch: bad }).download('qwen2.5-0.5b')).rejects.toThrow(/Checksum/);
+  });
   it('rejects a wrong checksum, a non-GGUF file and a truncated file', async () => {
     const { root, bundled } = setup();
     await expect(new OfflineLlama(root, bundled, { fetch: fakeFetch(gguf(101), 'b'.repeat(64)) }).download('qwen2.5-0.5b')).rejects.toThrow(/Checksum/);

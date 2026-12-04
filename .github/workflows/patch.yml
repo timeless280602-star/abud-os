@@ -92,6 +92,14 @@ jobs:
           'Patched ABUD stayed up for 25 s'
       - name: RAM used by the patched ABUD (mode hemat, RC35)
         run: node scripts/ram-probe.mjs "release\win-unpacked\ABUD OS.exe" 40
+      - name: End-to-end on the patched, packaged ABUD (RC35)
+        run: node scripts/packaged-e2e.mjs "release\win-unpacked\ABUD OS.exe" e2e-windows
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-windows
+          path: e2e-windows/
+          if-no-files-found: ignore
       - name: Checksums
         shell: pwsh
         run: Get-FileHash patch\ABUD-OS-Patch-Windows-x64.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content patch\SHA256SUMS-Patch-Windows.txt
@@ -155,6 +163,17 @@ jobs:
           APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
           npx --yes @electron/asar list "$APP/Contents/Resources/app.asar" | grep -E 'dist-electron/llama/darwin-(x64|arm64)/llama-server$'
           node scripts/ram-probe.mjs "$APP/Contents/MacOS/ABUD OS" 40
+      - name: End-to-end on the patched, packaged ABUD, incl. a real offline answer (RC35)
+        run: |
+          APP=$(ls -d release/mac*/ABUD\ OS.app | head -n1)
+          curl -sSL --retry 3 -o "$RUNNER_TEMP/model.gguf" https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+          ABUD_E2E_MODEL="$RUNNER_TEMP/model.gguf" node scripts/packaged-e2e.mjs "$APP/Contents/MacOS/ABUD OS" e2e-mac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-mac
+          path: e2e-mac/
+          if-no-files-found: ignore
       - name: DMG
         run: |
           hdiutil create -volname "ABUD OS Patch" -srcfolder dmg -ov -format UDZO ABUD-OS-Patch-macOS.dmg

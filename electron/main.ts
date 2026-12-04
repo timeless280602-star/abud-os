@@ -2958,7 +2958,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       // No local agent here (Mac without Ollama): the owner's cloud model drives ABUD's tools instead
       // of answering "say this command". Same tools, switches, validation and confirmations as local.
-      const cloudAgent=await cloudAgentReady(text,remote,!!imported||forgeDraft,signal);
+      // RC35: the cloud just failed for lack of a connection and offline AI is ready: skip the cloud agent.
+      const offlineFirst=!!fallbackReason&&/tidak bisa dihubungi|koneksi gagal|batas waktu|waktu tunggu|internet/i.test(fallbackReason)&&offlineAi().ready();
+      const cloudAgent=!offlineFirst&&await cloudAgentReady(text,remote,!!imported||forgeDraft,signal);
       const cloudTools=cloudAgent?selectCloudTools(text,enabledTools):[];
       if(cloudAgent&&!profile&&!specialist&&messages[0]?.role==="system"){
         const depthNow=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
