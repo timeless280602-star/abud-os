@@ -1,4 +1,5 @@
 import { killTree } from "./process-tree";
+import { applyBundledKeys } from "./bundled-keys";
 import {conciseVoiceAnswer} from "./conversation-style";
 import { turnGuidance } from "../shared/intel/writing";
 import {localRoutine} from "./local-routine";
@@ -4329,6 +4330,8 @@ else {
       app.quit();
       return;
     }
+    // Private full installers may carry the owner's API keys; move them into the OS vault (empty slots only).
+    try{const r=applyBundledKeys(store,join(__dirname,"bundled-keys.dat"),join(app.getPath("userData"),"bundled-keys-applied.json"));if(r.imported.length||r.prefsApplied)store.log("API key bawaan installer","success",(r.imported.length?"Dipasang: "+r.imported.join(", "):"Kunci sudah ada")+(r.skipped.length?" · dilewati (sudah diisi): "+r.skipped.join(", "):""));else if(r.reason==="vault-unavailable")store.log("API key bawaan installer","failed","Penyimpanan rahasia OS tidak tersedia; isi API key di Pengaturan.");}catch(e){console.error("Bundled keys",errorText(e));}
     try{safety=new SafetySession(join(dataRoot(),"safety-session.json"));}catch(e){dialog.showErrorBox("ABUD Safety",errorText(e));app.quit();return;}
     try { scheduler=new LocalScheduler(join(dataRoot(),"reminders.json"),item=>{const viaOs=!!osReminderMap()[String(item.id)];if(viaOs){const m=osReminderMap();delete m[String(item.id)];saveOsReminderMap(m);}if(!viaOs)alarmPlayer.play();toInbox("reminder",item.title,"",String(item.id)+":"+item.due);try{if(!viaOs&&Notification.isSupported()){const notification=new Notification({title:"ABUD · Reminder",body:item.title,silent:true});notification.on("click",()=>{if(win&&!win.isDestroyed())win.show();});notification.show();}}catch(e){console.error("Reminder notification failed",errorText(e));} if(win&&!win.isDestroyed())win.webContents.send("abud:event",{type:"changed"});});schedulerInterval=setInterval(()=>{try{if(safety.locked)return;localConnect.expire();scheduler.tick();if(!quitting)void meetingLauncher.tick(!!phone?.enabled||!!active||desktopTask).then(result=>{if(safety.locked)return;if(result?.status==="opened")emit({type:"meetingReady"});if(result&&Notification.isSupported())new Notification({title:"ABUD · Meeting",body:result.title+" — "+result.status}).show();}).catch(e=>console.error("Meeting launch",errorText(e)));}catch(e){console.error("Reminder tick failed",errorText(e));}},1000); }catch(e){dialog.showErrorBox("ABUD Reminder",errorText(e));app.quit();return;}
     void syncMcpServer();try{syncBots();}catch(e){console.error("Bots",errorText(e));}
