@@ -39,6 +39,9 @@ try {
   await pc.waitForFunction(() => !!window.abud, null, { timeout: 60_000 });
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false }); });
   await pc.waitForTimeout(2000);
+  // A runner that killed ABUD earlier (RAM probe) can leave it locked; resume the way the owner would.
+  const lock = await pc.evaluate(() => window.abud.call("emergencyStatus"));
+  if (lock?.locked) { console.log("ABUD was locked: " + (lock.reason || "") + "; resuming"); await pc.evaluate(() => window.abud.call("emergencyResume")); }
   const userData = await app.evaluate(({ app }) => app.getPath("userData"));
   const snap = await pc.evaluate(() => window.abud.call("snapshot"));
   const status = await pc.evaluate(() => window.abud.call("diagnostics"));
