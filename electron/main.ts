@@ -736,6 +736,17 @@ const healthTracker=new HealthTracker();
 let finalTestStore:FinalTestStore|undefined;
 let offlineAiInst:OfflineLlama|undefined;
 const offlineAi=()=>offlineAiInst??=new OfflineLlama(join(dataRoot(),"offline-ai"),join(__dirname,"llama"),{log:s=>store.log("AI offline","success",s)});
+/** RC35: one text-only answer from the offline model (no tools), used when the cloud cannot be reached and Ollama is absent. */
+async function offlineReply(history:{role:string;content:string}[],text:string,signal:AbortSignal,onDelta:(t:string)=>void=()=>{}){
+  const eng=await offlineAi().ensure(signal);
+  const wire:WireMessage[]=[{role:"system",content:OFFLINE_SYSTEM},...history.filter(m=>(m.role==="user"||m.role==="assistant")&&m.content.trim()).slice(-8).map(m=>({role:m.role as "user"|"assistant",content:m.content.slice(0,2000)})),{role:"user",content:text.slice(0,4000)}];
+  let out="";const started=Date.now();
+  const r=await completion("",eng.model,wire,[],signal,t=>{out+=t;onDelta(t);},{port:eng.port,backend:"jan",maxTokens:768});
+  const answer=(out||r.text||"").trim();
+  if(answer)store.log("AI offline","success",`${offlineAi().config().model} · ${Date.now()-started} ms`);
+  return answer;
+}
+const offlineUsable=async(signal:AbortSignal)=>offlineAi().ready()&&!(await listInstalled(signal).then(m=>m.length>0).catch(()=>false));
 const finalTests=()=>finalTestStore??=new FinalTestStore(join(dataRoot(),"final-test.json"));
 function healthProbes():Probe[]{
   const p=store.data.preferences,probes:Probe[]=[],sig=()=>AbortSignal.timeout(7000);
@@ -2246,6 +2257,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           const proposal=dialogueProposal(result.result,availableOffers().filter(k=>offeredKinds.includes(k)));answer=proposal?.answer??"";offer=proposal?.offer;if(proposal?.action)actionRequested=true;
           why=result.reason||(!answer?"Respons percakapan tidak valid.":"");
         }catch{assertDialogue();why="Percakapan Groq tidak tersedia.";}}
+        if(!answer&&!remote&&await offlineUsable(signal)){
+          try{emit({type:"state",state:"thinking"});answer=await offlineReply(freshTopic?[]:c.messages,text,signal);if(answer)emit({type:"provider",provider:"jan"});}
+          catch(e){signal.throwIfAborted();store.log("AI offline","failed",e instanceof Error?e.message:String(e));}
+          if(answer){const at=new Date().toISOString();if(!c.messages.length)c.title=text.slice(0,65);c.messages.push({id:randomUUID(),role:"user",content:text,inputMode,at},{id:randomUUID(),role:"assistant",content:answer,at});c.updated=at;store.save();emit({type:"delta",chatId,text:answer});emit({type:"changed"});return answer;}
+        }
         if(inputMode==="voice"&&answer)answer=conciseVoiceAnswer(answer,text);
         if(answer){const checked={content:answer};selfCorrect(chatId,text,checked,0,publicContext?JSON.stringify(publicContext):"",false);answer=checked.content;}
         // "Ucapkan: buka Chrome" is not an answer: let the normal routes and tools handle the request instead.
@@ -2974,20 +2990,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       let chosen:{name:string}={name:""};
       if(!cloudAgent){
       // RC35: no cloud and no Ollama (MacBook without internet): the small offline model answers, text only, no tools.
-      if(!remote&&!profile&&!imported&&!forgeDraft&&!specialist&&offlineAi().ready()&&!(await listInstalled(signal).then(m=>m.length>0).catch(()=>false))){
+      if(!remote&&!profile&&!imported&&!forgeDraft&&!specialist&&await offlineUsable(signal)){
         try{
           emit({type:"state",state:"thinking"});
-          const eng=await offlineAi().ensure(signal);
-          emit({type:"provider",provider:"jan"});
-          const offlineWire:WireMessage[]=[{role:"system",content:OFFLINE_SYSTEM},...c.messages.filter(m=>(m.role==="user"||m.role==="assistant")&&m.content.trim()).slice(-8).map(m=>({role:m.role as "user"|"assistant",content:m.content.slice(0,2000)}))];
-          const offStart=Date.now();
-          const r=await completion("",eng.model,offlineWire,[],signal,t=>{assistant.content+=t;emit({type:"delta",chatId,text:t});},{port:eng.port,backend:"jan",maxTokens:768});
-          if(!assistant.content.trim()&&r.text){assistant.content=r.text;emit({type:"delta",chatId,text:r.text});}
-          if(assistant.content.trim()){
-            chosenName="AI offline "+offlineAi().config().model;
-            store.log("AI offline","success",`${chosenName} · ${Date.now()-offStart} ms${fallbackReason?` · cloud: ${fallbackReason}`:""}`);
-            return assistant.content;
-          }
+          const answer=await offlineReply(c.messages.slice(0,-1),c.messages.at(-1)?.content??text,signal,t=>{assistant.content+=t;emit({type:"delta",chatId,text:t});});
+          if(answer){emit({type:"provider",provider:"jan"});if(!assistant.content.trim()){assistant.content=answer;emit({type:"delta",chatId,text:answer});}chosenName="AI offline "+offlineAi().config().model;return assistant.content;}
         }catch(e){signal.throwIfAborted();store.log("AI offline","failed",e instanceof Error?e.message:String(e));}
       }
       if(!remote&&!profile&&!imported&&cloudChat(prefs)&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
