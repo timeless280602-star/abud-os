@@ -76,6 +76,7 @@ import { sensitiveWindows, privacyRefusal, parseExtra } from "../shared/privacy-
 import { buildGraph, graphQuestion, describeEntity, type Source as GraphSource } from "../shared/entity-graph";
 import { BotVault, PairCode, TelegramBot, DiscordBot, validToken as validBotToken, type BotKind, type BotConfig } from "./chat-bots";
 import { cameraPrompt, decodeFrame, mergeOcrLines, cameraResult } from "../shared/camera";
+import { FinalTestStore, blackBoxTail, writeProblemReport } from "./final-test";
 import { HealthTracker, runProbes, healthReport, healthQuestion, SERVICE_LABEL, type Probe } from "../shared/service-health";
 import { startMcpServer, newMcpToken, clientConfig, MCP_DEFAULT_PORT, type RunningMcp } from "./mcp-server";
 import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
@@ -731,6 +732,8 @@ async function pcPlusAnswer(text:string,signal:AbortSignal):Promise<string|undef
 let mcpRunning:RunningMcp|undefined,mcpError="",mcpChatId:string|undefined,mcpCalls=0;
 // PRO-07: heartbeat for the services the owner turned on; the Inbox hears only when one goes down or comes back.
 const healthTracker=new HealthTracker();
+let finalTestStore:FinalTestStore|undefined;
+const finalTests=()=>finalTestStore??=new FinalTestStore(join(dataRoot(),"final-test.json"));
 function healthProbes():Probe[]{
   const p=store.data.preferences,probes:Probe[]=[],sig=()=>AbortSignal.timeout(7000);
   if(p.localBackend==="ollama"&&!p.ghostMode)probes.push({name:"ollama",check:async()=>(await fetch("http://127.0.0.1:11434/api/version",{signal:sig()})).ok});
@@ -3967,6 +3970,17 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "botForget":{if(remote)throw Error("Hanya desktop");const kind=input as BotKind;bots[kind]?.stop();delete bots[kind];delete botCfg()[kind];botVault().save(botCfg());store.log("Bot "+kind,"success","dilupakan");return botStatus();}
     case "botPairCode":{if(remote)throw Error("Hanya desktop");const cfg=botCfg();for(const k of ["telegram","discord"] as const){const e=cfg[k];if(e&&e.owner){delete e.owner;delete e.ownerName;}}botVault().save(cfg);botPair.fresh();return botStatus();}
     case "voicePrintSave":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"voice-print.json"),JSON.stringify(input),{mode:0o600});store.log("Suara pemilik","success","disimpan ("+input.clips+" contoh)");return true;}
+    case "finalTestGet":{if(remote)throw Error("Hanya desktop");return finalTests().get();}
+    case "finalTestSet":{if(remote)throw Error("Hanya desktop");return finalTests().set(input.id,input.result);}
+    case "finalTestReset":{if(remote)throw Error("Hanya desktop");return finalTests().reset();}
+    case "problemReport":{if(remote)throw Error("Hanya desktop");
+      let dir=dataRoot();try{dir=app.getPath("downloads");}catch{/* keep data folder */}
+      const {path,text}=writeProblemReport(dir,{version:app.getVersion(),platform:process.platform,arch:process.arch,osRelease:release(),ramGB:totalmem()/2**30,freeRamGB:freemem()/2**30,cpu:(cpus()[0]?.model??"").replace(/\s+/g," ").trim().slice(0,80),locale:app.getLocale(),uptimeHours:uptime()/3600,
+        settings:store.data.preferences as unknown as Record<string,unknown>,activity:store.data.activity,blackBox:blackBoxTail(join(dataRoot(),"blackbox.jsonl")),health:healthReport(healthTracker.snapshot()),results:finalTests().get(),extra:input?.slice(0,2000)},
+        [...Object.values(store.data.keys),mcpToken()]);
+      store.log("Laporan masalah","success","disimpan ke "+path);
+      shell.showItemInFolder(path);
+      return {path,bytes:Buffer.byteLength(text)};}
     case "voicePrintClear":{if(remote)throw Error("Hanya desktop");rmSync(join(dataRoot(),"voice-print.json"),{force:true});return true;}
     case "memoryTidy":{
       if(remote)throw Error("Memori hanya bisa dirapikan di ABUD desktop.");

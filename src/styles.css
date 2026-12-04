@@ -1790,3 +1790,14 @@ html.mini .approval-bar{right:6px;bottom:6px;width:calc(100vw - 12px);max-height
 /* GHOST MODE header switch */
 .ghost-control.on { color: var(--text-1); border-color: var(--info); background: color-mix(in srgb, var(--info) 18%, transparent); }
 .mode-chip { color: var(--text-1); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+
+/* RC35 Asisten Uji Akhir */
+.final-test .final-progress{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin:.5rem 0}
+.final-test .final-progress span{display:block;height:100%;background:linear-gradient(90deg,#7a0b14,#e0203a)}
+.final-test ul{list-style:none;padding:0;margin:.4rem 0}
+.final-test .final-step{border:1px solid rgba(224,32,58,.18);border-radius:8px;padding:.6rem .75rem;margin:.4rem 0}
+.final-test .final-step.current{border-color:rgba(224,32,58,.6);background:rgba(224,32,58,.06)}
+.final-test .final-step.ok small{color:#5fd38d}.final-test .final-step.fail small{color:#ff6b7a}.final-test .final-step.skip small{opacity:.7}
+.final-test .final-step textarea{width:100%;min-height:3.5rem;margin:.4rem 0}
+.final-test .tag{font-size:.7rem;border:1px solid currentColor;border-radius:4px;padding:0 .3rem;margin-right:.4rem;opacity:.8}
+.final-test details{margin:.3rem 0}.final-test summary{cursor:pointer}
