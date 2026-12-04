@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.35 (2026-12-04, Asisten Uji Akhir, AI offline di Mac, mode hemat, uji otomatis aplikasi jadi)
+- Asisten Uji Akhir: Pengaturan → Uji Akhir. Daftar uji akhir (DAFTAR_TES_AKHIR_BARA.md) tampil satu langkah demi satu, hanya yang cocok untuk Mac atau Windows, dengan tombol Berhasil / Gagal / Lewati dan catatan. Jawaban tersimpan di komputer ini.
+- Laporan Masalah: satu tombol membuat file teks di folder Downloads berisi versi, perangkat, pengaturan aman, status layanan, aktivitas dan Black Box terakhir, serta langkah yang gagal. API key, token, email dan nomor HP dibuang sebelum file ditulis.
+- AI offline tanpa Ollama: Pengaturan → AI & Model → AI offline. Unduh Qwen2.5 1.5B (sekitar 1,1 GB) atau 0.5B (sekitar 0,5 GB) hanya setelah kamu menekan Unduh; checksum dicek dengan yang diterbitkan Hugging Face. Dipakai hanya kalau AI cloud tidak bisa dihubungi dan Ollama tidak ada. Teks saja, tanpa alat. Mesin llama.cpp ada di dalam ABUD (dibangun di CI untuk macOS 12+, hanya CPU), jalan di 127.0.0.1, dan berhenti sendiri setelah 10 menit tidak dipakai.
+- Mode hemat: Mac dengan grafis Intel lama (HD 4000–6000, Iris 5100/6100) dan 4 thread atau kurang, seperti MacBook Air 2015, otomatis memakai tampilan 3D ringan.
+- CI: setiap patch kini dibuka sebagai aplikasi jadi di Windows dan macOS, lalu diuji chat, Uji Akhir, Laporan Masalah, dan (di Mac) satu jawaban offline sungguhan dari mesin llama.cpp di dalam aplikasi. RAM aplikasi diukur (batas 1200 MB).
+- Belum diuji di PC/Mac bara.
 ## 1.0.0-rc.34 (2026-12-03, 30 fitur pilihan bara: RC28–RC34 dalam satu patch)
 - Mac (RC28): pemakaian GPU Mac di panel Skills (ioreg, tanpa izin khusus), tombol play/pause dari HP di Mac, Upscayl dan Buzz dikenali dari folder Applications.
 - Kendali PC (RC29): "aplikasi apa yang jalan", "tutup Spotify" (dialog konfirmasi; paksa tutup selalu minta izin), "klik di 500, 300" (Mac perlu izin Accessibility), dan terminal (mati bawaan; tiap perintah ditampilkan utuh dan minta persetujuan; perintah berbahaya seperti format disk, rm -rf /, shutdown, curl|sh selalu ditolak).

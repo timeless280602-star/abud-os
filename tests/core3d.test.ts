@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { visualTargets, activityFromStep, amplitude, approach } from '../src/core3d/visual-state';
-import { pickQuality, adaptTier, PROFILES, type Capability } from '../src/core3d/quality';
+import { pickQuality, adaptTier, oldIntelGpu, PROFILES, type Capability } from '../src/core3d/quality';
 import { buildAvatar, buildAvatarWire, headRadius } from '../src/core3d/avatar-geometry';
 
 const cap = (o: Partial<Capability> = {}): Capability => ({ webgl: true, webgl2: true, renderer: 'NVIDIA GeForce RTX 3060', software: false, cores: 8, memoryGb: 16, ...o });
@@ -82,6 +82,11 @@ describe('adaptive quality', () => {
     expect(pickQuality('auto', cap({ cores: 2 }), false).tier).toBe('low');
     expect(pickQuality('auto', cap({ renderer: 'Intel(R) UHD Graphics 620' }), false).tier).toBe('balanced');
     expect(pickQuality('auto', cap(), false).tier).toBe('high');
+    // RC35 mode hemat: MacBook Air 2015 (Intel HD Graphics 6000, 4 threads) gets the light profile.
+    expect(pickQuality('auto', cap({ renderer: 'ANGLE (Intel Inc., Intel(R) HD Graphics 6000, OpenGL 4.1)', cores: 4 }), false).tier).toBe('low');
+    expect(oldIntelGpu('Intel Iris Graphics 6100')).toBe(true);
+    expect(oldIntelGpu('Intel(R) UHD Graphics 620')).toBe(false);
+    expect(oldIntelGpu('Intel(R) HD Graphics 520')).toBe(true);
   });
   it('respects reduced motion', () => {
     expect(pickQuality('auto', cap(), true).tier).toBe('low');

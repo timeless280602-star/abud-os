@@ -6,9 +6,18 @@ Legenda: ✅ Verified (runtime Electron/PC) · 🟢 Implemented · 🟡 Partial 
 
 **Metode persentase:** *Selesai* = (✅ + 🟢 + ½·🟡) ÷ fitur dinilai. *Terverifikasi* = ✅ ÷ fitur dinilai. Fitur ⚫ tidak dihitung.
 
+## Pembaruan RC35 (4 Des 2026)
+
+| Tambahan | Isi | Status |
+|---|---|---|
+| Asisten Uji Akhir | Pengaturan → Uji Akhir: daftar uji satu langkah demi satu, Berhasil/Gagal/Lewati, Laporan Masalah tanpa key | 🟢 |
+| AI offline (CAI lokal tanpa Ollama) | llama.cpp di dalam ABUD + Qwen2.5 0.5B/1.5B diunduh atas izin; jawaban teks saat cloud putus | 🟢 (jawaban offline nyata diuji di CI macOS) |
+| Mode hemat (PRF) | 3D ringan otomatis untuk Intel HD 4000–6000 / Iris lama, ukur RAM aplikasi jadi di CI | 🟢 |
+| Uji aplikasi jadi (CI) | Patch dibuka sebagai aplikasi jadi di Windows + macOS lalu diuji chat, Uji Akhir, Laporan Masalah, AI offline | 🟢 |
+
 ## Pembaruan RC28–RC34 (3 Des 2026)
 
-Daftar 30 fitur pilihan bara. 🟢 = kode dan tes otomatis ada, belum diuji di PC/Mac bara. Ringkasan persentase di bawah belum dihitung ulang untuk bagian ini.
+Daftar 30 fitur pilihan bara. 🟢 = kode dan tes otomatis ada, belum diuji di PC/Mac bara. Ringkasan persentase dihitung ulang di RC35.
 
 | ID | Fitur | Sebelum | Sekarang | Rilis |
 |---|---|---|---|---|
@@ -70,30 +79,31 @@ Masih belum ada / sebagian (kandidat berikutnya): streaming speech recognition (
 
 ## Ringkasan per kategori
 
+Dihitung ulang 4 Des 2026 (RC35) dari daftar per fitur di bawah.
+
 | Kategori | Fitur | ✅ | 🟢 | 🟡 | ⛔ | ⚪ | Selesai | Terverifikasi |
 |---|---|---|---|---|---|---|---|---|
-| Core AI | 23 | 4 | 17 | 2 | 0 | 0 | 96% | 17% |
-| Voice | 24 | 3 | 16 | 2 | 1 | 2 | 83% | 12% |
-| Vision | 8 | 0 | 6 | 1 | 0 | 1 | 81% | 0% |
-| Computer & Browser | 16 | 2 | 9 | 2 | 0 | 3 | 75% | 12% |
-| Memory | 12 | 1 | 9 | 2 | 0 | 0 | 92% | 8% |
-| Multi-Agent & Autonomous | 9 | 1 | 6 | 2 | 0 | 0 | 89% | 11% |
-| Proactive | 7 | 1 | 4 | 2 | 0 | 0 | 86% | 14% |
-| Productivity & Research | 14 | 6 | 5 | 1 | 1 | 1 | 82% | 43% |
+| Core AI | 23 | 4 | 18 | 1 | 0 | 0 | 98% | 17% |
+| Voice | 24 | 3 | 19 | 1 | 1 | 0 | 94% | 12% |
+| Vision | 8 | 0 | 8 | 0 | 0 | 0 | 100% | 0% |
+| Computer & Browser | 16 | 2 | 14 | 0 | 0 | 0 | 100% | 12% |
+| Memory | 12 | 1 | 11 | 0 | 0 | 0 | 100% | 8% |
+| Multi-Agent & Autonomous | 9 | 1 | 8 | 0 | 0 | 0 | 100% | 11% |
+| Proactive | 7 | 1 | 6 | 0 | 0 | 0 | 100% | 14% |
+| Productivity & Research | 14 | 6 | 6 | 1 | 1 | 0 | 89% | 43% |
 | Cross-Device | 7 | 3 | 2 | 1 | 1 | 0 | 79% | 43% |
-| Skills & Integrations | 7 | 0 | 3 | 1 | 1 | 2 | 50% | 0% |
-| Security & Privacy | 9 | 0 | 8 | 1 | 0 | 0 | 94% | 0% |
-| Performance & Stability | 7 | 0 | 5 | 2 | 0 | 0 | 86% | 0% |
-| UI/UX | 6 | 1 | 4 | 0 | 0 | 1 | 83% | 17% |
-| **Total** | **149** | **22** | **94** | **19** | **4** | **10** | **84.2%** | **14.8%** |
+| Skills & Integrations | 7 | 0 | 5 | 1 | 1 | 0 | 79% | 0% |
+| Security & Privacy | 9 | 0 | 9 | 0 | 0 | 0 | 100% | 0% |
+| Performance & Stability | 7 | 0 | 6 | 1 | 0 | 0 | 93% | 0% |
+| UI/UX | 6 | 1 | 5 | 0 | 0 | 0 | 100% | 17% |
+| **Total** | **149** | **22** | **117** | **6** | **4** | **0** | **95,3%** | **14,8%** |
 
 ## Sudah dikerjakan / belum / akan dikerjakan
 
-- **Sudah dikerjakan (✅ + 🟢):** 116 fitur.
-- **Belum selesai (🟡 + ⛔):** 23 fitur.
-- **Belum ada (⚪):** 10 fitur.
-- **Berikutnya:** lihat daftar kandidat di bagian "Pembaruan RC4–RC26" di atas. Semua yang berubah di sini baru diuji otomatis (unit, harness, Electron/xvfb, CI macOS); uji di perangkat bara ada di DAFTAR_TES_AKHIR_BARA.md.
-
+- **Sudah dikerjakan (✅ + 🟢):** 139 fitur.
+- **Belum selesai (🟡 + ⛔):** 10 fitur: VOI-04 barge-in (perlu diukur), CAI-11 Gemini langsung (dimatikan aturan tanpa biaya), PRD-10 audio rapat Mac (macOS 12 butuh BlackHole), XDV-06 aplikasi Android native (ditahan), SKL-07 WhatsApp (butuh Meta Business), PRF-03 updater bertanda tangan (biaya sertifikat), VOI-10 wake word, PRD-12 Google, XDV-05 relay VPS, SKL-06 Home Assistant.
+- **Belum ada (⚪):** 0 fitur.
+- **Berikutnya:** semua sisanya butuh bara (akun, biaya, atau perangkat). Uji di perangkat bara ada di Pengaturan → Uji Akhir (DAFTAR_TES_AKHIR_BARA.md).
 
 ## Voice
 

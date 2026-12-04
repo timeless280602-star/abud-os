@@ -20,6 +20,8 @@ import { SkillsPanel } from "./SkillsPanel";
 import { UsagePanel } from "./UsagePanel";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { SafeUpdatePanel } from "./SafeUpdatePanel";
+import { FinalTestPanel } from "./FinalTestPanel";
+import { OfflineAiPanel } from "./OfflineAiPanel";
 import { MemoryTransferPanel } from "./MemoryTransferPanel";
 import { VoicePrintPanel } from "./VoicePrintPanel";
 import { CameraPanel } from "./CameraPanel";
@@ -52,7 +54,7 @@ import {
   Command,
   Check,
   ArrowUpRight,
-  LayoutDashboard, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb, Inbox as InboxIcon, PenLine,
+  LayoutDashboard, ClipboardCheck, Globe, Monitor, Layers, SlidersHorizontal, Lock, Bot, Palette, Lightbulb, Inbox as InboxIcon, PenLine,
 } from "lucide-react";
 import type {
   API,
@@ -848,7 +850,7 @@ export default function App() {
           <strong>
             ABUD <b>OS</b>
           </strong>
-          <span className="version">PERSONAL AI / V1.0 RC34</span>
+          <span className="version">PERSONAL AI / V1.0 RC35</span>
         </div>
         <div className="top-status">
           {api&&<ModeChip api={api}/>}
@@ -1594,6 +1596,7 @@ function SettingsPanel({
     {id:"personal",label:"Personalisasi",icon:SlidersHorizontal,description:"Preferensi percakapan dan quiet hours."},
     {id:"appearance",label:"Tampilan",icon:Palette,description:"Mode visual 3D, kualitas grafis, intensitas animasi, dan reduced motion."},
     {id:"data",label:"Data Lokal",icon:Lock,description:"Pengelolaan riwayat, API key, dan reset pengaturan."},
+    {id:"finaltest",label:"Uji Akhir",icon:ClipboardCheck,description:"Daftar uji akhir langkah demi langkah dan Laporan Masalah."},
   ];
   const activeCategory = categories.find(c=>c.id===category) ?? categories[0];
   const permissions = [
@@ -1628,6 +1631,8 @@ function SettingsPanel({
         <div className="notice">{snapshot.hotkeyError}</div>
       )}
       {category==="integrations" && api && <GoogleWorkspacePanel api={api}/>}
+      {category==="finaltest" && api && <FinalTestPanel api={api} onNotice={onNotice}/>}
+      {category==="ai" && api && <OfflineAiPanel api={api} onNotice={onNotice}/>}
       <fieldset className="workspace-form" disabled={saving}>
       <div className="settings-grid workspace-overview" hidden={category!=="overview"}>
         <Panel title="Izin utama" tag="CONTROL">

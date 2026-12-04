@@ -76,6 +76,8 @@ import { sensitiveWindows, privacyRefusal, parseExtra } from "../shared/privacy-
 import { buildGraph, graphQuestion, describeEntity, type Source as GraphSource } from "../shared/entity-graph";
 import { BotVault, PairCode, TelegramBot, DiscordBot, validToken as validBotToken, type BotKind, type BotConfig } from "./chat-bots";
 import { cameraPrompt, decodeFrame, mergeOcrLines, cameraResult } from "../shared/camera";
+import { FinalTestStore, blackBoxTail, writeProblemReport } from "./final-test";
+import { OfflineLlama, OFFLINE_SYSTEM } from "./offline-llama";
 import { HealthTracker, runProbes, healthReport, healthQuestion, SERVICE_LABEL, type Probe } from "../shared/service-health";
 import { startMcpServer, newMcpToken, clientConfig, MCP_DEFAULT_PORT, type RunningMcp } from "./mcp-server";
 import { parseIoregGpu, resolveMacTool, discoverMacTools, type MacGpuActivity } from "./mac-extras";
@@ -731,6 +733,21 @@ async function pcPlusAnswer(text:string,signal:AbortSignal):Promise<string|undef
 let mcpRunning:RunningMcp|undefined,mcpError="",mcpChatId:string|undefined,mcpCalls=0;
 // PRO-07: heartbeat for the services the owner turned on; the Inbox hears only when one goes down or comes back.
 const healthTracker=new HealthTracker();
+let finalTestStore:FinalTestStore|undefined;
+let offlineAiInst:OfflineLlama|undefined;
+const offlineAi=()=>offlineAiInst??=new OfflineLlama(join(dataRoot(),"offline-ai"),join(__dirname,"llama"),{log:s=>store.log("AI offline","success",s)});
+/** RC35: one text-only answer from the offline model (no tools), used when the cloud cannot be reached and Ollama is absent. */
+async function offlineReply(history:{role:string;content:string}[],text:string,signal:AbortSignal,onDelta:(t:string)=>void=()=>{}){
+  const eng=await offlineAi().ensure(signal);
+  const wire:WireMessage[]=[{role:"system",content:OFFLINE_SYSTEM},...history.filter(m=>(m.role==="user"||m.role==="assistant")&&m.content.trim()).slice(-8).map(m=>({role:m.role as "user"|"assistant",content:m.content.slice(0,2000)})),{role:"user",content:text.slice(0,4000)}];
+  let out="";const started=Date.now();
+  const r=await completion("",eng.model,wire,[],signal,t=>{out+=t;onDelta(t);},{port:eng.port,backend:"jan",maxTokens:768});
+  const answer=(out||r.text||"").trim();
+  if(answer)store.log("AI offline","success",`${offlineAi().config().model} · ${Date.now()-started} ms`);
+  return answer;
+}
+const offlineUsable=async(signal:AbortSignal)=>offlineAi().ready()&&!(await listInstalled(signal).then(m=>m.length>0).catch(()=>false));
+const finalTests=()=>finalTestStore??=new FinalTestStore(join(dataRoot(),"final-test.json"));
 function healthProbes():Probe[]{
   const p=store.data.preferences,probes:Probe[]=[],sig=()=>AbortSignal.timeout(7000);
   if(p.localBackend==="ollama"&&!p.ghostMode)probes.push({name:"ollama",check:async()=>(await fetch("http://127.0.0.1:11434/api/version",{signal:sig()})).ok});
@@ -2240,6 +2257,11 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
           const proposal=dialogueProposal(result.result,availableOffers().filter(k=>offeredKinds.includes(k)));answer=proposal?.answer??"";offer=proposal?.offer;if(proposal?.action)actionRequested=true;
           why=result.reason||(!answer?"Respons percakapan tidak valid.":"");
         }catch{assertDialogue();why="Percakapan Groq tidak tersedia.";}}
+        if(!answer&&!remote&&await offlineUsable(signal)){
+          try{emit({type:"state",state:"thinking"});answer=await offlineReply(freshTopic?[]:c.messages,text,signal);if(answer)emit({type:"provider",provider:"jan"});}
+          catch(e){signal.throwIfAborted();store.log("AI offline","failed",e instanceof Error?e.message:String(e));}
+          if(answer){const at=new Date().toISOString();if(!c.messages.length)c.title=text.slice(0,65);c.messages.push({id:randomUUID(),role:"user",content:text,inputMode,at},{id:randomUUID(),role:"assistant",content:answer,at});c.updated=at;store.save();emit({type:"delta",chatId,text:answer});emit({type:"changed"});return answer;}
+        }
         if(inputMode==="voice"&&answer)answer=conciseVoiceAnswer(answer,text);
         if(answer){const checked={content:answer};selfCorrect(chatId,text,checked,0,publicContext?JSON.stringify(publicContext):"",false);answer=checked.content;}
         // "Ucapkan: buka Chrome" is not an answer: let the normal routes and tools handle the request instead.
@@ -2952,7 +2974,9 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       }
       // No local agent here (Mac without Ollama): the owner's cloud model drives ABUD's tools instead
       // of answering "say this command". Same tools, switches, validation and confirmations as local.
-      const cloudAgent=await cloudAgentReady(text,remote,!!imported||forgeDraft,signal);
+      // RC35: the cloud just failed for lack of a connection and offline AI is ready: skip the cloud agent.
+      const offlineFirst=!!fallbackReason&&/tidak bisa dihubungi|koneksi gagal|batas waktu|waktu tunggu|internet/i.test(fallbackReason)&&offlineAi().ready();
+      const cloudAgent=!offlineFirst&&await cloudAgentReady(text,remote,!!imported||forgeDraft,signal);
       const cloudTools=cloudAgent?selectCloudTools(text,enabledTools):[];
       if(cloudAgent&&!profile&&!specialist&&messages[0]?.role==="system"){
         const depthNow=thinkingPlan(text,scoreComplexity(text).tier,inputMode);
@@ -2965,6 +2989,14 @@ async function chat(chatId: string, text: string, inputMode: "voice" | "text" = 
       let plan:{mode:InferenceTrace["mode"];maxTokens:number}|undefined;
       let chosen:{name:string}={name:""};
       if(!cloudAgent){
+      // RC35: no cloud and no Ollama (MacBook without internet): the small offline model answers, text only, no tools.
+      if(!remote&&!profile&&!imported&&!forgeDraft&&!specialist&&await offlineUsable(signal)){
+        try{
+          emit({type:"state",state:"thinking"});
+          const answer=await offlineReply(c.messages.slice(0,-1),c.messages.at(-1)?.content??text,signal,t=>{assistant.content+=t;emit({type:"delta",chatId,text:t});});
+          if(answer){emit({type:"provider",provider:"jan"});if(!assistant.content.trim()){assistant.content=answer;emit({type:"delta",chatId,text:answer});}chosenName="AI offline "+offlineAi().config().model;return assistant.content;}
+        }catch(e){signal.throwIfAborted();store.log("AI offline","failed",e instanceof Error?e.message:String(e));}
+      }
       if(!remote&&!profile&&!imported&&cloudChat(prefs)&&!prefs.localFallback){throw Error(prefs.autoRecallLocal&&!fallbackReason?"Permintaan ini butuh konteks privat dari sesi lain, dan konteks itu hanya diproses AI lokal, yang belum siap. Pilih salah satu: matikan \"Ingat konteks sesi lain otomatis\" di Pengaturan supaya Groq bisa menjawab (tanpa riwayat privat), atau siapkan AI lokal lewat tombol Siapkan AI lokal.":fallbackReason?`Groq: ${fallbackReason}. Fallback Ollama nonaktif.`:"Permintaan belum terhubung ke tool yang didukung. Fallback Ollama nonaktif; tidak ada tindakan yang dijalankan.");}
       installed=await listInstalled(signal).catch(()=>{signal.throwIfAborted();return null;});
       if(installed===null&&!remote&&localBudget(freemem()).allowed&&await localRuntime.ensure(signal))installed=await listInstalled(signal);
@@ -3967,6 +3999,22 @@ async function dispatch(method: Method, input: any, remote = false) {
     case "botForget":{if(remote)throw Error("Hanya desktop");const kind=input as BotKind;bots[kind]?.stop();delete bots[kind];delete botCfg()[kind];botVault().save(botCfg());store.log("Bot "+kind,"success","dilupakan");return botStatus();}
     case "botPairCode":{if(remote)throw Error("Hanya desktop");const cfg=botCfg();for(const k of ["telegram","discord"] as const){const e=cfg[k];if(e&&e.owner){delete e.owner;delete e.ownerName;}}botVault().save(cfg);botPair.fresh();return botStatus();}
     case "voicePrintSave":{if(remote)throw Error("Hanya desktop");writeFileSync(join(dataRoot(),"voice-print.json"),JSON.stringify(input),{mode:0o600});store.log("Suara pemilik","success","disimpan ("+input.clips+" contoh)");return true;}
+    case "finalTestGet":{if(remote)throw Error("Hanya desktop");return finalTests().get();}
+    case "finalTestSet":{if(remote)throw Error("Hanya desktop");return finalTests().set(input.id,input.result);}
+    case "finalTestReset":{if(remote)throw Error("Hanya desktop");return finalTests().reset();}
+    case "problemReport":{if(remote)throw Error("Hanya desktop");
+      let dir=dataRoot();try{dir=app.getPath("downloads");}catch{/* keep data folder */}
+      const {path,text}=writeProblemReport(dir,{version:app.getVersion(),platform:process.platform,arch:process.arch,osRelease:release(),ramGB:totalmem()/2**30,freeRamGB:freemem()/2**30,cpu:(cpus()[0]?.model??"").replace(/\s+/g," ").trim().slice(0,80),locale:app.getLocale(),uptimeHours:uptime()/3600,
+        settings:store.data.preferences as unknown as Record<string,unknown>,activity:store.data.activity,blackBox:blackBoxTail(join(dataRoot(),"blackbox.jsonl")),health:healthReport(healthTracker.snapshot()),results:finalTests().get(),extra:input?.slice(0,2000)},
+        [...Object.values(store.data.keys),mcpToken()]);
+      store.log("Laporan masalah","success","disimpan ke "+path);
+      shell.showItemInFolder(path);
+      return {path,bytes:Buffer.byteLength(text)};}
+    case "offlineStatus":{if(remote)throw Error("Hanya desktop");return offlineAi().status();}
+    case "offlineSet":{if(remote)throw Error("Hanya desktop");const st=offlineAi().set(input.enabled,input.model);store.log("AI offline","success",input.enabled?"dinyalakan ("+st.model+")":"dimatikan");return st;}
+    case "offlineDownload":{if(remote)throw Error("Hanya desktop");void offlineAi().download(input).then(()=>offlineAi().set(true,input)).catch(e=>store.log("AI offline","failed",e instanceof Error?e.message:String(e)));await new Promise(r=>setTimeout(r,50));return offlineAi().status();}
+    case "offlineCancel":{if(remote)throw Error("Hanya desktop");offlineAi().cancelDownload();return offlineAi().status();}
+    case "offlineRemove":{if(remote)throw Error("Hanya desktop");return offlineAi().remove(input);}
     case "voicePrintClear":{if(remote)throw Error("Hanya desktop");rmSync(join(dataRoot(),"voice-print.json"),{force:true});return true;}
     case "memoryTidy":{
       if(remote)throw Error("Memori hanya bisa dirapikan di ABUD desktop.");
@@ -4542,6 +4590,7 @@ else {
     if(taskQueueInterval)clearInterval(taskQueueInterval);
     if(proactiveInterval)clearInterval(proactiveInterval);
     proactiveAdvisor.disable();
+    offlineAiInst?.stop();
     taskQueue?.shutdown();
     alarmPlayer.stop();
     if(schedulerInterval)clearInterval(schedulerInterval);

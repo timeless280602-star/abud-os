@@ -33,9 +33,16 @@ export function pickQuality(pref: QualityPref, cap: Capability, reducedMotion: b
   if (!cap.webgl || pref === 'static') return PROFILES.static;
   if (pref !== 'auto') return reducedMotion && pref === 'high' ? PROFILES.balanced : PROFILES[pref];
   if (cap.software || cap.cores <= 2 || cap.memoryGb <= 2) return PROFILES.low;
+  // RC35 mode hemat: 2013–2016 Intel iGPUs (MacBook Air 2015: Intel HD Graphics 6000) on a 2-core/4-thread CPU.
+  if (oldIntelGpu(cap.renderer) && cap.cores <= 4) return PROFILES.low;
   if (reducedMotion) return PROFILES.low;
   if (!cap.webgl2 || cap.cores <= 4 || cap.memoryGb <= 4 || /intel\(r\) (?:hd|uhd) graphics [2-6]\d{2}\b/i.test(cap.renderer)) return PROFILES.balanced;
   return PROFILES.high;
+}
+
+/** Intel HD 4000/5000/6000 and Iris 5100/6100 class graphics (Ivy Bridge to Broadwell). */
+export function oldIntelGpu(renderer: string): boolean {
+  return /intel(?:\(r\))?\s+(?:hd graphics\s+(?:[4-6]\d{3}|[2-5]\d{2})\b|iris(?:\(tm\))?\s+(?:graphics\s+)?(?:5100|6100|5200|6200)\b)/i.test(renderer);
 }
 
 /** Step down when frames are consistently slower than the budget. */

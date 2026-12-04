@@ -12,7 +12,7 @@ const allowed = new Set([
   "reminderList", "reminderAdd", "reminderCancel", "meetingTranscribe", "meetingSummary",
   "captureScreenshot", "screenRecordingLog",
   "saveRecording", "saveScreenshot", "alarmTest", "alarmStop",
-  "modelSetup", "skillStatus", "voiceStatus", "platformCapabilities", "backupList", "backupCreate", "backupRestore", "memoryExport", "memoryImportPreview", "memoryImportApply", "memoryTidy", "voicePrintGet", "cameraArm", "cameraAsk", "botStatus", "botSet", "botForget", "botPairCode", "mcpStatus", "mcpSet", "mcpRotate", "voicePrintSave", "voicePrintClear", "updateCheck", "updateDownload", "updateInstall", "skillHealth", "skillInstallOffice", "resourceStatus",
+  "modelSetup", "skillStatus", "voiceStatus", "platformCapabilities", "backupList", "backupCreate", "backupRestore", "memoryExport", "memoryImportPreview", "memoryImportApply", "memoryTidy", "voicePrintGet", "cameraArm", "cameraAsk", "botStatus", "botSet", "botForget", "botPairCode", "mcpStatus", "finalTestGet", "offlineStatus", "offlineSet", "offlineDownload", "offlineCancel", "offlineRemove", "finalTestSet", "finalTestReset", "problemReport", "mcpSet", "mcpRotate", "voicePrintSave", "voicePrintClear", "updateCheck", "updateDownload", "updateInstall", "skillHealth", "skillInstallOffice", "resourceStatus",
   "importedSkillList", "importedSkillAdd", "importedSkillRemove",
   "skillPick",
   "skillProbe",

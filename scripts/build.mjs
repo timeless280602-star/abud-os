@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 // Build stamp: commit + time. A patch installer and the Mac permission check compare it.
 let commit = "dev";
@@ -12,6 +12,8 @@ writeFileSync("dist-electron/build.txt", ABUD_BUILD + "\n");
 copyFileSync("electron/windows.ps1", "dist-electron/windows.ps1");
 copyFileSync("electron/macos.js", "dist-electron/macos.js");
 copyFileSync("electron/local-tts.ps1", "dist-electron/local-tts.ps1");
+// RC35: llama.cpp engine for offline AI, built on CI into vendor/llama/<platform-arch>/ (absent in dev builds).
+if (existsSync("vendor/llama")) cpSync("vendor/llama", "dist-electron/llama", { recursive: true });
 await build({
   entryPoints: ["electron/main.ts"],
   bundle: true,
