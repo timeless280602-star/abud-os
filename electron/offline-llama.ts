@@ -76,7 +76,7 @@ export class OfflineLlama {
   bundledBinary(): string | null { const n = binaryName(); const p = n ? join(this.bundledDir, n) : ""; return p && existsSync(p) ? p : null; }
   supported(): { ok: boolean; reason: string } {
     if (!binaryName()) return { ok: false, reason: "Perangkat ini belum didukung AI offline." };
-    if (!this.bundledBinary()) return { ok: false, reason: "Mesin AI offline belum ada di versi ABUD ini (pasang patch RC35 atau lebih baru)." };
+    if (!this.bundledBinary()) return { ok: false, reason: process.platform === "win32" ? "Di Windows, AI offline memakai Ollama (tombol Siapkan AI lokal di Pengaturan → AI & Model)." : "Mesin AI offline belum ada di versi ABUD ini (pasang patch RC35 atau lebih baru)." };
     return { ok: true, reason: "" };
   }
   status(): OfflineStatus {

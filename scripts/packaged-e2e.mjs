@@ -49,10 +49,15 @@ try {
   step(`opened ABUD ${status.version} on ${status.platform}`);
   await pc.screenshot({ path: join(shots, "01-home.png") });
 
-  await pc.evaluate(async ([port, key]) => {
+  // First start can still be busy (readiness check, greeting): wait until Settings may change.
+  for (let i = 0; ; i++) {
+    try { await saveRouter(); break; }
+    catch (e) { if (i >= 30 || !/Hentikan proses/.test(String(e))) throw e; await pc.waitForTimeout(2000); }
+  }
+  async function saveRouter() { await pc.evaluate(async ([port, key]) => {
     const s = await window.abud.call("snapshot");
     await window.abud.call("saveSettings", { preferences: { ...s.preferences, handsFreeOnStart: false, greetOnStart: false, hotkey: "", autoRead: false, routerEnabled: true, routerBaseUrl: `http://127.0.0.1:${port}/v1`, routerModel: "Abud-Combo" }, ...(key ? { routerKey: key } : {}) });
-  }, [port, process.platform === "linux" ? "" : FAKE_KEY]); // Linux CI has no OS keychain
+  }, [port, process.platform === "linux" ? "" : FAKE_KEY]); } // Linux CI has no OS keychain
   const chat = await pc.evaluate(() => window.abud.call("newChat"));
   const a1 = String(await pc.evaluate((id) => window.abud.call("chat", { chatId: id, text: "halo abud, apa kabar?" }), chat));
   assert.match(a1, /mock 9Router/, a1);
