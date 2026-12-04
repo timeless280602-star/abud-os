@@ -81,7 +81,7 @@ describe('RC29 terminal (CMP-10)', () => {
     const r = await runTerminal('echo abud-ok', process.platform === 'win32' ? 'win32' : 'linux');
     expect(r.code).toBe(0);
     expect(r.output).toContain('abud-ok');
-  });
+  }, 30_000); // a cold PowerShell start on a CI Windows runner can take more than 5 s
 });
 
 describe('RC29 chat commands and policy', () => {

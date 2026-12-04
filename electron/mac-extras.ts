@@ -1,7 +1,9 @@
 // RC28 Mac parity, part 2: GPU activity from ioreg, a play/pause media key, and Upscayl/Buzz paths
 // from their .app bundles. Pure parsers and path rules live here so they are testable on any OS.
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+// macOS paths are always POSIX, also when this code (or its tests) runs on Windows.
+import { posix } from 'node:path';
+const join = posix.join;
 
 /** GPU activity as macOS reports it. Integrated GPUs share system memory, so there is no VRAM total. */
 export type MacGpuActivity = { name: string; utilization: number | null; inUseMiB: number | null };
